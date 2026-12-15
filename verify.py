@@ -686,6 +686,67 @@ def run():
         check("콘솔 에러 0건(로그인)", len(real_errors(page)) == 0, real_errors(page)[:3])
         ctx.close()
 
+        # ═════════ 9. 기기 두 대 동기화 (mock) ═════════
+        urllib.request.urlopen("http://127.0.0.1:%d/__mock/reset" % PORT).read()
+        ctxA, pageA = open_ctx(browser, logged_out=False)
+        pageA.goto(BASE, wait_until="domcontentloaded")
+        pageA.wait_for_selector("#grid")
+        pageA.wait_for_function("window.CI !== undefined")
+        pageA.fill("#composerInput", "A 기기에서 쓴 아이디어 — 스레드 글감")
+        pageA.press("#composerInput", "Enter")
+        pageA.wait_for_timeout(1800)
+        st = json.loads(urllib.request.urlopen("http://127.0.0.1:%d/__mock" % PORT).read())
+        saved = st["meta"].get("content_inbox_state", {}).get("items", [])
+        check("로그인 저장 → 계정 백업에 기록", len(saved) == 1, len(saved))
+        pageA.locator(".card [data-done]").first.click()
+        pageA.wait_for_timeout(1500)
+        pageA.click('#mainTabs button[data-view="dash"]')
+        pageA.wait_for_timeout(300)
+        pageA.fill("#goalInput", "12")
+        pageA.press("#goalInput", "Tab")
+        pageA.wait_for_timeout(1600)
+        check("A 기기 목표 저장", pageA.evaluate("() => CI.goalOf(CI.dash().ym)") == 12,
+              pageA.evaluate("() => CI.goalOf(CI.dash().ym)"))
+
+        ctxB, pageB = open_ctx(browser, logged_out=False)
+        pageB.goto(BASE, wait_until="domcontentloaded")
+        pageB.wait_for_selector(".card", timeout=10000)
+        pageB.wait_for_timeout(1800)
+        check("B 기기: A의 아이디어 수신", pageB.locator(".card").count() == 1, pageB.locator(".card").count())
+        check("B 기기: 완료(빨간 줄) 상태도 수신", pageB.locator(".card.is-done").count() == 1,
+              pageB.locator(".card.is-done").count())
+        check("B 기기: 월 목표도 수신", pageB.evaluate("() => CI.goalOf(CI.dash().ym)") == 12,
+              pageB.evaluate("() => CI.goalOf(CI.dash().ym)"))
+
+        pageA.click('#mainTabs button[data-view="inbox"]')
+        pageA.wait_for_timeout(300)
+        pageA.locator(".card").first.click()
+        pageA.wait_for_selector("#detailModal.open")
+        pageA.click("#dtDelete")
+        pageA.wait_for_timeout(1800)
+        pageB.click("#syncPill")
+        pageB.wait_for_timeout(1500)
+        check("다른 기기에서 삭제 → B에서도 사라짐", pageB.locator(".card").count() == 0, pageB.locator(".card").count())
+        errsA = real_errors(pageA)
+        check("콘솔 에러 0건(동기화 A)", len(errsA) == 0, errsA[:3])
+        ctxA.close(); ctxB.close()
+
+        # ═════════ 10. v1 데이터 마이그레이션 ═════════
+        ctx, page = open_ctx(browser, logged_out=True)
+        page.goto(BASE, wait_until="domcontentloaded")
+        page.wait_for_selector("#grid")
+        page.evaluate("""() => localStorage.setItem('content_inbox_v1', JSON.stringify({
+            v: 1, updatedAt: 1, deleted: {},
+            items: [{ id:'old1', text:'예전 버전 아이디어', type:'스토리형', due:'1일 내', channel:'스레드',
+                      stage:{ brain:'', problem:'', solution:'', plan:'', hook:'' }, kw:['루틴'], kwAuto:['루틴'],
+                      bench:[], createdAt: 1, upd: 1 }] }))""")
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector(".card", timeout=10000)
+        check("v1 저장 데이터 그대로 열림", page.locator(".card").count() == 1, page.locator(".card").count())
+        mig = page.evaluate("() => { var it = CI.state().items[0]; return { done: it.done, deliver: it.deliver, draft: (it.stage.draft||'').length, step: it.step }; }")
+        check("v1 항목에 새 필드 기본값 채움", mig["done"] is False and mig["deliver"] == "본문에서 바로" and mig["draft"] == 0, str(mig))
+        ctx.close()
+
         browser.close()
 
     if httpd:
