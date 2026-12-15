@@ -225,7 +225,7 @@ var state = { v: 1, updatedAt: 0, items: [], deleted: {} };
 var sbClient = null, authUser = null, pushTimer = null, pushBusy = false, tableState = "unknown", tableRetryAt = 0;
 var scope = "all", query = "", fType = "", fDue = "", fChannel = "";
 var currentId = null, currentStep = "1", kwSel = {}, saveTimer = null;
-var pendingCount = 0, authMode = "login", lastPullAt = 0;
+var pendingCount = 0, authMode = "login", lastPullAt = 0, liteNudged = false;
 
 function $(id) { return document.getElementById(id); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -448,6 +448,10 @@ function pushRemote() {
   return Promise.all([tableStep, metaStep]).then(function () {
     pushBusy = false;
     if (tableOk || metaOk) {
+      if (meta && meta.lite && !tableOk && !liteNudged) {
+        liteNudged = true;
+        toast("아이디어가 많아져 계정 백업을 요약본으로 저장했어요 — 설정에서 Supabase 테이블을 켜면 전체가 안전하게 저장됩니다", 5200);
+      }
       if (state.items.some(function (i) { return i.pending; })) {
         state.items.forEach(function (i) { delete i.pending; });
         pendingCount = 0;
