@@ -384,9 +384,15 @@ def run():
         ctx.close()
 
         if LIVE:
-            httpd = None
+            if httpd:
+                httpd.shutdown()
             browser.close()
-            return
+            ok = sum(1 for r in results if r[1])
+            print("\n==== %d/%d PASS (live) ====" % (ok, len(results)))
+            for name, good, detail in results:
+                if not good:
+                    print("  FAILED:", name, "|", detail)
+            return 0 if ok == len(results) else 1
 
         # ═════════ 6. 로그인 모달 — 카카오 · 구글 · 이메일 ═════════
         ctx, page = open_ctx(browser, logged_out=True)
