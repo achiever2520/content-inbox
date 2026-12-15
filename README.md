@@ -78,6 +78,8 @@ git subtree push --prefix=. origin gh-pages   # 또는 별도 worktree로 gh-pag
 GitHub Pages: Settings → Pages → Source `Deploy from a branch` → `gh-pages` / `/ (root)`.
 `deploy.sh`가 위 과정을 한 번에 처리합니다(비밀번호·토큰은 git credential 사용).
 
+> 배포 전 `sw.js`의 `CACHE` 이름을 한 단계 올리세요(`content-inbox-v2` → `v3`). 자산은 캐시 먼저 + 뒤에서 갱신(stale-while-revalidate)이라 다음 실행 때 새 코드가 뜨지만, 캐시 이름을 올리면 즉시 확실히 교체됩니다.
+
 ## 검증
 
 ```bash

@@ -1,5 +1,7 @@
-/* 콘텐츠 인박스 서비스 워커 — 앱 껍데기 캐시 + 네트워크 우선 화면 로드 */
-const CACHE = "content-inbox-v1";
+/* 콘텐츠 인박스 서비스 워커 — 앱 껍데기 캐시 + 네트워크 우선 화면 로드
+   화면(navigate)은 네트워크 우선, 자산은 캐시 먼저 보여 주고 뒤에서 새 버전을 받아 둔다
+   (stale-while-revalidate) → 다음 실행 때 최신 코드가 뜬다. */
+const CACHE = "content-inbox-v2";
 const SHELL = [
   "./",
   "index.html",
@@ -48,14 +50,14 @@ self.addEventListener("fetch", (e) => {
 
   e.respondWith(
     caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
+      const net = fetch(req).then((res) => {
         if (res && res.status === 200 && res.type === "basic") {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
-      });
+      }).catch(() => hit);
+      return hit || net;
     })
   );
 });
