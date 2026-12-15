@@ -1147,3 +1147,10 @@ details.brief[open] summary:after{content:"−"}
   #detailSheet .sheet-head .icon-btn,#detailSheet .sheet-head .close-x{width:32px; height:32px}
   .chg-n{font-size:12px}
 }
+
+/* ── v3.2 게이지 가독성 ── */
+.chgauge-head{display:flex; align-items:baseline; gap:8px; margin:2px 2px 7px; font-size:11.5px; font-weight:800; color:#6B7684}
+.chgauge-head span{font-size:11px; font-weight:600; color:#A6AEBA}
+.chg-cells i{background:#E1E6EC}
+.chg.calm .chg-cells i.on{background:#64748B}
+.chg-n{color:#4E5968}
