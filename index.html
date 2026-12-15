@@ -44,6 +44,13 @@
 </header>
 
 <main class="wrap">
+  <!-- ═══════════ 화면 전환 ═══════════ -->
+  <nav class="tabs" id="mainTabs" role="tablist" aria-label="화면 전환">
+    <button type="button" class="on" data-view="inbox" role="tab" aria-selected="true">인박스</button>
+    <button type="button" data-view="dash" role="tab" aria-selected="false">대시보드</button>
+  </nav>
+
+  <div id="viewInbox">
   <!-- ═══════════ 입력창 ═══════════ -->
   <section class="composer-wrap">
     <div class="composer" id="composerBox">
@@ -71,6 +78,7 @@
       <button type="button" data-scope="all" class="on" role="tab" aria-selected="true">전체</button>
       <button type="button" data-scope="star" role="tab" aria-selected="false">⭐ 중요</button>
       <button type="button" data-scope="dev" role="tab" aria-selected="false">디벨롭 중</button>
+      <button type="button" data-scope="done" role="tab" aria-selected="false">✓ 완료</button>
     </div>
     <div class="filters">
       <select class="sel" id="fType" aria-label="유형 필터"></select>
@@ -84,6 +92,10 @@
   </div>
   <div class="summary" id="summary"></div>
 
+  <!-- 채널별 7개 인박스 게이지 -->
+  <div class="chgauge" id="chGauge" aria-label="채널별 인박스 게이지"></div>
+  <div class="chbanner" id="chBanner" hidden></div>
+
   <!-- ═══════════ 카드 ═══════════ -->
   <div class="grid" id="grid"></div>
 
@@ -96,17 +108,122 @@
       <button type="button" data-ex="전자책 1:1 코칭 신청 마감 임박 공지 (스토리 3장, 오늘 안에 올리기)">판매 공지</button>
     </div>
   </div>
+  </div><!-- /viewInbox -->
+
+  <!-- ═══════════ 대시보드 (한 달 기준) ═══════════ -->
+  <section id="viewDash" hidden>
+    <div class="dash-head">
+      <div class="month-nav">
+        <button class="nav-arrow" id="mPrev" type="button" aria-label="이전 달">‹</button>
+        <strong id="monthLabel">2026년 12월</strong>
+        <button class="nav-arrow" id="mNext" type="button" aria-label="다음 달">›</button>
+      </div>
+      <button class="btn-line" id="mNow" type="button">이번 달</button>
+    </div>
+
+    <div class="dash-grid">
+      <!-- 목표 vs 실제 -->
+      <div class="pane goal-pane">
+        <div class="pane-head"><h3>한 달 목표 vs 업로드</h3></div>
+        <div class="goal-row">
+          <div class="goal-num"><b id="goalDone">0</b><span id="goalTotal">/ 20</span></div>
+          <label class="goal-edit" for="goalInput">목표
+            <input id="goalInput" type="number" min="1" max="999" inputmode="numeric" value="20" aria-label="이번 달 목표 개수">개
+          </label>
+        </div>
+        <div class="meter big"><i id="goalBar" style="width:0%"></i></div>
+        <div class="goal-foot">
+          <span id="goalAch">달성률 0%</span>
+          <span id="goalNote">이번 달 업로드 0개</span>
+        </div>
+      </div>
+
+      <!-- 기획본 비율 -->
+      <div class="pane">
+        <div class="pane-head"><h3>기획본 비율</h3><span class="sub" id="planCount">0개</span></div>
+        <div class="stack" id="planStack"></div>
+        <div class="ratio-list" id="planRatio"></div>
+        <div class="pane-note">이 달에 인박스에 올린 기획본 기준</div>
+      </div>
+
+      <!-- 업로드 비율 -->
+      <div class="pane">
+        <div class="pane-head"><h3>실제 업로드 비율</h3><span class="sub" id="upCount">0개</span></div>
+        <div class="stack" id="upStack"></div>
+        <div class="ratio-list" id="upRatio"></div>
+        <div class="pane-note">완료 처리한 콘텐츠 기준</div>
+      </div>
+    </div>
+
+    <!-- 달력 -->
+    <div class="pane cal-pane">
+      <div class="pane-head"><h3>업로드 달력</h3><span class="sub" id="calSub"></span></div>
+      <div class="cal-dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div class="cal" id="cal"></div>
+      <div class="cal-legend">
+        <span class="lg lg-story">스토리형</span>
+        <span class="lg lg-info">정보 전달형</span>
+        <span class="lg lg-sell">판매 전환형</span>
+        <span class="lg lg-ig">인스타 연동</span>
+        <span class="lg-note">날짜를 누르면 그날 기록을 볼 수 있어요</span>
+      </div>
+    </div>
+
+    <!-- 인스타그램 연결 -->
+    <div class="pane ig-pane">
+      <div class="pane-head"><h3>인스타그램 계정 연결</h3><span class="sub" id="igState">연결 안 됨</span></div>
+      <div class="ig-row">
+        <input class="inp" id="igHandle" type="text" placeholder="@내_인스타_핸들" aria-label="인스타그램 핸들" autocomplete="off">
+        <button class="btn-line" id="igHandleSave" type="button">핸들 저장</button>
+      </div>
+      <div class="ig-row">
+        <input class="inp" id="igToken" type="password" placeholder="Instagram Graph API 액세스 토큰 (선택)" aria-label="인스타 액세스 토큰" autocomplete="off">
+        <button class="btn-line" id="igConnect" type="button">연결 · 불러오기</button>
+        <button class="btn-line" id="igDisconnect" type="button">연결 해제</button>
+      </div>
+      <div class="yt-note" id="igNote">토큰이 없어도 괜찮아요 — 업로드 완료할 때 썸네일·게시물 링크를 넣으면 달력에 바로 뜹니다.</div>
+
+      <details class="acc">
+        <summary>왜 토큰이 필요해? (30초 설명 + 발급 3분)</summary>
+        <div class="acc-body">
+          <p><b>인스타는 남의 서버가 내 피드를 그냥 읽는 걸 막아둡니다.</b> 그래서 이 페이지(GitHub Pages, 서버 없음)가 내 계정 게시물을 자동으로 가져오려면, 내가 허락한 <b>액세스 토큰</b> 한 개가 필요해요. 토큰은 <b>이 기기에만</b> 저장되고 동기화·공개되지 않습니다.</p>
+          <ol class="steps-list">
+            <li><b>instagram.com</b> → 설정 → 계정 유형을 <b>프로페셔널(크리에이터/비즈니스)</b>로 전환</li>
+            <li><a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">developers.facebook.com/apps</a> → 앱 만들기(용도: 기타) → 제품에서 <b>Instagram</b> 추가</li>
+            <li>Instagram → <b>API 설정</b>에서 내 계정 연결 → <b>액세스 토큰 생성</b> 후 복사</li>
+            <li>위 칸에 붙여넣고 <b>연결 · 불러오기</b> — 이번 달 게시물과 썸네일이 달력에 뜹니다</li>
+          </ol>
+          <p>토큰은 <b>60일</b>쯤 뒤 만료돼요. 그때는 새 토큰을 다시 넣으면 됩니다. 게시물은 캡션 키워드로 <b>스토리형 / 정보 전달형 / 판매 전환형</b>이 자동 분류되고, 달력에서 눌러 직접 바꿀 수 있어요.</p>
+          <p><b>토큰 없이 쓰는 3가지</b> — ① 업로드 완료할 때 썸네일 이미지·게시물 링크 직접 넣기(가장 빠름) ② 아이폰 단축어로 게시물 링크를 인박스에 담고 업로드 날짜만 넣기 ③ 아래 <b>JSON 붙여넣기</b>로 한 달 피드를 통째로 가져오기</p>
+        </div>
+      </details>
+
+      <details class="acc" id="igJsonAcc">
+        <summary>JSON 붙여넣기로 한 달 피드 가져오기 (토큰 없이)</summary>
+        <div class="acc-body">
+          <p>Graph API 응답(<code>{"data":[…]}</code>)이나 게시물 배열(<code>[{"permalink":…,"timestamp":…}]</code>)을 그대로 붙여넣으면 달력에 반영돼요. 아이폰 단축어의 <b>URL 내용 가져오기</b>로 받은 결과를 복사해 붙여도 됩니다.</p>
+          <textarea class="ta short" id="igJson" placeholder='{"data":[{"id":"1","caption":"...","media_type":"IMAGE","media_url":"https://...","permalink":"https://www.instagram.com/p/...","timestamp":"2026-12-03T09:00:00+0000"}]}' aria-label="인스타 JSON"></textarea>
+          <div class="set-row"><button class="btn-line" id="igJsonImport" type="button">가져오기</button></div>
+        </div>
+      </details>
+    </div>
+  </section>
 </main>
 
 <!-- ═══════════ 아이디어 상세 모달 ═══════════ -->
 <div class="modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="dtTitle">
   <div class="scrim" data-close="detail"></div>
   <div class="sheet" id="detailSheet">
+    <div class="sheet-fixed">
     <div class="sheet-head">
       <div class="grow">
         <h2 id="dtTitle">아이디어</h2>
         <div class="sub" id="dtMeta"></div>
       </div>
+      <button class="btn-done-head" id="dtDoneBtn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>
+        <span id="dtDoneLabel">완료</span>
+      </button>
       <button class="icon-btn" id="dtStar" type="button" aria-label="중요 표시" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z"/></svg>
       </button>
@@ -131,14 +248,18 @@
       <button type="button" data-step="1"><span class="n">1</span>브레인스토밍</button>
       <button type="button" data-step="2"><span class="n">2</span>타겟 문제 인식</button>
       <button type="button" data-step="3"><span class="n">3</span>해결책</button>
-      <button type="button" data-step="4"><span class="n">4</span>최종 기획본</button>
-      <button type="button" data-step="5"><span class="n">5</span>초반 3초 점검</button>
-      <button type="button" data-step="kw"><span class="n">🔍</span>키워드·벤치마크</button>
+      <button type="button" data-step="4"><span class="n">4</span>초반 3초·벤치마크</button>
+      <button type="button" data-step="5"><span class="n">5</span>최종 기획본</button>
     </nav>
+    </div><!-- /sheet-fixed -->
 
     <div class="sheet-body" id="dtBody">
-      <!-- 1 -->
+      <!-- 1. 브레인스토밍 -->
       <section data-panel="1">
+        <div class="panel-intro">
+          <b>떠오른 대로 다 던져두는 칸이에요.</b>
+          <span>왜 하고 싶은지, 어떤 장면이 떠오르는지, 쓸 말·사례·숫자를 마구 적어두세요. 여기서 다 정리 안 해도 됩니다.</span>
+        </div>
         <div class="field">
           <div class="field-label"><span class="k">처음 던진 원문</span><span class="d">고쳐도 됩니다</span><span class="count" id="cOrig"></span></div>
           <textarea class="ta" id="fOrig" placeholder="처음 던진 한 줄"></textarea>
@@ -152,83 +273,66 @@
           <textarea class="ta tall" id="fBrain" placeholder="왜 이걸 하고 싶은지, 어떤 장면이 떠오르는지, 쓸 말·사례·숫자를 마구 적어두세요."></textarea>
         </div>
         <div class="tipbox">
-          <b>여기서 다 안 정리해도 됩니다.</b> 이 칸은 재료를 쌓는 곳이에요. 다음 단계에서 <b>문제 → 해결책 → 기획본</b> 순서로 다듬습니다.
+          <b>여기서 다 안 정리해도 됩니다.</b> 이 칸은 재료를 쌓는 곳이에요. 다음 단계에서 <b>문제 → 해결책 → 초반 3초 → 최종 기획본</b> 순서로 다듬습니다.
         </div>
       </section>
 
-      <!-- 2 -->
+      <!-- 2. 타겟 문제 인식 -->
       <section data-panel="2" hidden>
+        <div class="panel-intro">
+          <b>이 기획본을 볼 타겟이 지금 어떤 문제·상황에 놓여 있는지 적는 칸이에요.</b>
+          <span>내가 하고 싶은 말이 아니라, 이 콘텐츠로 도움을 받을 사람이 지금 막혀 있는 지점을 적어요.</span>
+        </div>
         <div class="field">
-          <div class="field-label"><span class="k">타겟 문제 인식</span><span class="d">누가 · 어떤 상황에서 · 무엇 때문에 멈추는가</span><span class="count" id="cProblem"></span></div>
-          <textarea class="ta tall" id="fProblem" placeholder="예) 팔로워 3천에서 1년째 제자리인 20~30대 1인 크리에이터. 매일 올리는데 저장·공유가 없어서 '내 콘텐츠가 왜 안 퍼지는지' 모른 채 업로드만 반복한다."></textarea>
+          <div class="field-label"><span class="k">타겟의 막힌 상황 · 문제</span><span class="d">누가 · 어떤 상황에서 · 왜 멈추는가</span><span class="count" id="cProblem"></span></div>
+          <textarea class="ta tall" id="fProblem" placeholder="예: 야망은 큰데 막상 몸이 안 따라줘서 게으른 상황에 머물러 있는 사람들 — 이 콘텐츠를 볼 타겟이 지금 어떤 막힌 상황·문제 속에 있는지 적어요."></textarea>
         </div>
         <div class="tipbox">
-          <b>3줄이면 충분해요.</b>
+          <b>타겟이 지금 어디서 멈춰 있는지가 핵심이에요.</b>
           <ul>
-            <li><b>누가</b> — 나이·직업·상황을 한 단어로 (예: 부업 시작한 직장인)</li>
-            <li><b>어디서</b> — 그 사람이 지금 겪는 장면 (예: 퇴근 후 30분, 릴스 올리고 조회수 확인)</li>
-            <li><b>왜 멈추나</b> — 겉으로 말하는 이유 말고 진짜 이유 (예: 방향이 맞는지 확신이 없어서)</li>
+            <li><b>누가</b> — 이 콘텐츠를 볼 사람 (예: 야망은 큰데 몸이 안 따라주는 사람)</li>
+            <li><b>어떤 상황</b> — 그 사람이 지금 놓여 있는 장면 (예: 퇴근 후 30분, 릴스 올리고 조회수 확인)</li>
+            <li><b>왜 멈추나</b> — 겉으로 말하는 이유 말고 진짜 막힌 지점 (예: 방향이 맞는지 확신이 없어서)</li>
           </ul>
         </div>
       </section>
 
-      <!-- 3 -->
+      <!-- 3. 해결책 -->
       <section data-panel="3" hidden>
+        <div class="panel-intro">
+          <b>이 타겟이 콘텐츠(본문·캡션·무료자료)를 보고 가져가는 핵심 해결책을 적는 칸이에요.</b>
+          <span>1개만 적어도 충분해요. 본문은 동기부여·공감만 하고 실제 해결책은 캡션·무료자료로 빼도 됩니다.</span>
+        </div>
         <div class="field">
-          <div class="field-label"><span class="k">해결책</span><span class="d">그 사람이 오늘 바로 할 수 있는 것</span><span class="count" id="cSolution"></span></div>
-          <textarea class="ta tall" id="fSolution" placeholder="예) 1) 지난 10개 중 저장이 가장 많았던 1개를 찾는다 2) 그 콘텐츠의 첫 문장만 뽑아 3가지 패턴으로 바꿔 쓴다 3) 같은 주제로 다음 주 3개를 그 패턴으로 올린다."></textarea>
+          <div class="field-label"><span class="k">해결책</span><span class="d">1개만 적어도 돼요 · 최대 3개</span><span class="count" id="cSolution"></span></div>
+          <textarea class="ta tall" id="fSolution" placeholder="예) 지난 10개 중 저장이 가장 많았던 1개를 찾아, 그 첫 문장만 3가지 패턴으로 바꿔 쓴다.&#10;(1개만 적어도 돼요. 더 있으면 2), 3)으로 이어서 적으세요.)"></textarea>
+          <div class="deliver-row">
+            <span class="dl-label">전달 방식</span>
+            <div class="seg mini" id="dlvSeg" role="group" aria-label="해결책 전달 방식">
+              <button type="button" data-dlv="본문에서 바로" class="on">본문에서 바로</button>
+              <button type="button" data-dlv="캡션으로">캡션으로</button>
+              <button type="button" data-dlv="무료자료로">무료자료로</button>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label"><span class="k">초안 그대로 갈지 · 수정할 부분</span><span class="d">2·3단계 기준으로 1단계 초안 다시 보기</span><span class="count" id="cDraft"></span></div>
+          <textarea class="ta" id="fDraftNote" placeholder="예) 초안은 '무의식' 이야기로 시작하는데, 타겟이 '야망은 큰데 몸이 안 따라주는 사람'이라 게으름에서 막히는 지점을 먼저 짚는 게 좋겠음. 해결책은 캡션으로 빼고 본문은 공감 3줄 + 사례 1개로 바꾸기."></textarea>
+          <div class="yt-note">2번(타겟 문제)과 3번(해결책)을 기준으로 봤을 때, 1번 초안을 그대로 써도 될지 아니면 바꿀 부분이 있는지 적어두세요. 다음 단계에서 이 메모를 보며 기획본을 씁니다.</div>
         </div>
         <div class="tipbox">
-          <b>해결책은 3단계로 끊으세요.</b> 단계가 3개를 넘으면 아무도 안 따라 합니다. 각 단계는 <b>동사로 시작</b>하고 <b>30분 안에 끝나는 일</b>이 좋아요.
+          <b>해결책은 1개만 있어도 됩니다.</b> 릴스 본문에서 동기부여·공감만 하고 실제 방법은 <b>캡션</b>이나 <b>무료 자료(프로필 링크)</b>로 빼는 구성이 더 잘 터질 때가 많아요. 2~3개를 적을 때는 <b>동사로 시작</b>하고 <b>30분 안에 끝나는 일</b>로 끊으세요.
         </div>
       </section>
 
-      <!-- 4 -->
+      <!-- 4. 초반 3초 · 벤치마크 -->
       <section data-panel="4" hidden>
-        <div class="field">
-          <div class="field-label"><span class="k">최종 기획본</span><span class="d">훅 → 본문 → CTA</span><span class="count" id="cPlan"></span></div>
-          <textarea class="ta tall" id="fPlan" style="min-height:230px" placeholder="[훅] 3개월 만에 팔로워 4만, 내가 바꾼 건 첫 문장 하나였다.&#10;&#10;[본문] ① 문제 ② 내가 해본 삽질 ③ 바꾼 것 1가지 ④ 결과 숫자 ⑤ 그대로 따라 할 3단계&#10;&#10;[CTA] 같은 방법으로 3개만 써보고 싶으면 댓글에 '첫문장'"></textarea>
+        <div class="panel-intro">
+          <b>키워드로 벤치마크를 먼저 훑고, 그 영감으로 초반 3초를 확정하세요.</b>
+          <span>주제·영감 키워드 → 유튜브 조회수순 검색 → 3초 구조 메모 → 초반 3초 문장 + 심리 12 점검 순서예요.</span>
         </div>
-        <div class="tipbox">
-          <b>본문은 '내 이야기 → 네 이야기' 순서.</b> 내 삽질·숫자를 먼저 보여주고, 마지막에 독자가 오늘 할 일을 남기세요. CTA는 <b>하나만</b> (댓글 키워드 · 저장 · 프로필 링크 중 1개).
-        </div>
-      </section>
 
-      <!-- 5 -->
-      <section data-panel="5" hidden>
-        <div class="field" style="margin-bottom:12px">
-          <div class="field-label"><span class="k">초반 3초 문장</span><span class="d">첫 줄 · 첫 1문장</span><span class="count" id="cHook"></span></div>
-          <textarea class="ta short" id="fHook" placeholder="예) 3개월 만에 팔로워 4만, 내가 바꾼 건 첫 문장 하나였다."></textarea>
-        </div>
-        <div class="hook-head">
-          <div class="hook-score" id="hookScore">
-            <span class="num" id="hookNum">0</span>
-            <span class="lbl">후킹<br>강도</span>
-          </div>
-          <div style="flex:1; min-width:140px">
-            <div class="meter"><i id="hookMeter" style="width:0%"></i></div>
-            <div class="yt-note" id="hookVerdict" style="margin-top:0">문장을 쓰면 바로 점검해 드려요.</div>
-          </div>
-        </div>
-        <div class="checks" id="hookChecks"></div>
-        <details class="patterns">
-          <summary>터진 영상의 3초 구조 5가지 (그대로 가져다 쓰기)</summary>
-          <div class="pbody">
-            <div class="pattern"><b>① 숫자 결과 먼저</b><code>3개월 만에 팔로워 4만, 내가 바꾼 건 첫 문장 하나였다.</code></div>
-            <div class="pattern"><b>② 손실 경고</b><code>그 문장 하나 때문에 조회수 90%가 날아갑니다.</code></div>
-            <div class="pattern"><b>③ 통념 반박</b><code>콘텐츠 많이 올리는 사람이 망합니다. 이유는 딱 하나예요.</code></div>
-            <div class="pattern"><b>④ 대상 호명 + 질문</b><code>팔로워 3천에서 1년째 멈춰 있나요? 원인은 콘텐츠가 아닙니다.</code></div>
-            <div class="pattern"><b>⑤ 비포·애프터 대조</b><code>같은 릴스인데 첫 문장만 바꿨더니 저장이 11배 늘었습니다.</code></div>
-          </div>
-        </details>
-        <div class="tipbox" style="margin-top:12px">
-          <b>3초 점검 순서</b> — ① 소리 내어 읽고 3초 안에 끝나는가 ② 첫 6단어 안에 숫자·대상·손실 중 하나가 있는가 ③ 두 번째 문장이 궁금해지는가. 셋 다 되면 다음 단계로.
-        </div>
-      </section>
-
-      <!-- 키워드 -->
-      <section data-panel="kw" hidden>
-        <div class="section-title">키워드 <span class="hint-inline">기획본·메모에서 자동 추출 · 눌러서 선택</span></div>
+        <div class="section-title">주제·영감 키워드 <span class="hint-inline">1~3단계 글에서 주제를 추론 · 눌러서 선택</span></div>
         <div class="kw-chips" id="kwChips"></div>
         <div class="kw-add">
           <input id="kwInput" type="text" placeholder="키워드 직접 추가 (Enter)" aria-label="키워드 추가">
@@ -250,6 +354,63 @@
         <div class="kw-add" style="margin-top:8px">
           <input id="benchUrl" type="url" inputmode="url" placeholder="벤치마크 영상 URL 붙여넣기" aria-label="벤치마크 URL">
           <button class="btn-line" id="benchAdd" type="button">담기</button>
+        </div>
+
+        <div class="section-title">초반 3초 후킹 <span class="hint-inline">위에서 본 구조로 내 첫 문장 만들기</span></div>
+        <div class="field" style="margin-bottom:12px">
+          <div class="field-label"><span class="k">초반 3초 문장</span><span class="d">첫 줄 · 첫 1문장</span><span class="count" id="cHook"></span></div>
+          <textarea class="ta short" id="fHook" placeholder="예) 3개월 만에 팔로워 4만, 내가 바꾼 건 첫 문장 하나였다."></textarea>
+        </div>
+        <div class="hook-head">
+          <div class="hook-score" id="hookScore">
+            <span class="num" id="hookNum">0</span>
+            <span class="lbl">후킹<br>강도</span>
+          </div>
+          <div style="flex:1; min-width:140px">
+            <div class="meter"><i id="hookMeter" style="width:0%"></i></div>
+            <div class="yt-note" id="hookVerdict" style="margin-top:0">문장을 쓰면 바로 점검해 드려요.</div>
+          </div>
+        </div>
+        <div class="checks" id="hookChecks"></div>
+
+        <div class="section-title">훅 심리 12 <span class="hint-inline" id="psyScoreTxt">문장을 쓰면 12가지 심리를 채점해요</span></div>
+        <div class="psy-grid" id="psyGrid"></div>
+        <div class="psy-tip" id="psyTip"></div>
+
+        <div class="section-title">추천 후킹 문구 <span class="hint-inline">눌러서 바로 적용</span></div>
+        <div class="hook-sug" id="hookSug"></div>
+
+        <details class="patterns">
+          <summary>터진 영상의 3초 구조 5가지 (그대로 가져다 쓰기)</summary>
+          <div class="pbody">
+            <div class="pattern"><b>① 숫자 결과 먼저</b><code>3개월 만에 팔로워 4만, 내가 바꾼 건 첫 문장 하나였다.</code></div>
+            <div class="pattern"><b>② 손실 경고</b><code>그 문장 하나 때문에 조회수 90%가 날아갑니다.</code></div>
+            <div class="pattern"><b>③ 통념 반박</b><code>콘텐츠 많이 올리는 사람이 망합니다. 이유는 딱 하나예요.</code></div>
+            <div class="pattern"><b>④ 대상 호명 + 질문</b><code>팔로워 3천에서 1년째 멈춰 있나요? 원인은 콘텐츠가 아닙니다.</code></div>
+            <div class="pattern"><b>⑤ 비포·애프터 대조</b><code>같은 릴스인데 첫 문장만 바꿨더니 저장이 11배 늘었습니다.</code></div>
+          </div>
+        </details>
+        <div class="tipbox" style="margin-top:12px">
+          <b>3초 점검 순서</b> — ① 소리 내어 읽고 3초 안에 끝나는가 ② 첫 6단어 안에 숫자·대상·손실 중 하나가 있는가 ③ 두 번째 문장이 궁금해지는가. 셋 다 되면 다음 단계로.
+        </div>
+      </section>
+
+      <!-- 5. 최종 기획본 -->
+      <section data-panel="5" hidden>
+        <div class="panel-intro">
+          <b>1~4단계에서 정리한 문제·해결책·수정 방향·초반 3초를 모두 반영한 최종 대본이에요.</b>
+          <span>위 단계에서 적은 내용은 아래 요약에서 바로 볼 수 있어요.</span>
+        </div>
+        <details class="brief" id="planBrief">
+          <summary>1~4단계 핵심 요약 보기</summary>
+          <div class="brief-body" id="planBriefBody"></div>
+        </details>
+        <div class="field">
+          <div class="field-label"><span class="k">최종 기획본</span><span class="d">훅 → 본문 → CTA</span><span class="count" id="cPlan"></span></div>
+          <textarea class="ta tall" id="fPlan" style="min-height:230px" placeholder="[훅] 3개월 만에 팔로워 4만, 내가 바꾼 건 첫 문장 하나였다.&#10;&#10;[본문] ① 문제 ② 내가 해본 삽질 ③ 바꾼 것 1가지 ④ 결과 숫자 ⑤ 그대로 따라 할 3단계&#10;&#10;[CTA] 같은 방법으로 3개만 써보고 싶으면 댓글에 '첫문장'"></textarea>
+        </div>
+        <div class="tipbox">
+          <b>본문은 '내 이야기 → 네 이야기' 순서.</b> 내 삽질·숫자를 먼저 보여주고, 마지막에 독자가 오늘 할 일을 남기세요. CTA는 <b>하나만</b> (댓글 키워드 · 저장 · 프로필 링크 중 1개).
         </div>
       </section>
     </div>
@@ -377,6 +538,75 @@ create policy "own content update" on public.content_inbox_states
         <button class="btn-line" id="wipeBtn" type="button" style="color:#B3303B; border-color:#F3D7DA">전체 삭제</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ═══════════ 업로드 기록 모달 ═══════════ -->
+<div class="modal" id="uploadModal" role="dialog" aria-modal="true" aria-labelledby="upTitle">
+  <div class="scrim" data-close="upload"></div>
+  <div class="sheet sm">
+    <div class="sheet-head">
+      <div class="grow">
+        <h2 id="upTitle">업로드 기록</h2>
+        <div class="sub" id="upSub">완료한 콘텐츠의 날짜·유형·링크·썸네일</div>
+      </div>
+      <button class="close-x" id="upClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="done-hero">
+        <button class="btn-done-big" id="upDoneToggle" type="button">완료 취소</button>
+        <div class="done-hero-note" id="upDoneNote">완료된 콘텐츠예요. 카드에 <b class="red">빨간 줄</b>이 그어지고 목록에서 사라지지 않습니다.</div>
+      </div>
+      <div class="field">
+        <div class="field-label"><span class="k">업로드 날짜</span><span class="d">달력에 이 날짜로 표시됩니다</span></div>
+        <input class="inp" id="fUpDate" type="date">
+      </div>
+      <div class="field two-col">
+        <div>
+          <div class="field-label"><span class="k">콘텐츠 유형</span><span class="d">비율 그래프에 반영</span></div>
+          <select class="sel wide" id="fUpType" aria-label="업로드 콘텐츠 유형"></select>
+        </div>
+        <div>
+          <div class="field-label"><span class="k">채널</span><span class="d">어디에 올렸나</span></div>
+          <select class="sel wide" id="fUpChannel" aria-label="업로드 채널"></select>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label"><span class="k">게시물 링크</span><span class="d">인스타·유튜브 URL (선택)</span></div>
+        <input class="inp" id="fUpUrl" type="url" inputmode="url" placeholder="https://www.instagram.com/p/…">
+        <div class="yt-note" id="upLinkNote">인스타 링크를 넣고 <b>연결</b>돼 있으면 썸네일이 자동으로 붙어요.</div>
+      </div>
+      <div class="field">
+        <div class="field-label"><span class="k">썸네일</span><span class="d">달력에 표시 (선택)</span></div>
+        <div class="thumb-row">
+          <div class="thumb-box" id="thumbBox"><span>없음</span></div>
+          <div class="thumb-acts">
+            <button class="btn-line" id="thumbPick" type="button">이미지 선택</button>
+            <button class="btn-line" id="thumbClear" type="button">지우기</button>
+            <input type="file" id="thumbFile" accept="image/*" hidden>
+          </div>
+        </div>
+        <div class="yt-note" id="thumbNote">이미지는 360px·JPEG로 압축해 저장돼요. 비워두면 유형 색 배지로 표시됩니다.</div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn-primary" id="upSave" type="button" style="margin-left:auto; height:40px">저장 후 닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 날짜 상세 시트 ═══════════ -->
+<div class="modal" id="dayModal" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
+  <div class="scrim" data-close="day"></div>
+  <div class="sheet sm">
+    <div class="sheet-head">
+      <div class="grow">
+        <h2 id="dayTitle">12월 3일</h2>
+        <div class="sub" id="daySub"></div>
+      </div>
+      <button class="close-x" id="dayClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body" id="dayBody"></div>
   </div>
 </div>
 
