@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>콘텐츠 인박스 — 떠오른 아이디어를 던지는 곳</title>
+<meta name="description" content="떠오른 콘텐츠 아이디어를 1초에 던지면 유형·기한·채널로 자동 분류되고, 카드로 열어 5단계로 디벨롭한 뒤 키워드로 유튜브 벤치마크까지. 폰과 노트북이 실시간으로 이어집니다.">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="콘텐츠 인박스">
+<meta property="og:title" content="콘텐츠 인박스">
+<meta property="og:description" content="아이디어는 던지고, 카드로 열어 5단계 디벨롭. 키워드로 유튜브 벤치마크까지.">
+<meta property="og:type" content="website">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon-180.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ═══════════ 헤더 ═══════════ -->
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.5.4.8.9.9 1.4l.1.8h5.2l.1-.8c.1-.5.4-1 .9-1.4A6 6 0 0 0 12 3z"/>
+        </svg>
+      </span>
+      <h1>콘텐츠 인박스</h1>
+      <span class="cnt" id="headCount">0개</span>
+    </div>
+    <div class="top-act">
+      <button class="pill" id="syncPill" type="button" hidden></button>
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="설정 · 인스타 연동" title="설정 · 인스타 연동">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+      <button class="btn-ghost" id="authBtn" type="button">로그인</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ═══════════ 입력창 ═══════════ -->
+  <section class="composer-wrap">
+    <div class="composer" id="composerBox">
+      <textarea id="composerInput" rows="2" placeholder="떠오른 아이디어·레퍼런스 링크를 그냥 던지세요" aria-label="아이디어 입력"></textarea>
+      <div class="composer-bar">
+        <div class="preview">
+          <span class="pv-label">자동 분류</span>
+          <select class="sel type" id="pvType" aria-label="콘텐츠 유형"></select>
+          <select class="sel" id="pvDue" aria-label="업로드 기한"></select>
+          <select class="sel" id="pvChannel" aria-label="채널"></select>
+          <button class="star-toggle" id="pvStar" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z"/></svg>
+            <span>중요</span>
+          </button>
+        </div>
+        <button class="btn-primary" id="addBtn" type="button">인박스에 넣기</button>
+      </div>
+      <div class="hint" id="inputHint"><b>Enter</b> 저장 · <b>Shift + Enter</b> 줄바꿈 · 링크를 붙여넣으면 레퍼런스로 담겨요</div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 필터 ═══════════ -->
+  <div class="toolbar">
+    <div class="seg" id="scopeSeg" role="tablist" aria-label="보기">
+      <button type="button" data-scope="all" class="on" role="tab" aria-selected="true">전체</button>
+      <button type="button" data-scope="star" role="tab" aria-selected="false">⭐ 중요</button>
+      <button type="button" data-scope="dev" role="tab" aria-selected="false">디벨롭 중</button>
+    </div>
+    <div class="filters">
+      <select class="sel" id="fType" aria-label="유형 필터"></select>
+      <select class="sel" id="fDue" aria-label="기한 필터"></select>
+      <select class="sel" id="fChannel" aria-label="채널 필터"></select>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="fSearch" type="search" placeholder="검색" aria-label="검색">
+    </div>
+  </div>
+  <div class="summary" id="summary"></div>
+
+  <!-- ═══════════ 카드 ═══════════ -->
+  <div class="grid" id="grid"></div>
+
+  <div class="empty" id="emptyState" hidden>
+    <h3 id="emptyTitle">아직 아이디어가 없어요</h3>
+    <p id="emptyDesc">샤워하다 떠오른 생각, 인스타에서 본 레퍼런스, 그냥 한 줄 던져 두세요.<br>유형·기한·채널은 알아서 붙습니다.</p>
+    <div class="ex" id="emptyEx">
+      <button type="button" data-ex="릴스 훅: '3개월 만에 팔로워 4만, 내가 바꾼 건 딱 하나였다'">예시 1</button>
+      <button type="button" data-ex="인스타에서 본 릴스 벤치마크 — 초반 3초에 숫자로 손실 경고하는 구조 https://www.instagram.com/reel/">예시 2</button>
+      <button type="button" data-ex="전자책 1:1 코칭 신청 마감 임박 공지 (스토리 3장, 오늘 안에 올리기)">예시 3</button>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════ 아이디어 상세 모달 ═══════════ -->
+<div class="modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="dtTitle">
+  <div class="scrim" data-close="detail"></div>
+  <div class="sheet" id="detailSheet">
+    <div class="sheet-head">
+      <div class="grow">
+        <h2 id="dtTitle">아이디어</h2>
+        <div class="sub" id="dtMeta"></div>
+      </div>
+      <button class="icon-btn" id="dtStar" type="button" aria-label="중요 표시" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z"/></svg>
+      </button>
+      <button class="icon-btn" id="dtCopy" type="button" aria-label="기획본 복사" title="기획본 복사">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M6.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1.5"/></svg>
+      </button>
+      <button class="icon-btn" id="dtDelete" type="button" aria-label="삭제" title="삭제">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13h10l1-13"/></svg>
+      </button>
+      <button class="close-x" id="dtClose" type="button" aria-label="닫기">✕</button>
+    </div>
+
+    <div class="dt-tags">
+      <select class="sel type" id="dtType" aria-label="콘텐츠 유형"></select>
+      <select class="sel" id="dtDue" aria-label="업로드 기한"></select>
+      <select class="sel" id="dtChannel" aria-label="채널"></select>
+      <span class="ghost-spacer"></span>
+      <span class="chip" id="dtSaved" hidden>저장됨</span>
+    </div>
+
+    <nav class="steps" id="dtSteps" aria-label="디벨롭 단계">
+      <button type="button" data-step="1"><span class="n">1</span>브레인스토밍</button>
+      <button type="button" data-step="2"><span class="n">2</span>타겟 문제 인식</button>
+      <button type="button" data-step="3"><span class="n">3</span>해결책</button>
+      <button type="button" data-step="4"><span class="n">4</span>최종 기획본</button>
+      <button type="button" data-step="5"><span class="n">5</span>초반 3초 점검</button>
+      <button type="button" data-step="kw"><span class="n">🔍</span>키워드·벤치마크</button>
+    </nav>
+
+    <div class="sheet-body" id="dtBody">
+      <!-- 1 -->
+      <section data-panel="1">
+        <div class="field">
+          <div class="field-label"><span class="k">처음 던진 원문</span><span class="d">고쳐도 됩니다</span><span class="count" id="cOrig"></span></div>
+          <textarea class="ta" id="fOrig" placeholder="처음 던진 한 줄"></textarea>
+        </div>
+        <div class="field">
+          <div class="field-label"><span class="k">링크</span><span class="d">레퍼런스·벤치마크 URL</span></div>
+          <input class="inp" id="fUrl" type="url" inputmode="url" placeholder="https://">
+        </div>
+        <div class="field">
+          <div class="field-label"><span class="k">브레인스토밍 추가 메모</span><span class="d">떠오르는 대로 계속</span><span class="count" id="cBrain"></span></div>
+          <textarea class="ta tall" id="fBrain" placeholder="왜 이걸 하고 싶은지, 어떤 장면이 떠오르는지, 쓸 말·사례·숫자를 마구 적어두세요."></textarea>
+        </div>
+        <div class="tipbox">
+          <b>여기서 다 안 정리해도 됩니다.</b> 이 칸은 재료를 쌓는 곳이에요. 다음 단계에서 <b>문제 → 해결책 → 기획본</b> 순서로 다듬습니다.
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section data-panel="2" hidden>
+        <div class="field">
+          <div class="field-label"><span class="k">타겟 문제 인식</span><span class="d">누가 · 어떤 상황에서 · 무엇 때문에 멈추는가</span><span class="count" id="cProblem"></span></div>
+          <textarea class="ta tall" id="fProblem" placeholder="예) 팔로워 3천에서 1년째 제자리인 20~30대 1인 크리에이터. 매일 올리는데 저장·공유가 없어서 '내 콘텐츠가 왜 안 퍼지는지' 모른 채 업로드만 반복한다."></textarea>
+        </div>
+        <div class="tipbox">
+          <b>3줄이면 충분해요.</b>
+          <ul>
+            <li><b>누가</b> — 나이·직업·상황을 한 단어로 (예: 부업 시작한 직장인)</li>
+            <li><b>어디서</b> — 그 사람이 지금 겪는 장면 (예: 퇴근 후 30분, 릴스 올리고 조회수 확인)</li>
+            <li><b>왜 멈추나</b> — 겉으로 말하는 이유 말고 진짜 이유 (예: 방향이 맞는지 확신이 없어서)</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section data-panel="3" hidden>
+        <div class="field">
+          <div class="field-label"><span class="k">해결책</span><span class="d">그 사람이 오늘 바로 할 수 있는 것</span><span class="count" id="cSolution"></span></div>
+          <textarea class="ta tall" id="fSolution" placeholder="예) 1) 지난 10개 중 저장이 가장 많았던 1개를 찾는다 2) 그 콘텐츠의 첫 문장만 뽑아 3가지 패턴으로 바꿔 쓴다 3) 같은 주제로 다음 주 3개를 그 패턴으로 올린다."></textarea>
+        </div>
+        <div class="tipbox">
+          <b>해결책은 3단계로 끊으세요.</b> 단계가 3개를 넘으면 아무도 안 따라 합니다. 각 단계는 <b>동사로 시작</b>하고 <b>30분 안에 끝나는 일</b>이 좋아요.
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section data-panel="4" hidden>
+        <div class="field">
+          <div class="field-label"><span class="k">최종 기획본</span><span class="d">훅 → 본문 → CTA</span><span class="count" id="cPlan"></span></div>
+          <textarea class="ta tall" id="fPlan" style="min-height:230px" placeholder="[훅] 3개월 만에 팔로워 4만, 내가 바꾼 건 첫 문장 하나였다.&#10;&#10;[본문] ① 문제 ② 내가 해본 삽질 ③ 바꾼 것 1가지 ④ 결과 숫자 ⑤ 그대로 따라 할 3단계&#10;&#10;[CTA] 같은 방법으로 3개만 써보고 싶으면 댓글에 '첫문장'"></textarea>
+        </div>
+        <div class="tipbox">
+          <b>본문은 '내 이야기 → 네 이야기' 순서.</b> 내 삽질·숫자를 먼저 보여주고, 마지막에 독자가 오늘 할 일을 남기세요. CTA는 <b>하나만</b> (댓글 키워드 · 저장 · 프로필 링크 중 1개).
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section data-panel="5" hidden>
+        <div class="field" style="margin-bottom:12px">
+          <div class="field-label"><span class="k">초반 3초 문장</span><span class="d">첫 줄 · 첫 1문장</span><span class="count" id="cHook"></span></div>
+          <textarea class="ta short" id="fHook" placeholder="예) 3개월 만에 팔로워 4만, 내가 바꾼 건 첫 문장 하나였다."></textarea>
+        </div>
+        <div class="hook-head">
+          <div class="hook-score" id="hookScore">
+            <span class="num" id="hookNum">0</span>
+            <span class="lbl">후킹<br>강도</span>
+          </div>
+          <div style="flex:1; min-width:140px">
+            <div class="meter"><i id="hookMeter" style="width:0%"></i></div>
+            <div class="yt-note" id="hookVerdict" style="margin-top:0">문장을 쓰면 바로 점검해 드려요.</div>
+          </div>
+        </div>
+        <div class="checks" id="hookChecks"></div>
+        <details class="patterns">
+          <summary>터진 영상의 3초 구조 5가지 (그대로 가져다 쓰기)</summary>
+          <div class="pbody">
+            <div class="pattern"><b>① 숫자 결과 먼저</b><code>3개월 만에 팔로워 4만, 내가 바꾼 건 첫 문장 하나였다.</code></div>
+            <div class="pattern"><b>② 손실 경고</b><code>그 문장 하나 때문에 조회수 90%가 날아갑니다.</code></div>
+            <div class="pattern"><b>③ 통념 반박</b><code>콘텐츠 많이 올리는 사람이 망합니다. 이유는 딱 하나예요.</code></div>
+            <div class="pattern"><b>④ 대상 호명 + 질문</b><code>팔로워 3천에서 1년째 멈춰 있나요? 원인은 콘텐츠가 아닙니다.</code></div>
+            <div class="pattern"><b>⑤ 비포·애프터 대조</b><code>같은 릴스인데 첫 문장만 바꿨더니 저장이 11배 늘었습니다.</code></div>
+          </div>
+        </details>
+        <div class="tipbox" style="margin-top:12px">
+          <b>3초 점검 순서</b> — ① 소리 내어 읽고 3초 안에 끝나는가 ② 첫 6단어 안에 숫자·대상·손실 중 하나가 있는가 ③ 두 번째 문장이 궁금해지는가. 셋 다 되면 다음 단계로.
+        </div>
+      </section>
+
+      <!-- 키워드 -->
+      <section data-panel="kw" hidden>
+        <div class="section-title">키워드 <span class="hint-inline">기획본·메모에서 자동 추출 · 눌러서 선택</span></div>
+        <div class="kw-chips" id="kwChips"></div>
+        <div class="kw-add">
+          <input id="kwInput" type="text" placeholder="키워드 직접 추가 (Enter)" aria-label="키워드 추가">
+          <button class="btn-line" id="kwAdd" type="button">추가</button>
+          <button class="btn-line" id="kwReextract" type="button">다시 추출</button>
+        </div>
+
+        <div class="section-title">유튜브 벤치마크 <span class="hint-inline">조회수 높은 영상의 3초 구조를 가져오기</span></div>
+        <div class="yt-bar">
+          <button class="btn-line" id="ytSearchBtn" type="button">▶ 선택 키워드로 조회수순 검색</button>
+          <button class="btn-line" id="ytShortsBtn" type="button">▶ Shorts만 조회수순</button>
+          <button class="btn-line" id="ytApiBtn" type="button">⬇ 이 페이지에서 TOP 10 불러오기</button>
+        </div>
+        <div class="yt-note" id="ytNote">키워드를 누르면 그 키워드로 바로 검색할 수 있어요. 여러 개를 누르면 조합 검색이 됩니다.</div>
+        <div class="yt-results" id="ytResults"></div>
+
+        <div class="section-title">담아둔 벤치마크 <span class="hint-inline">URL · 초반 3초 구조 메모</span></div>
+        <div class="bench-list" id="benchList"></div>
+        <div class="kw-add" style="margin-top:8px">
+          <input id="benchUrl" type="url" inputmode="url" placeholder="벤치마크 영상 URL 붙여넣기" aria-label="벤치마크 URL">
+          <button class="btn-line" id="benchAdd" type="button">담기</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="sheet-foot">
+      <button class="btn-line" id="dtPrev" type="button">← 이전</button>
+      <span class="summary" style="padding:0; font-size:12px" id="dtStepInfo"></span>
+      <button class="btn-primary" id="dtNext" type="button" style="margin-left:auto; height:40px">다음 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 설정 모달 ═══════════ -->
+<div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="scrim" data-close="settings"></div>
+  <div class="sheet sm">
+    <div class="sheet-head">
+      <div class="grow">
+        <h2 id="setTitle">설정 · 연동</h2>
+        <div class="sub">동기화 · 인스타 공유 · 유튜브 · 백업</div>
+      </div>
+      <button class="close-x" id="setClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+
+      <div class="set-group">
+        <h3>☁️ 동기화</h3>
+        <div class="set-state" id="setSyncState">
+          <span class="who" id="setSyncWho">로그인 전 — 이 기기에만 저장</span>
+        </div>
+        <div class="set-row">
+          <button class="btn-line" id="setSyncNow" type="button">지금 동기화</button>
+          <button class="btn-line" id="setAuthBtn" type="button">로그인 / 계정</button>
+        </div>
+        <details class="acc">
+          <summary>대용량 안전 저장(테이블) 켜기 — 1회만</summary>
+          <div class="acc-body">
+            <p>지금은 <b>계정 백업(자동)</b>으로 저장돼요. 아이디어가 아주 많아지면 Supabase 테이블에 함께 저장하는 게 안전합니다. Supabase → SQL Editor에서 아래를 한 번 붙여넣고 실행하면 끝나요.</p>
+            <div class="code" id="sqlBox">-- content-inbox 전용 테이블 (memo_inbox와 완전 분리)
+create table if not exists public.content_inbox_states (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  state jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.content_inbox_states enable row level security;
+create policy "own content select" on public.content_inbox_states
+  for select using (auth.uid() = user_id);
+create policy "own content insert" on public.content_inbox_states
+  for insert with check (auth.uid() = user_id);
+create policy "own content update" on public.content_inbox_states
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);</div>
+            <div class="set-row">
+              <button class="btn-line" id="sqlCopy" type="button">SQL 복사</button>
+              <a class="btn-line" style="display:inline-flex; align-items:center; text-decoration:none" href="https://supabase.com/dashboard/project/bdppkxapsetbbjjpqmah/sql/new" target="_blank" rel="noopener">SQL Editor 열기</a>
+            </div>
+            <p style="margin-top:8px; color:#8B95A1">실행 뒤 이 화면에서 <b>지금 동기화</b>를 누르면 자동으로 테이블을 씁니다. 기존 메모 인박스·훅팟 데이터는 건드리지 않습니다.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="set-group">
+        <h3>📲 인스타·유튜브 링크 원클릭 담기</h3>
+        <div class="desc">인스타에서 <b>공유 → 인박스</b> 한 번이면 링크와 메모가 그대로 들어옵니다. 아이폰 '단축어'로 5분이면 세팅 끝나요.</div>
+        <div class="code" id="shortcutUrl">https://achiever2520.github.io/content-inbox/?quick_add=1&amp;url=[공유된 URL]&amp;memo=[공유된 텍스트]</div>
+        <div class="set-row"><button class="btn-line" id="copyShortcut" type="button">주소 복사</button></div>
+        <details class="acc" open>
+          <summary>아이폰 단축어 설정 (5단계)</summary>
+          <div class="acc-body">
+            <ol class="steps-list">
+              <li><b>단축어 앱</b> → 오른쪽 위 <b>＋</b> → 이름을 <b>인박스</b>로.</li>
+              <li>상단 <b>'공유 시트에서 받기'</b>를 켜고, 입력 유형을 <b>URL · 텍스트 · 이미지</b> 모두 허용.</li>
+              <li>동작 추가 → <b>URL 인코딩</b> (입력: 공유된 URL) → 변수 <b>인코딩된 URL</b>.</li>
+              <li>동작 추가 → <b>URL 인코딩</b> (입력: 공유된 텍스트) → 변수 <b>인코딩된 메모</b>. (텍스트가 없으면 빈 값으로 두세요.)</li>
+              <li>동작 추가 → <b>텍스트</b>에 위 주소를 붙이고 <b>[공유된 URL]</b> 자리에 '인코딩된 URL', <b>[공유된 텍스트]</b> 자리에 '인코딩된 메모' 변수를 끼워 넣기 → 마지막에 <b>URL 열기</b>.</li>
+            </ol>
+            <p style="margin-top:6px">이제 인스타 게시물 → <b>공유</b> → 목록에서 <b>인박스</b>를 누르면, 로그인 상태에서 링크가 카드로 바로 담기고 화면에는 <b>"인스타 링크를 인박스에 담았어요"</b>가 뜹니다. 공유 시트에 단축어가 안 보이면 인스타 앱을 한 번 껐다 켜 주세요.</p>
+            <p><b>로그인 전에 공유해도 안 잃어요.</b> 그 기기에 카드로 먼저 저장되고, 로그인하는 순간 계정으로 합쳐집니다.</p>
+          </div>
+        </details>
+        <details class="acc">
+          <summary>인스타 DM 자동 수집(웹훅) 구조 — 나중에 켤 때</summary>
+          <div class="acc-body">
+            <p><b>지금은 단축어 방식이 가장 빠르고 무료</b>예요. DM으로 보낸 링크까지 자동으로 모으려면 아래 구조가 필요합니다.</p>
+            <p>① 인스타 비즈니스 계정 + Meta 개발자 앱 → ② <b>instagram_manage_messages</b> 권한과 웹훅 구독 → ③ HTTPS 엔드포인트(Supabase Edge Function)가 DM 이벤트 수신 → ④ 링크 추출 후 <b>content_inbox_states</b>에 카드 추가(같은 user_id) → ⑤ 앱에서 열면 자동 동기화.</p>
+            <p>주의: Meta 앱 심사·토큰 갱신이 필요하고, DM은 24시간 창 제약이 있어요. 그래서 1차는 단축어로 쓰고, 하루 DM이 많아질 때 웹훅을 붙이는 순서를 추천합니다.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="set-group">
+        <h3>▶ 유튜브 TOP 영상 불러오기 (선택)</h3>
+        <div class="desc">키 없이도 <b>조회수순 검색 링크</b>는 바로 열려요. 키를 넣으면 이 페이지 안에서 조회수 TOP 10을 표로 보여줍니다. 키는 <b>이 기기에만</b> 저장되고 동기화되지 않아요.</div>
+        <div class="set-row">
+          <input class="inp" id="ytKeyInput" type="password" placeholder="YouTube Data API v3 키" style="flex:1; min-width:180px; height:36px" autocomplete="off">
+          <button class="btn-line" id="ytKeySave" type="button">저장</button>
+          <button class="btn-line" id="ytKeyClear" type="button">지우기</button>
+        </div>
+        <div class="yt-note" id="ytKeyState"></div>
+        <details class="acc">
+          <summary>키 발급 3분 요약</summary>
+          <div class="acc-body">
+            <p>Google Cloud Console → 새 프로젝트 → <b>YouTube Data API v3</b> 사용 설정 → 사용자 인증 정보 → <b>API 키</b> 만들기 → 복사. (결제 없이 하루 10,000 유닛 무료, 검색 1회 ≈ 100유닛)</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="set-group">
+        <h3>💾 백업</h3>
+        <div class="desc">아이디어 전체를 JSON 파일로 내려받거나 다시 올릴 수 있어요. 기기를 바꿀 때도 안전합니다.</div>
+        <div class="set-row">
+          <button class="btn-line" id="exportBtn" type="button">JSON 내보내기</button>
+          <button class="btn-line" id="importBtn" type="button">JSON 불러오기</button>
+          <input type="file" id="importInput" accept="application/json,.json" hidden>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <h3>📱 홈 화면에 앱으로 설치</h3>
+        <div class="desc">아이폰 사파리에서 <b>공유 → 홈 화면에 추가</b>. 주소창 없이 앱처럼 열리고, 오프라인에서도 마지막 화면이 떠요.</div>
+      </div>
+
+      <div class="set-group" style="border-color:#F3D7DA; background:#FFFCFC">
+        <h3 style="color:#B3303B">🗑 전체 비우기</h3>
+        <div class="desc">이 기기와 계정의 아이디어를 모두 지웁니다. 되돌릴 수 없어요.</div>
+        <button class="btn-line" id="wipeBtn" type="button" style="color:#B3303B; border-color:#F3D7DA">전체 삭제</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 로그인 모달 ═══════════ -->
+<div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="scrim" data-close="auth"></div>
+  <div class="sheet sm">
+    <div class="sheet-head" style="border-bottom:0; padding-bottom:0">
+      <div class="grow"></div>
+      <button class="close-x" id="authClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body" style="padding-top:0">
+      <div class="auth-head">
+        <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.5.4.8.9.9 1.4l.1.8h5.2l.1-.8c.1-.5.4-1 .9-1.4A6 6 0 0 0 12 3z"/></svg></div>
+        <h2 id="authTitle">폰이랑 노트북, 같은 인박스</h2>
+        <p>인박스·훅팟과 같은 계정이에요. 로그인하면 어디서 던져도 한 곳에 모입니다.</p>
+      </div>
+
+      <div id="authForms">
+        <button type="button" class="btn-kakao" id="kakaoBtn">
+          <svg viewBox="0 0 24 24" fill="#191919" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.87 1.87 5.4 4.68 6.8-.2.7-.73 2.6-.84 3-.13.51.19.5.4.37.17-.11 2.7-1.84 3.79-2.58.63.09 1.3.14 1.97.14 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>
+          <span>카카오로 1초 시작</span>
+        </button>
+        <button type="button" class="btn-google" id="googleBtn">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          <span>구글로 시작</span>
+        </button>
+        <div class="or-line">또는 이메일로</div>
+        <div class="authtabs" role="tablist">
+          <button type="button" data-auth="login" class="on" role="tab">로그인</button>
+          <button type="button" data-auth="signup" role="tab">회원가입</button>
+        </div>
+        <form id="authForm" novalidate>
+          <div class="auth-field"><input id="authEmail" type="email" inputmode="email" autocomplete="email" placeholder="이메일" required></div>
+          <div class="auth-field"><input id="authPw" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" required></div>
+          <div class="auth-msg" id="authMsg"></div>
+          <button class="btn-primary" id="authSubmit" type="submit" style="width:100%; height:46px">로그인</button>
+        </form>
+        <div class="auth-foot">로그인 없이도 이 기기에는 그대로 저장돼요.<br>나중에 가입해도 아이디어가 합쳐집니다.</div>
+      <div class="auth-foot" style="margin-top:6px; font-size:11px; color:#A6AEBA">카카오 · 구글 · 이메일 중 아무거나 — 같은 계정으로 로그인하면 폰과 노트북이 이어져요.</div>
+      </div>
+
+      <div id="authAccount" style="display:none">
+        <div class="account-box">
+          <div class="mail" id="accountEmail"></div>
+          <div class="state" id="accountState">☁️ 계정에 저장 중</div>
+        </div>
+        <button class="btn-ghost" id="logoutBtn" type="button" style="width:100%; height:42px">로그아웃</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px; text-align:center">콘텐츠 인박스를 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "콘텐츠 인박스 — 떠오른 아이디어를 던지는 곳",
+  "short_name": "콘텐츠 인박스",
+  "description": "아이디어를 1초에 던지면 유형·기한·채널로 자동 분류. 카드로 열어 5단계 디벨롭, 키워드로 유튜브 벤치마크까지.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "/content-inbox/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait-primary",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "아이디어 던지기", "short_name": "쓰기", "url": "./?write=1" }
+  ]
+}
