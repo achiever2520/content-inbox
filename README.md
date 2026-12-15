@@ -73,7 +73,7 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | `sw.js` | 서비스 워커(앱 껍데기 캐시, 네트워크 우선 화면) |
 | `manifest.json` | PWA 설치(홈 화면 추가) |
 | `supabase_content_inbox.sql` | (선택) 대용량 안전 저장용 테이블 + RLS |
-| `verify.py` | Playwright 검증 123개 + 스크린샷 |
+| `verify.py` | Playwright 검증 124개 + 스크린샷 |
 | `make_icons.py` | 아이콘 생성(PIL) |
 
 ## 동기화 설계 (데이터 유실 방지)
@@ -99,10 +99,10 @@ GitHub Pages: Settings → Pages → Source `Deploy from a branch` → `gh-pages
 
 ```bash
 LD_LIBRARY_PATH=/workspace/tmp/sysroot/usr/lib/x86_64-linux-gnu:/workspace/tmp/libs/usr/lib/x86_64-linux-gnu:/workspace/libs/root/usr/lib/x86_64-linux-gnu \
-python3 projects/content-inbox/verify.py                 # 로컬 123개
+python3 projects/content-inbox/verify.py                 # 로컬 124개
 CI_BASE=https://achiever2520.github.io/content-inbox/ python3 .../verify.py   # 배포본
 ```
-→ 로컬 `123/123 PASS`, 스크린샷 `downloads/content-inbox-v2/`.
+→ 로컬 `124/124 PASS`, 스크린샷 `downloads/content-inbox-v2/`.
 `CI_BASE` 실행은 배포본에서 로그인 없는 기능(분류·키워드·심리·5단계·완료/빨간줄·업로드 기록)만 확인합니다.
 
 ## 남은 사용자 설정(1회)

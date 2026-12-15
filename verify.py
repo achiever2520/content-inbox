@@ -408,9 +408,12 @@ def run():
         page.wait_for_timeout(200)
 
         # ═════════ 4. 완료(빨간 줄) ═════════
+        before_ids = page.eval_on_selector_all(".card", "els => els.map(e => e.dataset.id)")
         page.locator(".card", has_text="전자책 1:1 코칭").first.locator("[data-done]").click()
         page.wait_for_timeout(400)
+        after_ids = page.eval_on_selector_all(".card", "els => els.map(e => e.dataset.id)")
         check("완료 클릭 → 카드 유지(3개)", page.locator(".card").count() == 3, page.locator(".card").count())
+        check("완료해도 카드 순서 그대로(그 자리 유지)", before_ids == after_ids, (before_ids, after_ids))
         check("완료 카드 표시(is-done)", page.locator(".card.is-done").count() == 1)
         style = page.evaluate("""() => {
             var el = document.querySelector('.card.is-done .card-text');

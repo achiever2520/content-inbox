@@ -938,7 +938,7 @@ function visibleItems() {
   });
   out.sort(function (a, b) {
     if (!!b.star !== !!a.star) return b.star ? 1 : -1;
-    return (b.upd || 0) - (a.upd || 0);
+    return (b.sortAt || b.upd || 0) - (a.sortAt || a.upd || 0);
   });
   return out;
 }
@@ -1769,6 +1769,8 @@ function setDone(id, done) {
     it.done = false;
     it.doneAt = 0;
   }
+  /* 완료 토글은 '내용 수정'이 아니므로 카드 순서를 바꾸지 않는다 (그 자리에 그대로) */
+  it.sortAt = it.sortAt || it.upd || it.createdAt || Date.now();
   it.upd = Date.now();
   maybeSync();
   render();
