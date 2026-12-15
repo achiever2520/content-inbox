@@ -114,6 +114,15 @@ STOP.forEach(function (w) { STOP_SET[w] = 1; });
 
 function cut(s, n) { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n) : s; }
 
+var BAD_TAIL = /(했|였|됐|하|한|된|될|진|니|면|고|서|며|야|지|게|요|죠|까|든|던|뜬|운|다|데|자|꾼|들|죠)$/;
+var GOOD_NOUN = /(관리|정리|계획|루틴|습관|방법|전략|구조|패턴|공식|원칙|비법|노하우|콘텐츠|마케팅|브랜딩|수익화|전환|분석|사례|템플릿|체크리스트|가이드|스토리|사람|직장인|초보|시장|가격|매출|팔로워|조회수)$/;
+var PARTICLES = /(은|는|이|가|을|를|의|에|에서|으로|로|와|과|도|만|보다|까지|부터|처럼|께|한테)$/;
+
+function stripParticle(t) {
+  var base = String(t).replace(PARTICLES, "");
+  return base.length >= 2 ? base : "";
+}
+
 function extractKeywords(src, limit) {
   limit = limit || 8;
   var text = String(src || "");
@@ -127,36 +136,36 @@ function extractKeywords(src, limit) {
   }
   // ① 도메인 사전 — 문맥을 가장 잘 잡아 준다
   for (var d in DOMAIN) { if (low.indexOf(d) !== -1) add(d, DOMAIN[d]); }
-  // ② 한글·영문 토큰
+
+  // ② 한글·영문 토큰 → 조사·서술어 꼬리를 떼고 명사만
   var toks = text.replace(/[^0-9A-Za-z가-힣]+/g, " ").trim().split(/\s+/).filter(Boolean);
   var freq = {};
+  var nouns = [];
   toks.forEach(function (t) {
     if (t.length < 2 || t.length > 10) return;
-    if (STOP_SET[t]) return;
-    if (/^[0-9]+$/.test(t)) return;
+    if (STOP_SET[t] || /^[0-9]+$/.test(t)) return;
     freq[t] = (freq[t] || 0) + 1;
+    var base = stripParticle(t);
+    if (!base) return;
+    if (BAD_TAIL.test(base) && !GOOD_NOUN.test(base)) return;
+    nouns.push(base);
   });
-  for (var k in freq) { if (freq[k] >= 2) add(k, 2 + freq[k]); }
-  // ③ 붙어 있는 두 토큰의 복합어 (예: 시간 + 관리법 → 시간 관리법)
-  //    서술어로 끝나는 덩어리("했더니 달라진")는 키워드가 아니므로 버린다.
-  var BAD_TAIL = /(했|였|됐|하|한|된|될|진|니|면|고|서|며|야|지|게|요|죠|까|든|던|뜬|운|다|죠)$/;
-  var GOOD_NOUN = /(관리|정리|계획|루틴|습관|방법|전략|구조|패턴|공식|원칙|비법|노하우|콘텐츠|마케팅|브랜딩|수익화|전환|분석|사례|템플릿|체크리스트|가이드)$/;
+  nouns.forEach(function (n, idx) {
+    add(n, 1 + (freq[n] || 1) * 0.4 + (idx < 8 ? 0.4 : 0));
+  });
+
+  // ③ 붙어 있는 두 명사의 복합어 (예: 시간 + 관리법 → 시간 관리법)
   for (var i = 0; i < toks.length - 1; i++) {
-    var a = toks[i], b = toks[i + 1];
-    if (a.length < 2 || b.length < 2) continue;
+    var a = stripParticle(toks[i]), b = stripParticle(toks[i + 1]);
+    if (!a || !b) continue;
     if (STOP_SET[a] || STOP_SET[b]) continue;
-    if (/^[0-9]+$/.test(a) || /^[0-9]+$/.test(b)) continue;
+    if (/(주자|하자|보자|거야|거임|할게|줄게)$/.test(b)) continue;
     if (BAD_TAIL.test(a)) continue;
     if (BAD_TAIL.test(b) && !GOOD_NOUN.test(b)) continue;
     var bi = a + " " + b;
     if (bi.length > 12) continue;
-    add(bi, 1.6);
+    add(bi, 2 + 0.3 * ((freq[toks[i]] || 1) + (freq[toks[i + 1]] || 1)));
   }
-  // ④ 두 글자 이상 한글 명사형 — 조사로 끝나면 깎아 낸다
-  toks.forEach(function (t, idx) {
-    var base = t.replace(/(은|는|이|가|을|를|의|에|에서|으로|로|와|과|도|만|보다|까지|부터|처럼|보다)$/, "");
-    if (base.length >= 2 && base !== t && !STOP_SET[base]) add(base, 1 + (idx < 12 ? 0.4 : 0));
-  });
 
   var arr = [];
   for (var key in scores) arr.push({ k: key, s: scores[key] });
@@ -165,7 +174,6 @@ function extractKeywords(src, limit) {
   arr.forEach(function (o) {
     if (out.length >= limit) return;
     var kk = o.k.toLowerCase();
-    // 이미 뽑힌 키워드에 포함되면(중복) 건너뛴다
     if (seen[kk]) return;
     var dup = out.some(function (p) {
       var pk = p.k.toLowerCase();

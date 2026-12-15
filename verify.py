@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 8781
 BASE = os.environ.get("CI_BASE") or "http://127.0.0.1:%d/" % PORT
 LIVE = bool(os.environ.get("CI_BASE"))
-SHOTS = "/workspace/downloads/content-inbox-preview"
+SHOTS = os.environ.get("CI_SHOTS") or "/workspace/downloads/content-inbox-preview"
 VIEW = "https://achiever2520.github.io/content-inbox/"
 
 results = []
