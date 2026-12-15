@@ -681,7 +681,7 @@ function renderSummary() {
   var star = state.items.filter(function (i) { return i.star; }).length;
   var soon = state.items.filter(function (i) { return i.due === "1일 내" || i.due === "3일 내"; }).length;
   var done = state.items.filter(function (i) { return devCount(i) >= 5; }).length;
-  var bits = ["<b>" + list.length + "</b>개 보는 중"];
+  var bits = list.length ? ["<b>" + list.length + "</b>개 보는 중"] : ["아직 <b>0</b>개"];
   if (star) bits.push("⭐ " + star);
   if (soon) bits.push("급한 기한 " + soon);
   if (done) bits.push("기획 완료 " + done);
