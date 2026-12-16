@@ -1056,6 +1056,7 @@ function openDetail(id) {
   fillDetail(it);
   $("detailModal").classList.add("open");
   lockScroll(true);
+  syncModalViewport();
   showStep("1");
   var b = $("dtBody"); if (b) b.scrollTop = 0;
 }
@@ -1070,6 +1071,14 @@ function closeDetail() {
   $("detailModal").classList.remove("open");
   currentId = null;
   lockScroll(false);
+}
+
+/* 헤더 우측 상단 ✓ 저장 — 대기 중인 자동 저장을 바로 비우고 저장한 뒤 닫는다 */
+function saveDetailNow() {
+  clearTimeout(saveTimer);
+  maybeSync();
+  closeDetail();
+  toast("저장했어요 — 다음에 이어서 하면 됩니다");
 }
 
 function fillDetail(it) {
@@ -1829,6 +1838,7 @@ function openUpload(id) {
   renderThumb(it);
   $("uploadModal").classList.add("open");
   lockScroll(true);
+  syncModalViewport();
 }
 function closeUpload() { $("uploadModal").classList.remove("open"); upId = null; lockScroll(false); }
 
@@ -2298,7 +2308,11 @@ function refreshQuickPreview() {
   var ta = $("quickInput");
   if (!ta) return;
   ta.style.height = "auto";
-  ta.style.height = Math.min(Math.max(ta.scrollHeight, 132), window.innerHeight * 0.46) + "px";
+  // 좁은 화면에서는 입력칸을 110~120px로 묶어 키보드 위 가시영역(약 460px) 안에 모달 전체가 들어오게 한다
+  var narrow = window.innerWidth <= 700;
+  var minH = narrow ? 110 : 132;
+  var cap = narrow ? 120 : window.innerHeight * 0.46;
+  ta.style.height = Math.min(Math.max(ta.scrollHeight, minH), cap) + "px";
   var cls = classify(ta.value, "");
   if (!quickTouched.type) $("quickType").value = cls.type;
   if (!quickTouched.due) $("quickDue").value = cls.due;
@@ -2309,11 +2323,35 @@ function refreshQuickPreview() {
   }
 }
 
+/* iOS 키보드(visualViewport) 대응 — 키보드가 올라오면 보이는 영역(높이·offsetTop)을 모달에 알려 준다.
+   모바일에서 바로 쓰기·상세·업로드 모달이 보이는 영역 안에 머물도록 위치·높이를 맞춘다. */
+function syncModalViewport() {
+  var vv = window.visualViewport;
+  var els = ["quickModal", "detailModal", "uploadModal"].map(function (id) { return $(id); }).filter(Boolean);
+  if (!vv || window.innerWidth > 700) {
+    els.forEach(function (el) { el.style.removeProperty("--vv-top"); el.style.removeProperty("--vv-h"); });
+    return;
+  }
+  var h = Math.max(0, Math.round(vv.height));
+  var top = Math.max(0, Math.round(vv.offsetTop));
+  els.forEach(function (el) { el.style.setProperty("--vv-top", top + "px"); el.style.setProperty("--vv-h", h + "px"); });
+}
+
+function initViewportSync() {
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncModalViewport);
+    window.visualViewport.addEventListener("scroll", syncModalViewport);
+  }
+  window.addEventListener("resize", syncModalViewport);
+  window.addEventListener("orientationchange", function () { setTimeout(syncModalViewport, 250); });
+}
+
 function openQuick() {
   var m = $("quickModal");
   if (!m) return;
   m.classList.add("open");
   lockScroll(true);
+  syncModalViewport();
   quickTouched = { type: false, due: false, channel: false, star: false };
   var ta = $("quickInput");
   ta.value = "";
@@ -2322,6 +2360,7 @@ function openQuick() {
   try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
   setTimeout(function () {
     if (!m.classList.contains("open")) return;
+    syncModalViewport();
     try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
   }, 120);
 }
@@ -2362,6 +2401,7 @@ function initQuick() {
   $("fabWrite").addEventListener("click", openQuick);
   $("quickClose").addEventListener("click", closeQuick);
   $("quickAdd").addEventListener("click", submitQuick);
+  $("quickSaveTop").addEventListener("click", submitQuick);
 
   var ta = $("quickInput");
   ta.addEventListener("input", refreshQuickPreview);
@@ -2500,6 +2540,7 @@ function initGrid() {
 
 function initDetail() {
   $("dtClose").addEventListener("click", closeDetail);
+  $("dtSaveTop").addEventListener("click", saveDetailNow);
   $("dtPrev").addEventListener("click", function () {
     var i = STEP_ORDER.indexOf(currentStep);
     if (i > 0) showStep(STEP_ORDER[i - 1]);
@@ -2843,6 +2884,7 @@ function initDash() {
 
 function initUpload() {
   $("upClose").addEventListener("click", closeUpload);
+  $("upSaveTop").addEventListener("click", function () { $("upSave").click(); });
   $("upSave").addEventListener("click", function () {
     var it = findItem(upId);
     if (it && !it.done) setDone(upId, true);
@@ -2947,6 +2989,7 @@ function init() {
   initDash();
   initUpload();
   initModals();
+  initViewportSync();
   initSyncTriggers();
   renderAuth();
   render();

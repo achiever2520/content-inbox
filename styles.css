@@ -1239,3 +1239,49 @@ body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
   .quick-sheet .quick-add{height:44px}
   .quick-preview .pv-label{display:none}
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v4 — 헤더 우측 상단 ✓ 저장 · 모바일 상단 카드 + iOS visualViewport 대응
+   ═══════════════════════════════════════════════════════════════ */
+.save-check{
+  width:36px; height:36px; border-radius:50%; flex:0 0 auto;
+  display:grid; place-items:center; background:var(--accent); color:#fff;
+  box-shadow:0 6px 16px rgba(46,100,254,.30);
+  transition:transform .1s ease;
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+}
+.save-check svg{width:18px; height:18px}
+.save-check:active{transform:scale(.94)}
+.save-check:focus-visible{outline:3px solid #BFD3FF; outline-offset:2px}
+
+@media (max-width:700px){
+  .save-check{width:40px; height:40px}
+  .save-check svg{width:20px; height:20px}
+  /* 바로 쓰기 모달: 화면 위쪽 카드 + visualViewport(키보드)에 맞춘 높이 */
+  #quickModal{
+    top:var(--vv-top, 0px); bottom:auto; height:var(--vv-h, 100dvh);
+    overflow:hidden;
+  }
+  .sheet.sm.quick-sheet{
+    position:relative; top:auto; bottom:auto;
+    width:auto; margin:calc(10px + var(--safe-t)) 10px 0;
+    border-radius:20px;
+    max-height:calc(var(--vv-h, 100dvh) - var(--safe-t) - 22px);
+  }
+  .quick-sheet .sheet-head{padding:14px 16px 8px; align-items:center}
+  .quick-ta{min-height:110px; max-height:120px}
+  /* 상세(수정) 모달: 키보드가 올라오면 보이는 영역만큼만 차지 (헤더·하단 버튼 모두 위에) */
+  #detailModal{ top:var(--vv-top, 0px); bottom:auto; height:var(--vv-h, 100dvh); }
+  #detailModal .sheet{ height:100%; max-height:100%; }
+  /* 업로드 기록 모달도 같은 상단 카드형 */
+  #uploadModal{
+    top:var(--vv-top, 0px); bottom:auto; height:var(--vv-h, 100dvh);
+    overflow:hidden;
+  }
+  #uploadModal .sheet.sm{
+    position:relative; top:auto; bottom:auto;
+    width:auto; margin:calc(10px + var(--safe-t)) 10px 0;
+    border-radius:20px;
+    max-height:calc(var(--vv-h, 100dvh) - var(--safe-t) - 22px);
+  }
+}

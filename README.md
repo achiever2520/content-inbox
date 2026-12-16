@@ -27,12 +27,14 @@
 - 누르면 **바로 쓰기 모달**이 열리고 **입력창에 즉시 커서**가 갑니다(iOS는 사용자 제스처 안에서 focus). `Enter` 저장 · `Shift+Enter` 줄바꿈 · `Esc`/바깥/✕ 닫기.
 - 모달 안에서도 **자동 분류 미리보기**(유형·기한·채널·⭐)가 그대로 동작하고, 칩을 눌러 직접 바꿀 수 있습니다. 저장은 상단 입력창과 **같은 `addIdea()` 경로**라 데이터 형식이 갈라지지 않습니다.
 - 상단 입력창은 그대로 남아 있습니다. 모달이 열려 있는 동안에는 FAB가 숨고 뒤 페이지 스크롤이 잠깁니다.
-- 모바일은 위에서 떠 있는 카드형(키보드가 올라와도 입력칸·버튼이 가려지지 않음), 데스크톱은 화면 가운데 정렬 모달.
+- 모바일은 위에서 떠 있는 카드형(키보드가 올라와도 입력칸·버튼이 가려지지 않음 — `visualViewport` 높이·offsetTop에 맞춰 `max-height`·위치를 조정하고 입력칸은 110~120px), 데스크톱은 화면 가운데 정렬 모달.
+- 모달 헤더 **오른쪽 위 파란 원형 ✓ 저장 버튼**(`aria-label="저장"`)을 누르면 아래 `인박스에 넣기`까지 스크롤하지 않고 바로 담고 닫힙니다(아래 버튼도 그대로).
 
 ### 2. 완료(빨간 줄) · 업로드 기록
 - 카드의 **완료** 버튼 = 1클릭 토글. 완료해도 **목록에서 사라지지 않고 그 자리에 남으며** 제목에 **빨간 취소선**(`line-through`, `#EF4444`, 2px)이 그어집니다. 한 번 더 누르면 되돌아갑니다.
 - **업로드 기록** 모달(카드의 `업로드 기록`, 또는 완료 토스트의 `업로드 정보`): 업로드 날짜 · 콘텐츠 유형 · 채널 · 게시물 링크 · 썸네일(360px JPEG 압축 DataURL). 인스타 링크가 연동된 게시물과 일치하면 썸네일·날짜가 자동으로 붙습니다.
 - 상세 모달 헤더의 **✓ 완료** 버튼은 `저장 후 닫기`와 구분되는 색(민트)으로 분리되어 있습니다.
+- 상세 모달과 업로드 기록 모달에도 헤더 오른쪽 위 **파란 원형 ✓ 저장 버튼**(`#dtSaveTop`·`#upSaveTop`, `aria-label="저장"`)이 있습니다. 상세 모달은 입력 중인 자동 저장 타이머(320ms)를 기다리지 않고 바로 저장한 뒤 닫습니다(`saveDetailNow()` — 대기 중 타이머를 비우고 `maybeSync()` 후 `closeDetail()`). 상세 모달은 모바일에서 `visualViewport`만큼만 차지해 헤더·상단 ✓·하단 `다음 →` 버튼이 모두 키보드 위에 보입니다.
 
 ### 3. 카드 → 5단계 기획
 1. **브레인스토밍** — 처음 던진 원문(수정 가능) + 링크 + 추가 메모
@@ -82,6 +84,7 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | `supabase_content_inbox.sql` | (선택) 대용량 안전 저장용 테이블 + RLS |
 | `verify.py` | Playwright 검증 124개 + 스크린샷 |
 | `verify_fab_backup.py` | FAB·바로 쓰기 모달·로컬 데이터 보존 검증 56개 (배치 390/1280, 리로드·SW 교체·보조 사본 복구·mergeSnapshots·mock 로그인 병합·JSON 백업) |
+| `verify_top_save.py` | 헤더 우측 상단 ✓ 저장·모바일 상단 카드·iOS visualViewport 검증 39개 (390×844·390×480·visualViewport 480·offsetTop 24 mock·1280×800, content_inbox_v1 보존) |
 | `make_icons.py` | 아이콘 생성(PIL) |
 
 ## 로컬 데이터 보존 설계 (2026-12-16 v3)
@@ -95,7 +98,21 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | ③ 사본에서 되살리기 | 앱을 열 때 주 키가 **비었거나 깨졌을 때만** 사본을 읽어 복구합니다. 사용자가 스스로 지운 상태(빈 배열)는 사본으로 덮어쓰지 않습니다. |
 | ④ 로그인 시 병합 | 로그인하는 순간 `pullRemote()` → `mergeSnapshots(로컬, 원격)`으로 **항목 단위 병합**(`upd` 최신 우선, 삭제 톰스톤 90일) 후 결과를 계정으로 업로드. 로그인 전 아이디어에 `pending`이 붙어 있고, 병합 뒤 토스트로 "공유해 둔 N개도 계정에 올렸습니다"를 알립니다. |
 | ⑤ 1탭 JSON 백업 | 로그인 전 + 아이디어가 있을 때 인박스 위에 **백업 안내 바**(`이 기기에만 있는 아이디어 N개 · JSON 백업`)가 뜨고, 버튼 한 번으로 파일이 내려받아집니다. 설정 맨 위에도 **JSON 파일로 백업 / JSON 불러오기**가 있습니다(`exportJson()`·`importJson()` → 불러오기는 덮어쓰기가 아니라 병합). |
-| ⑥ 서비스워커 | `sw.js`는 `localStorage`를 건드리지 않습니다. 캐시 이름만 `content-inbox-v4`로 올려 새 코드가 확실히 반영됩니다. |
+| ⑥ 서비스워커 | `sw.js`는 `localStorage`를 건드리지 않습니다. 캐시 이름만 `content-inbox-v5`로 올려 새 코드가 확실히 반영됩니다. |
+
+## 검증 결과 (2026-12-16 — v4: 헤더 우측 상단 ✓ 저장 · 모바일 상단 카드 · iOS visualViewport)
+
+사은 님 요청: **"쓰기/수정 모달 우측 상단에 고정된 체크(✓) 저장 버튼"** + **"iOS 키보드가 올라와도 입력창·저장 버튼이 가려지지 않게"**.
+
+- **헤더 우측 상단 ✓ 저장**: `바로 쓰기`(`#quickSaveTop`)·`상세`(`#dtSaveTop`)·`업로드 기록`(`#upSaveTop`) 모달 헤더 오른쪽 위에 40px(모바일)·36px(데스크톱) 파란 원형 ✓ 버튼(`aria-label="저장"`). 바로 쓰기는 기존 `submitQuick()`, 업로드는 기존 `#upSave` 핸들러를 그대로 호출하고, 상세는 새 `saveDetailNow()`(대기 중 자동 저장 타이머를 비우고 `maybeSync()` → `closeDetail()` → 토스트)로 즉시 저장·닫힘. 기존 하단 `인박스에 넣기`·`다음 →`·`저장 후 닫기` 버튼은 유지.
+- **모바일 상단 카드 + visualViewport**: `window.visualViewport`의 `height`·`offsetTop`을 CSS 변수 `--vv-h`·`--vv-top`으로 모달(#quickModal·#detailModal·#uploadModal)에 전달, `resize/scroll/orientationchange`마다 갱신. 700px 미만에서 바로 쓰기·업로드 기록 모달은 `top: var(--vv-top)`·`max-height: calc(var(--vv-h) - safe-top - 22px)`의 상단 카드, 상세 모달은 `height: var(--vv-h)`로 키보드 위 가시영역만 차지. 바로 쓰기 입력칸은 모바일에서 110~120px로 고정(autoGrow 상한 120px).
+- **데이터 보존**: `content_inbox_v1` 키·스키마·`mergeSnapshots`·보조 사본 로직은 바꾸지 않았다(화면·배치·저장 트리거만 변경).
+- `sw.js` 캐시 `content-inbox-v5`.
+
+**검증 (전부 로컬 통과)**
+- 신규 `verify_top_save.py` **39/39** — 390×844 상단 ✓(바로 쓰기·상세) 저장·닫힘·즉시 저장·토스트·새로고침 유지, 390×480 가시영역에서 바로 쓰기(헤더·입력칸·분류 칩·인박스 넣기·상단 ✓ 모두 보이고 가림 0, 입력칸 110~120px)와 상세(헤더·상단 ✓·하단 다음 버튼 모두 보임), visualViewport mock(높이 480 → 시트 0~480 안, offsetTop 24 → 24~504 안으로 따라 이동, 상세·업로드 모달도 0~480 안)에서 상단 ✓ 저장·닫힘, 1280×800 데스크톱, 콘솔 에러 0.
+- 회귀: `verify.py` **124/124**, `verify_fab_backup.py` **56/56**(SW 캐시 v5 확인으로 수정).
+- 스크린샷: `downloads/content-inbox-fab/` — `top_save_quick_mobile.png` · `top_save_detail_mobile.png` · `top_save_quick_keyboard_390x480.png` · `top_save_detail_keyboard_390x480.png` · `top_save_vv_quick_mock.png` · `top_save_vv_detail_mock.png`
 
 ## 동기화 설계 (데이터 유실 방지)
 
@@ -114,7 +131,7 @@ bash deploy.sh     # main + gh-pages 푸시, Pages 확인
 ```
 GitHub Pages: Settings → Pages → Source `Deploy from a branch` → `gh-pages` / `(root)`.
 
-> 배포 전 `sw.js`의 `CACHE` 이름을 올리세요(현재 `content-inbox-v4`). 자산은 캐시 먼저 + 뒤에서 갱신이라 다음 실행 때 새 코드가 뜨지만, 이름을 올리면 즉시 확실히 교체됩니다.
+> 배포 전 `sw.js`의 `CACHE` 이름을 올리세요(현재 `content-inbox-v5`). 자산은 캐시 먼저 + 뒤에서 갱신이라 다음 실행 때 새 코드가 뜨지만, 이름을 올리면 즉시 확실히 교체됩니다.
 
 ## 검증
 
