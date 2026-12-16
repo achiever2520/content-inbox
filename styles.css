@@ -268,9 +268,21 @@ a{color:var(--accent); text-underline-offset:2px}
 }
 .empty .ex button:hover{border-color:var(--line-strong); color:var(--text)}
 
+/* IOS 가상 키보드 프록시 — 화면 안에 늘 있는 2px 입력칸.
+   iOS WebKit은 display:none(이 모달처럼)이나 화면 밖 입력칸에 포커스를 주면 가상 키보드를 올리지 않는다.
+   FAB 클릭(사용자 제스처) 동기 콜스택 안에서 이 칸에 먼저 포커스해 키보드 세션을 연 뒤 실제 입력칸으로 넘긴다.
+   display:none·visibility:hidden이면 포커스가 가지 않으므로 opacity로만 숨긴다. */
+#iosFocusProxy{
+  position:fixed; top:0; left:0; width:2px; height:2px; min-height:0; max-height:2px; margin:0; padding:0; border:0;
+  opacity:.001; font-size:16px; line-height:1; color:transparent; background:transparent; caret-color:transparent;
+  pointer-events:none; resize:none; z-index:0; -webkit-user-select:none; user-select:none;
+}
+
 /* ───────────── 모달 공통 ───────────── */
 .modal{position:fixed; inset:0; z-index:100; display:none}
 .modal.open{display:block}
+/* 즉시 열기(.instant) — 첫 프레임부터 애니메이션 없이 화면 안(= 포커스가 가는 상태)에 놓는다 */
+.modal.instant .sheet{animation:none}
 .scrim{
   position:absolute; inset:0; background:rgba(11,13,16,.42);
   opacity:0; transition:opacity .18s;

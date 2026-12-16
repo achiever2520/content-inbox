@@ -24,7 +24,7 @@
 
 ### 1-1. 우측 하단 글쓰기 버튼(FAB) — 어디서든 바로 쓰기
 - 화면 **오른쪽 아래 56px 원형 버튼**(연필 아이콘, `env(safe-area-inset-bottom)` 반영). **인박스·대시보드 어느 탭, 어느 스크롤 위치**에서나 그 자리에 떠 있습니다.
-- 누르면 **바로 쓰기 모달**이 열리고 **입력창에 즉시 커서**가 갑니다(iOS는 사용자 제스처 안에서 focus). `Enter` 저장 · `Shift+Enter` 줄바꿈 · `Esc`/바깥/✕ 닫기.
+- 누르면 **바로 쓰기 모달**이 열리고 **입력창에 즉시 커서**가 갑니다. iOS는 화면 안 2px 프록시(`#iosFocusProxy`)로 사용자 제스처 안에서 키보드 세션을 연 뒤, 모달을 애니메이션 없이 화면 안에 열고(강제 리플로우) **같은 동기 콜스택**에서 입력칸으로 포커스를 넘겨 가상 키보드가 곧바로 올라옵니다(`setTimeout` 의존 없음). `Enter` 저장 · `Shift+Enter` 줄바꿈 · `Esc`/바깥/✕ 닫기.
 - 모달 안에서도 **자동 분류 미리보기**(유형·기한·채널·⭐)가 그대로 동작하고, 칩을 눌러 직접 바꿀 수 있습니다. 저장은 상단 입력창과 **같은 `addIdea()` 경로**라 데이터 형식이 갈라지지 않습니다.
 - 상단 입력창은 그대로 남아 있습니다. 모달이 열려 있는 동안에는 FAB가 숨고 뒤 페이지 스크롤이 잠깁니다.
 - 모바일은 위에서 떠 있는 카드형(키보드가 올라와도 입력칸·버튼이 가려지지 않음 — `visualViewport` 높이·offsetTop에 맞춰 `max-height`·위치를 조정하고 입력칸은 110~120px), 데스크톱은 화면 가운데 정렬 모달.
@@ -85,6 +85,7 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | `verify.py` | Playwright 검증 124개 + 스크린샷 |
 | `verify_fab_backup.py` | FAB·바로 쓰기 모달·로컬 데이터 보존 검증 56개 (배치 390/1280, 리로드·SW 교체·보조 사본 복구·mergeSnapshots·mock 로그인 병합·JSON 백업) |
 | `verify_top_save.py` | 헤더 우측 상단 ✓ 저장·모바일 상단 카드·iOS visualViewport 검증 39개 (390×844·390×480·visualViewport 480·offsetTop 24 mock·1280×800, content_inbox_v1 보존) |
+| `verify_ios_keyboard.py` | FAB 클릭 **동기 콜스택**에서 iOS 키보드가 즉시 뜨는지 검증 29개 — 프록시(`#iosFocusProxy`) 스타일·탭 미가로챔, 클릭 핸들러 마지막 시점에 `activeElement === quickInput`·모달 카드가 뷰포트 안·`.instant`(pop 애니메이션 끔), 대기 0ms 재확인, iOS visualViewport(480·offsetTop 30) 가시영역, 대시보드 탭·데스크톱 중앙 모달, 저장·닫기 뒤 포커스 정리·프록시 글자 누수 0, 데이터 보존, 콘솔 에러 0 |
 | `verify_live_v4.py` | 배포 라이브 URL에서 v4 항목 검증 12개 — HTTP 200·sw v5, 390×844 상단 ✓ 저장, 390×480 키보드 가시영역, visualViewport 480 mock, 스크린샷 `downloads/content-inbox-fab/live_*.png` |
 | `make_icons.py` | 아이콘 생성(PIL) |
 
@@ -100,6 +101,18 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | ④ 로그인 시 병합 | 로그인하는 순간 `pullRemote()` → `mergeSnapshots(로컬, 원격)`으로 **항목 단위 병합**(`upd` 최신 우선, 삭제 톰스톤 90일) 후 결과를 계정으로 업로드. 로그인 전 아이디어에 `pending`이 붙어 있고, 병합 뒤 토스트로 "공유해 둔 N개도 계정에 올렸습니다"를 알립니다. |
 | ⑤ 1탭 JSON 백업 | 로그인 전 + 아이디어가 있을 때 인박스 위에 **백업 안내 바**(`이 기기에만 있는 아이디어 N개 · JSON 백업`)가 뜨고, 버튼 한 번으로 파일이 내려받아집니다. 설정 맨 위에도 **JSON 파일로 백업 / JSON 불러오기**가 있습니다(`exportJson()`·`importJson()` → 불러오기는 덮어쓰기가 아니라 병합). |
 | ⑥ 서비스워커 | `sw.js`는 `localStorage`를 건드리지 않습니다. 캐시 이름만 `content-inbox-v5`로 올려 새 코드가 확실히 반영됩니다. |
+
+## 검증 결과 (2026-12-16 — v6: FAB를 누르면 iOS 키보드가 즉시 올라오게)
+
+- **원인**: `.modal`은 닫혀 있을 때 `display:none`이라, `openQuick()`이 `classList.add("open")` 직후 `ta.focus()`를 해도 iOS WebKit은 레이아웃 전 포커스를 거부했고 `setTimeout(..., 120)`의 재포커스는 사용자 제스처 밖이라 키보드가 뜨지 않았다.
+- **수정**: `<body>` 맨 앞 화면 안 고정 2px 투명 프록시 `#iosFocusProxy`(`opacity:.001; font-size:16px; pointer-events:none; tabindex="-1"`)를 두고 `openQuick()`이 클릭 핸들러의 **같은 동기 콜스택**에서 ① 프록시 포커스 → ② `open` + `.instant`(`.modal.instant .sheet{animation:none}`) → ③ `void ta.offsetHeight` 강제 리플로우 → ④ `#quickInput` 포커스 이전 순서로 동작한다.
+- **안전망**: 프록시에 글자가 들어오면(포커스 이전이 늦은 경우) `#quickInput`으로 옮기고 `input` 이벤트를 쏜 뒤 다시 포커스 — 키 입력 유실 없음. `closeQuick()`은 `dropSheetFocus()`로 포커스를 정리한다.
+- **데이터 보존**: `content_inbox_v1`·`content_inbox_v1_backup` 키·스키마·`addIdea`·`mergeSnapshots`·동기화 로직은 손대지 않았다.
+- `sw.js` 캐시 `content-inbox-v6`.
+
+**검증**
+- 신규 `verify_ios_keyboard.py` **29/29** — 클릭 핸들러의 **동기 콜스택 마지막**(앱 핸들러 뒤 등록 리스너, setTimeout·rAF 이전)에 이미 `document.activeElement.id === 'quickInput'`·모달 카드가 `rect.top>=0 && rect.bottom<=innerHeight`·`visibility:visible`·`animation-name:none`임을 확인. 대기 0ms, iOS visualViewport(480·offsetTop 30)에서 헤더·입력칸·분류·넣기·상단 ✓·닫기가 30~510px 안, 대시보드 탭·데스크톱 1280×800, 저장·닫기 뒤 포커스 잔류 0·프록시 누수 0, 새로고침 뒤 아이디어 4개 보존, 콘솔 에러 0.
+- 회귀: `verify.py` **124/124**, `verify_fab_backup.py` **56/56**(sw v6 기대값으로 수정), `verify_top_save.py` **39/39**.
 
 ## 검증 결과 (2026-12-16 — v4: 헤더 우측 상단 ✓ 저장 · 모바일 상단 카드 · iOS visualViewport)
 
@@ -133,7 +146,7 @@ bash deploy.sh     # main + gh-pages 푸시, Pages 확인
 ```
 GitHub Pages: Settings → Pages → Source `Deploy from a branch` → `gh-pages` / `(root)`.
 
-> 배포 전 `sw.js`의 `CACHE` 이름을 올리세요(현재 `content-inbox-v5`). 자산은 캐시 먼저 + 뒤에서 갱신이라 다음 실행 때 새 코드가 뜨지만, 이름을 올리면 즉시 확실히 교체됩니다.
+> 배포 전 `sw.js`의 `CACHE` 이름을 올리세요(현재 `content-inbox-v6`). 자산은 캐시 먼저 + 뒤에서 갱신이라 다음 실행 때 새 코드가 뜨지만, 이름을 올리면 즉시 확실히 교체됩니다.
 
 ## 검증
 

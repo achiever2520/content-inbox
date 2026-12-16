@@ -2346,30 +2346,79 @@ function initViewportSync() {
   window.addEventListener("orientationchange", function () { setTimeout(syncModalViewport, 250); });
 }
 
+/* iOS 가상 키보드: 사용자 제스처 안에서 '지금' 입력칸에 포커스
+   iOS Safari는 ① display:none인 모달 안의 입력칸이나 ② 화면 밖에 있는 입력칸에 포커스를 주면
+   가상 키보드를 올리지 않고, 사용자 제스처 밖(setTimeout)의 focus도 무시한다.
+   그래서 FAB를 누른 그 동기 콜스택 안에서
+   ① 늘 화면 안에 있는 2px 프록시(#iosFocusProxy)에 포커스해 키보드 세션을 열고
+   ② 모달을 열어(display:block) 애니메이션 없이(.instant) 화면 안에 놓은 뒤
+   ③ void ta.offsetHeight로 강제 동기 리플로우하고
+   ④ 같은 콜스택에서 실제 입력칸으로 포커스를 넘긴다.
+   프록시는 ta로 포커스가 옮겨간 뒤에도 그대로 두고(먼저 blur하면 iOS가 키보드를 내린다),
+   모달을 닫을 때 dropSheetFocus()로 정리한다. */
+var kbTargetId = null;
+function iosKbProxy() {
+  var p = $("iosFocusProxy");
+  if (!p) return null;
+  try { p.focus({ preventScroll: true }); } catch (e) { try { p.focus(); } catch (_e) {} }
+  return p;
+}
+function focusNow(id) {
+  var t = $(id || kbTargetId);
+  if (!t) return false;
+  try { t.focus({ preventScroll: true }); } catch (e) { try { t.focus(); } catch (_e) { return false; } }
+  return document.activeElement === t;
+}
+function revealInstant(el) {
+  if (!el) return;
+  el.classList.add("instant");
+  void el.offsetHeight;              // 강제 동기 리플로우 — 첫 프레임부터 화면 안
+}
+function settleInstant(el) {
+  if (!el) return;
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () { el.classList.remove("instant"); });
+  });
+}
+function dropSheetFocus() {
+  var a = document.activeElement;
+  if (!a || a === document.body) return;
+  if (a.id === "iosFocusProxy") { try { a.blur(); } catch (e) {} return; }
+  try { if (a.closest && a.closest(".modal")) a.blur(); } catch (e) {}
+}
+
 function openQuick() {
   var m = $("quickModal");
   if (!m) return;
-  m.classList.add("open");
+  kbTargetId = "quickInput";
+  iosKbProxy();                     // ① 제스처 안에서 키보드 세션 열기
+  m.classList.add("open");          // ② 모달 열기(display:block)
   lockScroll(true);
   syncModalViewport();
   quickTouched = { type: false, due: false, channel: false, star: false };
   var ta = $("quickInput");
   ta.value = "";
   refreshQuickPreview();
-  // iOS는 사용자 제스처 안에서 바로 focus해야 키보드가 올라온다
-  try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+  revealInstant(m);
+  void ta.offsetHeight;             // ③ 강제 동기 리플로우
+  focusNow("quickInput");           // ④ 같은 동기 콜스택에서 실제 입력칸으로
+  settleInstant(m);
+  // 레이아웃·visualViewport가 늦게 잡히는 경우를 위한 한 번의 재시도
   setTimeout(function () {
     if (!m.classList.contains("open")) return;
+    if (document.activeElement === ta) return;
     syncModalViewport();
-    try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
-  }, 120);
+    focusNow("quickInput");
+  }, 150);
 }
 
 function closeQuick() {
   var m = $("quickModal");
   if (!m) return;
   m.classList.remove("open");
+  m.classList.remove("instant");
   lockScroll(false);
+  dropSheetFocus();                 // 모달을 닫으면 포커스(키보드)도 함께 정리
 }
 
 function submitQuick() {
@@ -2399,6 +2448,15 @@ function initQuick() {
   $("quickType").classList.add("type");
 
   $("fabWrite").addEventListener("click", openQuick);
+  // 프록시에 글자가 들어오면 = 포커스 넘기기가 늦은 경우 — 그 글자를 실제 입력칸으로 옮기고 다시 포커스
+  var proxy = $("iosFocusProxy");
+  if (proxy) proxy.addEventListener("input", function () {
+    var v = proxy.value; proxy.value = "";
+    var t = kbTargetId ? $(kbTargetId) : null;
+    if (!t) return;
+    if (v) { t.value += v; t.dispatchEvent(new Event("input", { bubbles: true })); }
+    focusNow(kbTargetId);
+  });
   $("quickClose").addEventListener("click", closeQuick);
   $("quickAdd").addEventListener("click", submitQuick);
   $("quickSaveTop").addEventListener("click", submitQuick);
