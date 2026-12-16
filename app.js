@@ -476,6 +476,10 @@ function loadLocal() {
     var s = raw ? safeParse(raw, null) : null;
     if (s && Array.isArray(s.items)) {
       state = normStateObj(s);
+      // 주 키는 그대로 두고, 사본이 아직 없으면 있는 데이터로 한 번만 만들어 둔다
+      try {
+        if (!localStorage.getItem(LS_BACKUP)) localStorage.setItem(LS_BACKUP, raw);
+      } catch (e0) { }
       return;
     }
     // 주 키가 비었거나 깨졌을 때만 보조 사본에서 되살린다 (주 키를 덮어쓰지 않고 확인용)

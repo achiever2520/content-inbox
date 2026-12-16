@@ -247,6 +247,17 @@ def run():
               page.evaluate("() => { try { return JSON.parse(localStorage.getItem('content_inbox_v1')).items.length; } catch(e) { return -1; } }") == len(ids1),
               page.evaluate("() => { try { return JSON.parse(localStorage.getItem('content_inbox_v1')).items.length; } catch(e) { return -1; } }"))
 
+        # 사본이 없는 상태에서 앱을 열면, 주 키는 그대로 두고 사본만 한 번 만든다
+        page.evaluate("() => { localStorage.removeItem('content_inbox_v1_backup'); }")
+        raw_before = page.evaluate("() => localStorage.getItem('content_inbox_v1')")
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector("#grid")
+        page.wait_for_timeout(500)
+        check("주 키는 그대로, 사본이 없으면 열 때 한 번 만들어 둠",
+              page.evaluate("() => localStorage.getItem('content_inbox_v1')") == raw_before
+              and page.evaluate("() => localStorage.getItem('content_inbox_v1_backup')") == raw_before,
+              "primary changed or backup missing")
+
         # 주 키를 지워도(빈 상태) 보조 사본이 옛 데이터를 되살리지 않는다 → 사용자가 지운 것을 지킨다
         page.evaluate("() => { localStorage.setItem('content_inbox_v1', JSON.stringify({v:2, updatedAt: Date.now(), deleted:{}, items: [], goals:{}, ig:{handle:'',posts:[],at:0}})); }")
         page.reload(wait_until="domcontentloaded")
