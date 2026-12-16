@@ -6,7 +6,7 @@
 
 - 라이브: `https://achiever2520.github.io/content-inbox/`
 - 계정: 인박스·훅팟과 같은 Supabase 프로젝트(`bdppkxapsetbbjjpqmah`) — 카카오 / 구글 / 이메일 로그인
-- 저장: `localStorage(content_inbox_v1)` + Supabase 테이블 `content_inbox_states` + `user_metadata.content_inbox_state` 이중 백업
+- 저장: `localStorage(content_inbox_v1)` + **보조 안전 사본 `localStorage(content_inbox_v1_backup)`** + Supabase 테이블 `content_inbox_states` + `user_metadata.content_inbox_state` 다중 백업
 - 기존 `memo_inbox` · `hookpod_states` 데이터는 읽지도 쓰지도 않음(키·테이블 완전 분리)
 
 ## 화면 · 기능
@@ -21,6 +21,13 @@
 - 필터: 전체 / ⭐ 중요 / 디벨롭 중 / ✓ 완료 + 유형·기한·채널 + 검색
 - **채널별 7개 게이지**: 채널 4개마다 *미완료 개수 / 7*. 0~4개 차분한 회색, 5~6개 주황, **7개 이상 빨강**.
   7개를 넘어도 저장은 계속되고(차단 없음), 7개 이상이면 **실행 독려 배너**가 뜨며 *가장 마무리가 가까운 카드*(진행 단계 높은 순 → 기한 급한 순)를 추천하고 **바로 제작하기**로 그 카드의 현재 단계를 바로 엽니다.
+
+### 1-1. 우측 하단 글쓰기 버튼(FAB) — 어디서든 바로 쓰기
+- 화면 **오른쪽 아래 56px 원형 버튼**(연필 아이콘, `env(safe-area-inset-bottom)` 반영). **인박스·대시보드 어느 탭, 어느 스크롤 위치**에서나 그 자리에 떠 있습니다.
+- 누르면 **바로 쓰기 모달**이 열리고 **입력창에 즉시 커서**가 갑니다(iOS는 사용자 제스처 안에서 focus). `Enter` 저장 · `Shift+Enter` 줄바꿈 · `Esc`/바깥/✕ 닫기.
+- 모달 안에서도 **자동 분류 미리보기**(유형·기한·채널·⭐)가 그대로 동작하고, 칩을 눌러 직접 바꿀 수 있습니다. 저장은 상단 입력창과 **같은 `addIdea()` 경로**라 데이터 형식이 갈라지지 않습니다.
+- 상단 입력창은 그대로 남아 있습니다. 모달이 열려 있는 동안에는 FAB가 숨고 뒤 페이지 스크롤이 잠깁니다.
+- 모바일은 위에서 떠 있는 카드형(키보드가 올라와도 입력칸·버튼이 가려지지 않음), 데스크톱은 화면 가운데 정렬 모달.
 
 ### 2. 완료(빨간 줄) · 업로드 기록
 - 카드의 **완료** 버튼 = 1클릭 토글. 완료해도 **목록에서 사라지지 않고 그 자리에 남으며** 제목에 **빨간 취소선**(`line-through`, `#EF4444`, 2px)이 그어집니다. 한 번 더 누르면 되돌아갑니다.
@@ -74,7 +81,21 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | `manifest.json` | PWA 설치(홈 화면 추가) |
 | `supabase_content_inbox.sql` | (선택) 대용량 안전 저장용 테이블 + RLS |
 | `verify.py` | Playwright 검증 124개 + 스크린샷 |
+| `verify_fab_backup.py` | FAB·바로 쓰기 모달·로컬 데이터 보존 검증 55개 (배치 390/1280, 리로드·SW 교체·보조 사본 복구·mergeSnapshots·mock 로그인 병합·JSON 백업) |
 | `make_icons.py` | 아이콘 생성(PIL) |
+
+## 로컬 데이터 보존 설계 (2026-12-16 v3)
+
+카카오 로그인을 아직 붙이지 못한 상태에서 **비로그인으로 적어 둔 아이디어**를 지키기 위한 장치입니다.
+
+| 층 | 내용 |
+| --- | --- |
+| ① 주 저장 키 | `content_inbox_v1` — **키 이름·스키마를 바꾸지 않았습니다**(v1 스냅샷도 그대로 읽힘). 새 버전 코드가 내려와도 이 키를 새로 만들거나 비우는 코드는 없습니다. |
+| ② 보조 안전 사본 | `content_inbox_v1_backup` — `saveLocal()`이 주 키를 쓴 **직후** 같은 JSON을 한 번 더 남깁니다(3MB 미만일 때, 사본 실패해도 주 저장엔 영향 없음). |
+| ③ 사본에서 되살리기 | 앱을 열 때 주 키가 **비었거나 깨졌을 때만** 사본을 읽어 복구합니다. 사용자가 스스로 지운 상태(빈 배열)는 사본으로 덮어쓰지 않습니다. |
+| ④ 로그인 시 병합 | 로그인하는 순간 `pullRemote()` → `mergeSnapshots(로컬, 원격)`으로 **항목 단위 병합**(`upd` 최신 우선, 삭제 톰스톤 90일) 후 결과를 계정으로 업로드. 로그인 전 아이디어에 `pending`이 붙어 있고, 병합 뒤 토스트로 "공유해 둔 N개도 계정에 올렸습니다"를 알립니다. |
+| ⑤ 1탭 JSON 백업 | 로그인 전 + 아이디어가 있을 때 인박스 위에 **백업 안내 바**(`이 기기에만 있는 아이디어 N개 · JSON 백업`)가 뜨고, 버튼 한 번으로 파일이 내려받아집니다. 설정 맨 위에도 **JSON 파일로 백업 / JSON 불러오기**가 있습니다(`exportJson()`·`importJson()` → 불러오기는 덮어쓰기가 아니라 병합). |
+| ⑥ 서비스워커 | `sw.js`는 `localStorage`를 건드리지 않습니다. 캐시 이름만 `content-inbox-v4`로 올려 새 코드가 확실히 반영됩니다. |
 
 ## 동기화 설계 (데이터 유실 방지)
 
@@ -93,7 +114,7 @@ bash deploy.sh     # main + gh-pages 푸시, Pages 확인
 ```
 GitHub Pages: Settings → Pages → Source `Deploy from a branch` → `gh-pages` / `(root)`.
 
-> 배포 전 `sw.js`의 `CACHE` 이름을 올리세요(`content-inbox-v3` → `v4`). 자산은 캐시 먼저 + 뒤에서 갱신이라 다음 실행 때 새 코드가 뜨지만, 이름을 올리면 즉시 확실히 교체됩니다.
+> 배포 전 `sw.js`의 `CACHE` 이름을 올리세요(현재 `content-inbox-v4`). 자산은 캐시 먼저 + 뒤에서 갱신이라 다음 실행 때 새 코드가 뜨지만, 이름을 올리면 즉시 확실히 교체됩니다.
 
 ## 검증
 
@@ -103,6 +124,7 @@ python3 projects/content-inbox/verify.py                 # 로컬 124개
 CI_BASE=https://achiever2520.github.io/content-inbox/ python3 .../verify.py   # 배포본
 ```
 → 로컬 `124/124 PASS`, 스크린샷 `downloads/content-inbox-v2/`.
+FAB·데이터 보존은 `verify_fab_backup.py`로 따로 확인합니다 → `55/55 PASS`, 스크린샷 `downloads/content-inbox-fab/`.
 `CI_BASE` 실행은 배포본에서 로그인 없는 기능(분류·키워드·심리·5단계·완료/빨간줄·업로드 기록)만 확인합니다.
 
 ## 남은 사용자 설정(1회)

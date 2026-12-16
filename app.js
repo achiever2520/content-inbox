@@ -16,6 +16,8 @@ var TYPE_CLASS = { "스토리형": "t-story", "정보 전달형": "t-info", "판
 var DUE_CLASS = { "1일 내": "due-1", "3일 내": "due-2" };
 
 var LS = "content_inbox_v1";
+var LS_BACKUP = "content_inbox_v1_backup";   // 보조 안전 사본 — 주 키(LS)는 절대 지우거나 바꾸지 않는다
+var BACKUP_BAR_LS = "content_inbox_backupbar_hidden_v1";
 var YTKEY_LS = "content_inbox_ytkey_v1";
 var IGKEY_LS = "content_inbox_igtoken_v1";   // 인스타 토큰은 이 기기에만
 var SB_URL = "https://bdppkxapsetbbjjpqmah.supabase.co";
@@ -471,14 +473,27 @@ function normItem(it) {
 function loadLocal() {
   try {
     var raw = localStorage.getItem(LS);
-    if (raw) {
-      var s = safeParse(raw, null);
-      if (s && Array.isArray(s.items)) state = normStateObj(s);
+    var s = raw ? safeParse(raw, null) : null;
+    if (s && Array.isArray(s.items)) {
+      state = normStateObj(s);
+      return;
+    }
+    // 주 키가 비었거나 깨졌을 때만 보조 사본에서 되살린다 (주 키를 덮어쓰지 않고 확인용)
+    var bk = safeParse(localStorage.getItem(LS_BACKUP) || "", null);
+    if (bk && Array.isArray(bk.items)) {
+      state = normStateObj(bk);
+      saveLocal();
     }
   } catch (e) { /* 저장소 막힘 → 메모리로 동작 */ }
 }
 function saveLocal() {
-  try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
+  try {
+    var json = JSON.stringify(state);
+    localStorage.setItem(LS, json);          // ── 기존 키 · 스키마 그대로
+    try {
+      if (json.length < 3000000) localStorage.setItem(LS_BACKUP, json);  // 이중 보호 사본
+    } catch (e2) { /* 사본 실패해도 주 저장은 살아 있다 */ }
+  } catch (e) { }
 }
 function findItem(id) {
   for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i];
@@ -983,6 +998,7 @@ function cardHtml(it) {
 
 function render() {
   renderList(); renderSummary(); renderHead(); renderGauge();
+  renderBackupBar();
   if (currentId) renderDetailMeta();
   if (view === "dash") { renderDash(); renderIgPanel(); }
 }
@@ -1418,6 +1434,12 @@ function syncSettingsState() {
   }
   var a = $("setAuthBtn");
   if (a) a.textContent = authUser ? "계정 보기" : "로그인 / 계정";
+  var b = $("backupState");
+  if (b) {
+    var hasBk = false;
+    try { hasBk = !!localStorage.getItem(LS_BACKUP); } catch (e) {}
+    b.innerHTML = "지금 이 기기에 <b>" + state.items.length + "개</b>" + (hasBk ? " · 저장소 안전 사본 있음" : "") + " · 마지막 변경 " + (state.updatedAt ? nowLabel(state.updatedAt) : "-");
+  }
 }
 
 function lockScroll(on) {
@@ -2262,6 +2284,115 @@ function wipeAll() {
   toast("모두 지웠어요");
 }
 
+/* ───────────────── 14-1. 우측 하단 FAB · 바로 쓰기 ─────────────────
+   어느 탭(인박스·대시보드)이나 어느 스크롤 위치에서든 누르면 열리고,
+   입력창에 바로 커서가 가서 그 자리에서 적고 Enter로 담는다.
+   저장은 상단 입력창과 똑같은 addIdea() 길로 가서 데이터 형식이 갈라지지 않는다. */
+var quickTouched = { type: false, due: false, channel: false, star: false };
+
+function refreshQuickPreview() {
+  var ta = $("quickInput");
+  if (!ta) return;
+  ta.style.height = "auto";
+  ta.style.height = Math.min(Math.max(ta.scrollHeight, 132), window.innerHeight * 0.46) + "px";
+  var cls = classify(ta.value, "");
+  if (!quickTouched.type) $("quickType").value = cls.type;
+  if (!quickTouched.due) $("quickDue").value = cls.due;
+  if (!quickTouched.channel) $("quickChannel").value = cls.channel;
+  if (!quickTouched.star) {
+    $("quickStar").classList.toggle("on", !!cls.star);
+    $("quickStar").setAttribute("aria-pressed", cls.star ? "true" : "false");
+  }
+}
+
+function openQuick() {
+  var m = $("quickModal");
+  if (!m) return;
+  m.classList.add("open");
+  lockScroll(true);
+  quickTouched = { type: false, due: false, channel: false, star: false };
+  var ta = $("quickInput");
+  ta.value = "";
+  refreshQuickPreview();
+  // iOS는 사용자 제스처 안에서 바로 focus해야 키보드가 올라온다
+  try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+  setTimeout(function () {
+    if (!m.classList.contains("open")) return;
+    try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+  }, 120);
+}
+
+function closeQuick() {
+  var m = $("quickModal");
+  if (!m) return;
+  m.classList.remove("open");
+  lockScroll(false);
+}
+
+function submitQuick() {
+  var ta = $("quickInput");
+  var v = ta.value.trim();
+  if (!v) { ta.focus(); return; }
+  var url = "";
+  var m = v.match(/https?:\/\/[^\s]+/);
+  if (m && m[0].length > 12) url = m[0];
+  var it = addIdea(v, url, {
+    type: $("quickType").value, due: $("quickDue").value, channel: $("quickChannel").value,
+    star: $("quickStar").classList.contains("on")
+  });
+  quickTouched = { type: false, due: false, channel: false, star: false };
+  ta.value = "";
+  closeQuick();
+  if (it) {
+    toast("인박스에 담았어요 · " + it.type + " · " + it.due + " · " + it.channel);
+    if (!authUser && pendingCount === 1) setTimeout(function () { toast("로그인하면 폰·노트북이 이어져요"); }, 2100);
+  }
+}
+
+function initQuick() {
+  fillSelect($("quickType"), TYPES, "정보 전달형");
+  fillSelect($("quickDue"), DUES, "1주일 내");
+  fillSelect($("quickChannel"), CHANNELS, "스레드");
+  $("quickType").classList.add("type");
+
+  $("fabWrite").addEventListener("click", openQuick);
+  $("quickClose").addEventListener("click", closeQuick);
+  $("quickAdd").addEventListener("click", submitQuick);
+
+  var ta = $("quickInput");
+  ta.addEventListener("input", refreshQuickPreview);
+  ta.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submitQuick(); }
+  });
+  $("quickStar").addEventListener("click", function () {
+    quickTouched.star = true;
+    var on = !this.classList.contains("on");
+    this.classList.toggle("on", on);
+    this.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  [["quickType", "type"], ["quickDue", "due"], ["quickChannel", "channel"]].forEach(function (p) {
+    $(p[0]).addEventListener("change", function () { quickTouched[p[1]] = true; });
+  });
+
+  // 백업 안내 바
+  $("backupBarSave").addEventListener("click", exportJson);
+  $("backupBarHide").addEventListener("click", function () {
+    try { localStorage.setItem(BACKUP_BAR_LS, "1"); } catch (e) {}
+    renderBackupBar();
+  });
+}
+
+/* 로그인 전(이 기기에만 있는) 아이디어가 있을 때만 — 1탭 백업 안내 */
+function renderBackupBar() {
+  var el = $("backupBar");
+  if (!el) return;
+  var hidden = false;
+  try { hidden = localStorage.getItem(BACKUP_BAR_LS) === "1"; } catch (e) {}
+  var show = !authUser && state.items.length > 0 && !hidden;
+  el.hidden = !show;
+  if (show) $("backupBarN").textContent = state.items.length + "개";
+}
+
 /* ───────────────────────── 15. 이벤트 연결 ───────────────────────── */
 function initComposer() {
   fillSelect($("pvType"), TYPES, "정보 전달형");
@@ -2759,6 +2890,7 @@ function initModals() {
       else if (k === "auth") closeAuth();
       else if (k === "day") closeDay();
       else if (k === "upload") closeUpload();
+      else if (k === "quick") closeQuick();
     });
   });
   document.addEventListener("keydown", function (e) {
@@ -2768,6 +2900,7 @@ function initModals() {
       else if ($("authModal").classList.contains("open")) closeAuth();
       else if ($("uploadModal").classList.contains("open")) closeUpload();
       else if ($("dayModal").classList.contains("open")) closeDay();
+      else if ($("quickModal").classList.contains("open")) closeQuick();
     }
     // ⌘/Ctrl+Enter로 저장 · N으로 새 아이디어
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && $("detailModal").classList.contains("open")) {
@@ -2800,6 +2933,7 @@ function registerSw() {
 function init() {
   loadLocal();
   initComposer();
+  initQuick();
   initTabs();
   initFilters();
   initGrid();
@@ -2848,7 +2982,7 @@ function init() {
     setMonth: function (y, m) { dashYm = { y: y, m: m - 1 }; renderDash(); },
     view: function () { return view; },
     setView: setView,
-    version: "content-inbox-v2"
+    version: "content-inbox-v3"
   };
 }
 

@@ -1154,3 +1154,88 @@ details.brief[open] summary:after{content:"−"}
 .chg-cells i{background:#E1E6EC}
 .chg.calm .chg-cells i.on{background:#64748B}
 .chg-n{color:#4E5968}
+
+/* ═══════════════════════════════════════════════════════════════
+   v3 — 우측 하단 글쓰기(FAB) · 퀵 글쓰기 모달 · 백업 안내
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── FAB: 어느 화면·스크롤에서나 고정 ── */
+.fab{
+  position:fixed;
+  right:20px;
+  bottom:calc(20px + var(--safe-b));
+  width:56px; height:56px; border-radius:50%;
+  display:grid; place-items:center;
+  background:var(--accent); color:#fff;
+  box-shadow:0 10px 24px rgba(46,100,254,.34), 0 2px 6px rgba(11,13,16,.12);
+  z-index:70;
+  transition:transform .14s ease, box-shadow .14s ease, opacity .14s ease;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.fab svg{width:24px; height:24px}
+.fab:hover{transform:translateY(-1px); box-shadow:0 14px 28px rgba(46,100,254,.40), 0 2px 8px rgba(11,13,16,.14)}
+.fab:active{transform:scale(.94)}
+.fab:focus-visible{outline:3px solid #BFD3FF; outline-offset:2px}
+/* 모달·시트가 열려 있으면 FAB는 숨는다 (뒤에 겹쳐 보이지 않게) */
+body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
+
+/* ── 퀵 글쓰기 모달 ── */
+.quick-sheet .sheet-body{padding-top:14px}
+.quick-ta{
+  width:100%; min-height:132px; max-height:46vh; resize:none;
+  border:1px solid var(--line); border-radius:14px; background:#fff;
+  padding:14px 15px; font-size:16px; line-height:1.55; font-weight:500; letter-spacing:-.02em;
+  outline:none; transition:border-color .15s, box-shadow .15s;
+}
+.quick-ta:focus{border-color:#B9C6E8; box-shadow:0 2px 14px rgba(46,100,254,.10)}
+.quick-ta::placeholder{color:#A6AEBA; font-weight:500}
+.quick-preview{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:11px}
+.quick-preview .pv-label{display:inline}
+.quick-sheet .quick-add{width:100%; height:46px; margin-top:12px}
+.quick-hint{padding:9px 2px 0; text-align:center}
+
+/* ── 백업 안내 바 (이 기기에만 저장된 아이디어) ── */
+.backup-bar{
+  display:flex; align-items:center; gap:10px;
+  margin-top:16px; padding:11px 12px;
+  border:1px solid #FBE3B8; background:#FFFAF0; border-radius:14px;
+}
+.backup-bar .bb-ic{font-size:16px; line-height:1; flex:0 0 auto}
+.backup-bar .bb-txt{flex:1; min-width:0}
+.backup-bar .bb-txt b{display:block; font-size:12.5px; font-weight:800; color:#8A5B00; letter-spacing:-.02em}
+.backup-bar .bb-txt span{display:block; font-size:11.5px; color:#9A6B12; font-weight:600; margin-top:2px; line-height:1.45}
+.backup-bar .bb-save{
+  flex:0 0 auto; height:34px; padding:0 12px; border-radius:9px;
+  background:#B45309; color:#fff; font-size:12.5px; font-weight:800;
+}
+.backup-bar .bb-save:active{transform:scale(.97)}
+.backup-bar .bb-x{flex:0 0 auto; width:26px; height:26px; border-radius:8px; color:#B08948; font-size:12px}
+.backup-bar .bb-x:hover{background:rgba(180,83,9,.08); color:#8A5B00}
+.backup-bar[hidden]{display:none}
+
+/* 설정 맨 위 백업 블록 */
+.set-group.backup-first{border-color:#FBE3B8; background:#FFFDF7}
+.set-group.backup-first h3{color:#8A5B00}
+
+@media (max-width:700px){
+  .fab{right:16px; bottom:calc(16px + var(--safe-b)); width:56px; height:56px}
+  /* 퀵 글쓰기는 위에서 떠 있는 카드 — 키보드가 올라와도 입력칸·버튼이 가려지지 않는다 */
+  .sheet.sm.quick-sheet{
+    position:relative; top:auto; bottom:auto;
+    width:auto; margin:calc(12px + var(--safe-t)) 10px 0;
+    border-radius:20px; max-height:72vh;
+  }
+  .quick-sheet .sheet-head{padding:14px 16px 8px}
+  .quick-ta{min-height:110px}
+  .fab svg{width:23px; height:23px}
+  /* 토스트가 FAB를 가리지 않게 조금 위로 */
+  .toast{bottom:calc(84px + var(--safe-b))}
+  .backup-bar{margin-top:12px; padding:10px 10px; gap:8px; flex-wrap:wrap}
+  .backup-bar .bb-txt{flex:1 1 100%; order:2}
+  .backup-bar .bb-ic{order:1}
+  .backup-bar .bb-x{order:1; margin-left:auto}
+  .backup-bar .bb-save{order:3; flex:1 1 100%; height:36px}
+  .quick-sheet .quick-add{height:44px}
+  .quick-preview .pv-label{display:none}
+}
