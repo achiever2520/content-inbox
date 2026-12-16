@@ -85,6 +85,7 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | `verify.py` | Playwright 검증 124개 + 스크린샷 |
 | `verify_fab_backup.py` | FAB·바로 쓰기 모달·로컬 데이터 보존 검증 56개 (배치 390/1280, 리로드·SW 교체·보조 사본 복구·mergeSnapshots·mock 로그인 병합·JSON 백업) |
 | `verify_top_save.py` | 헤더 우측 상단 ✓ 저장·모바일 상단 카드·iOS visualViewport 검증 39개 (390×844·390×480·visualViewport 480·offsetTop 24 mock·1280×800, content_inbox_v1 보존) |
+| `verify_live_v4.py` | 배포 라이브 URL에서 v4 항목 검증 12개 — HTTP 200·sw v5, 390×844 상단 ✓ 저장, 390×480 키보드 가시영역, visualViewport 480 mock, 스크린샷 `downloads/content-inbox-fab/live_*.png` |
 | `make_icons.py` | 아이콘 생성(PIL) |
 
 ## 로컬 데이터 보존 설계 (2026-12-16 v3)
@@ -107,12 +108,13 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 - **헤더 우측 상단 ✓ 저장**: `바로 쓰기`(`#quickSaveTop`)·`상세`(`#dtSaveTop`)·`업로드 기록`(`#upSaveTop`) 모달 헤더 오른쪽 위에 40px(모바일)·36px(데스크톱) 파란 원형 ✓ 버튼(`aria-label="저장"`). 바로 쓰기는 기존 `submitQuick()`, 업로드는 기존 `#upSave` 핸들러를 그대로 호출하고, 상세는 새 `saveDetailNow()`(대기 중 자동 저장 타이머를 비우고 `maybeSync()` → `closeDetail()` → 토스트)로 즉시 저장·닫힘. 기존 하단 `인박스에 넣기`·`다음 →`·`저장 후 닫기` 버튼은 유지.
 - **모바일 상단 카드 + visualViewport**: `window.visualViewport`의 `height`·`offsetTop`을 CSS 변수 `--vv-h`·`--vv-top`으로 모달(#quickModal·#detailModal·#uploadModal)에 전달, `resize/scroll/orientationchange`마다 갱신. 700px 미만에서 바로 쓰기·업로드 기록 모달은 `top: var(--vv-top)`·`max-height: calc(var(--vv-h) - safe-top - 22px)`의 상단 카드, 상세 모달은 `height: var(--vv-h)`로 키보드 위 가시영역만 차지. 바로 쓰기 입력칸은 모바일에서 110~120px로 고정(autoGrow 상한 120px).
 - **데이터 보존**: `content_inbox_v1` 키·스키마·`mergeSnapshots`·보조 사본 로직은 바꾸지 않았다(화면·배치·저장 트리거만 변경).
-- `sw.js` 캐시 `content-inbox-v5`.
+- `sw.js` 캐시 `content-inbox-v5`. 배포 커밋 `089f417` — `main`·`gh-pages` 동일.
 
-**검증 (전부 로컬 통과)**
+**검증 (전부 통과)**
 - 신규 `verify_top_save.py` **39/39** — 390×844 상단 ✓(바로 쓰기·상세) 저장·닫힘·즉시 저장·토스트·새로고침 유지, 390×480 가시영역에서 바로 쓰기(헤더·입력칸·분류 칩·인박스 넣기·상단 ✓ 모두 보이고 가림 0, 입력칸 110~120px)와 상세(헤더·상단 ✓·하단 다음 버튼 모두 보임), visualViewport mock(높이 480 → 시트 0~480 안, offsetTop 24 → 24~504 안으로 따라 이동, 상세·업로드 모달도 0~480 안)에서 상단 ✓ 저장·닫힘, 1280×800 데스크톱, 콘솔 에러 0.
 - 회귀: `verify.py` **124/124**, `verify_fab_backup.py` **56/56**(SW 캐시 v5 확인으로 수정).
-- 스크린샷: `downloads/content-inbox-fab/` — `top_save_quick_mobile.png` · `top_save_detail_mobile.png` · `top_save_quick_keyboard_390x480.png` · `top_save_detail_keyboard_390x480.png` · `top_save_vv_quick_mock.png` · `top_save_vv_detail_mock.png`
+- 라이브: `verify_live_v4.py` **12/12**, `CI_BASE=... verify.py` **64/64 (live)** — HTTP 200·sw v5, 390×844·390×480·visualViewport 480에서 모두 통과.
+- 스크린샷: `downloads/content-inbox-fab/` — `top_save_quick_mobile.png` · `top_save_detail_mobile.png` · `top_save_quick_keyboard_390x480.png` · `top_save_detail_keyboard_390x480.png` · `top_save_vv_quick_mock.png` · `top_save_vv_detail_mock.png` · `live_top_save_quick_390x844.png` · `live_top_save_detail_390x844.png` · `live_quick_keyboard_390x480.png` · `live_detail_keyboard_390x480.png` · `live_vv_quick_mock.png`
 
 ## 동기화 설계 (데이터 유실 방지)
 
