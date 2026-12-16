@@ -81,7 +81,7 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | `manifest.json` | PWA 설치(홈 화면 추가) |
 | `supabase_content_inbox.sql` | (선택) 대용량 안전 저장용 테이블 + RLS |
 | `verify.py` | Playwright 검증 124개 + 스크린샷 |
-| `verify_fab_backup.py` | FAB·바로 쓰기 모달·로컬 데이터 보존 검증 55개 (배치 390/1280, 리로드·SW 교체·보조 사본 복구·mergeSnapshots·mock 로그인 병합·JSON 백업) |
+| `verify_fab_backup.py` | FAB·바로 쓰기 모달·로컬 데이터 보존 검증 56개 (배치 390/1280, 리로드·SW 교체·보조 사본 복구·mergeSnapshots·mock 로그인 병합·JSON 백업) |
 | `make_icons.py` | 아이콘 생성(PIL) |
 
 ## 로컬 데이터 보존 설계 (2026-12-16 v3)
@@ -124,7 +124,7 @@ python3 projects/content-inbox/verify.py                 # 로컬 124개
 CI_BASE=https://achiever2520.github.io/content-inbox/ python3 .../verify.py   # 배포본
 ```
 → 로컬 `124/124 PASS`, 스크린샷 `downloads/content-inbox-v2/`.
-FAB·데이터 보존은 `verify_fab_backup.py`로 따로 확인합니다 → `55/55 PASS`, 스크린샷 `downloads/content-inbox-fab/`.
+FAB·데이터 보존은 `verify_fab_backup.py`로 따로 확인합니다 → `56/56 PASS`, 스크린샷 `downloads/content-inbox-fab/`.
 `CI_BASE` 실행은 배포본에서 로그인 없는 기능(분류·키워드·심리·5단계·완료/빨간줄·업로드 기록)만 확인합니다.
 
 ## 남은 사용자 설정(1회)
