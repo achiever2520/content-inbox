@@ -385,10 +385,11 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 7. **대시보드 '기획본에서 바로 체크' 기준 안내** — 패인 머리 아래 `📌 3단계(해결책)까지 채워야 여기서 기획 체크가 돼요 · 3단계부터 빨리 채우고 오세요!`. '기획본 비율' 각주도 “3단계(해결책)까지 채운 것만 기획으로 쳐요”.
 8. **헤더 💬 피드백** — `.top-act`의 `?` 옆에 `<a class="fb-btn" target="_blank" rel="noopener noreferrer">`로 구글폼(`https://docs.google.com/forms/d/e/1FAIpQLSfLmhepKPNeAD1D5gQ5LXZF4akEcp2OSbUgUkOx9jK4oQppwg/viewform`) 연결. 700px 이하에서는 32px 아이콘형(텍스트 숨김), 430px 이하에서는 제목 말줄임 + 간격 축소로 **헤더가 한 줄**에 들어간다(저장 알림 ⚠이 떠도 침범 없음).
 9. **✉️ 매주 해외 SNS 실행형 인사이트 신청 카드** (`#nlCard`, 인박스 맨 아래) — 제목·설명·이메일 입력(`placeholder="이메일 주소를 입력하세요"`)·`신청하기` 버튼·완료 문구 `"구독 신청이 완료되었어요! 매주 인사이트 보내드릴게요 ✨"`. 이메일 검증 → `POST {SB_URL}/rest/v1/newsletter_subscribers` (헤더 `apikey` + 로그인 세션이 있으면 그 토큰, `Prefer: return=minimal` — select 권한 없어도 insert 가능, 본문 `{email, user_id, source:'content-inbox'}`). 201·409(이미 신청) = 완료, 실패 시 **성공이라고 하지 않고** 이메일을 `localStorage(ci_nl_v1).pending`에 남겨 다음 방문에 입력칸에 다시 채운다.
-10. **SQL** — `supabase_content_inbox.sql`에 `newsletter_subscribers`(id·email·user_id·source·created_at) + `lower(email)` 유니크 인덱스 + RLS(anon·authenticated `insert` 허용, `select`는 `service_role`만) + `grant insert … to anon, authenticated` 추가. **사은 님이 Supabase SQL Editor에서 한 번 Run 해야 실제 저장이 됩니다.**
+10. **로그인 게이트에도 같은 신청 폼** (`#gateNlForm`) — 게이트는 로그인 전이라 인박스 카드가 안 보이므로, 게이트 맨 아래에 "✉️ 매주 해외 SNS 실행형 인사이트, 메일로 받기" + 이메일 + 신청하기를 두어 **로그인 없이(anon)** 바로 신청된다. 인박스 카드와 같은 `nlSend()`/`newsletter_subscribers`를 쓴다.
+11. **SQL** — `supabase_content_inbox.sql`에 `newsletter_subscribers`(id·email·user_id·source·created_at) + `lower(email)` 유니크 인덱스 + RLS(anon·authenticated `insert` 허용, `select`는 `service_role`만) + `grant insert … to anon, authenticated` 추가. **사은 님이 Supabase SQL Editor에서 한 번 Run 해야 실제 저장이 됩니다.**
 
 - 캐시 `content-inbox-v27`, `styles.css?v=27`·`app.js?v=27`·`sw.js?v=27`(서비스워커 등록 쿼리도 `sw.js?v=27`).
-- 검증: `verify_v27.py` — **160/160 PASS**(팁 카드 접힘/펼침·책 4분야·캔버스/카드 색·⭐골드·게이지 막대 제거·기한 안내·대시보드 안내·헤더 한 줄·뉴스레터(모킹 POST·409·실패 대기열)·v26 회귀 전부). 스크린샷 `downloads/content-inbox-v27/`.
+- 검증: `verify_v27.py` — **164/164 PASS**(팁 카드 접힘/펼침·책 4분야·캔버스/카드 색·⭐골드·게이지 막대 제거·기한 안내·대시보드 안내·헤더 한 줄·뉴스레터(인박스·게이트·모킹 POST·409·실패 대기열)·v26 회귀 전부). 스크린샷 `downloads/content-inbox-v27/`.
 
 ## 배포
 

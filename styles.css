@@ -3155,3 +3155,19 @@ html, body{background:var(--bg)}
   .top-act .pill{height:28px; padding:0 7px; font-size:11.5px}
   .top-act .btn-ghost{height:32px; padding:0 9px; font-size:12px}
 }
+
+/* ── v27: 로그인 게이트 안 주간 인사이트 신청 (로그인 없이 가능) ── */
+.gate-nl{
+  margin:16px 0 4px; padding-top:14px; border-top:1px dashed var(--line);
+}
+.gnl-head{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; letter-spacing:-.02em; color:var(--text)}
+.gnl-head span{font-size:13px; line-height:1}
+.gnl-form{margin-top:8px}
+.gnl-inp{height:42px; font-size:13px; background:#fff}
+.gnl-btn{height:42px; font-size:13.5px}
+.gnl-note{margin-top:7px; font-size:10.5px; font-weight:600; color:var(--sub)}
+@media (max-width:700px){
+  .gate-nl{margin:14px 0 2px; padding-top:12px}
+  .gnl-head{font-size:12px}
+  .gnl-note{font-size:10px}
+}

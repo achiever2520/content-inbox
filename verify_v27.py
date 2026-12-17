@@ -1012,6 +1012,60 @@ def main():
               "grant select on public.newsletter_subscribers to service_role;" in sql
               and "for select" not in sql.split("newsletter_subscribers")[-1], "")
 
+        # ═══ N12. 로그인 게이트에서도 신청(로그인 없이) ═══
+        gctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                             device_scale_factor=2, locale="ko-KR", timezone_id="Asia/Seoul")
+        gp = gctx.new_page()
+        gp.add_init_script(STUB)
+        attach(gp)
+        gp.route("**://cdn.jsdelivr.net/**", lambda r: r.abort())
+        GATE_REQ = []
+
+        def gate_nl_handler(route):
+            GATE_REQ.append({"url": route.request.url, "body": route.request.post_data,
+                             "headers": dict(route.request.headers)})
+            route.fulfill(status=201, body="", content_type="application/json")
+
+        gp.route("**/rest/v1/newsletter_subscribers**", gate_nl_handler)
+        gp.goto(BASE, wait_until="domcontentloaded")
+        gp.wait_for_function("() => !!window.CI", timeout=20000)
+        gp.wait_for_timeout(900)
+        gate = gp.evaluate("""() => {
+            const g = document.getElementById('authGate');
+            const box = document.getElementById('gateNl');
+            if (!g || !box) return null;
+            const r = box.getBoundingClientRect();
+            return { gateShown: !g.hidden, head: box.querySelector('.gnl-head').innerText.replace(/\s+/g, ' ').trim(),
+                     ph: document.getElementById('gateNlEmail').placeholder,
+                     btn: document.getElementById('gateNlBtn').textContent.trim(),
+                     note: box.querySelector('.gnl-note').innerText.replace(/\s+/g, ' ').trim(),
+                     left: r.left, right: r.right, h: Math.round(r.height),
+                     beforeLogin: !!document.getElementById('gateKakaoBtn') };
+        }""")
+        check("N12 로그인 게이트 아래에도 주간 인사이트 신청 폼이 있음(로그인 없이)",
+              gate and gate["gateShown"] and "매주 해외 SNS 실행형 인사이트" in gate["head"]
+              and gate["ph"] == "이메일 주소를 입력하세요" and gate["btn"] == "신청하기",
+              gate)
+        check("N12-1 게이트 폼도 390 안·가로 넘침 없음", gate and gate["left"] >= 0 and gate["right"] <= 391,
+              gate and {"l": round(gate["left"]), "r": round(gate["right"])})
+        gp.locator("#gateNl").scroll_into_view_if_needed()
+        gp.wait_for_timeout(300)
+        gp.screenshot(path=os.path.join(OUT, "mob_gate_nl_390x844.png"))
+        gp.fill("#gateNlEmail", "gate@example.com")
+        gp.press("#gateNlEmail", "Enter")
+        gp.wait_for_timeout(900)
+        gres = gp.evaluate("""() => ({
+            msg: document.getElementById('gateNlMsg').innerText,
+            cls: document.getElementById('gateNlMsg').className,
+            saved: JSON.parse(localStorage.getItem('ci_nl_v1') || '{}') })""")
+        check("N13 게이트에서 신청 → 같은 완료 문구·기기 저장", "완료되었어요" in gres["msg"] and gres["saved"].get("email") == "gate@example.com", gres)
+        check("N14 게이트 신청도 같은 테이블로 POST(로그인 없음 → apikey만)",
+              len(GATE_REQ) == 1 and "newsletter_subscribers" in GATE_REQ[0]["url"]
+              and json.loads(GATE_REQ[0]["body"])[0].get("user_id") is None,
+              GATE_REQ[0]["body"] if GATE_REQ else "요청 없음")
+        gp.screenshot(path=os.path.join(OUT, "mob_gate_nl_done_390x844.png"))
+        gctx.close()
+
         # ═══ F. 캐시 버전 ═══
         # 스크린샷 전에 카톡 채널 카드가 떠 있으면 닫는다(화면 가림 방지)
         p.evaluate("""() => {

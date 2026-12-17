@@ -5025,30 +5025,12 @@ function nlPost(email, token, uid) {
     body: JSON.stringify([{ email: email, user_id: uid || null, source: "content-inbox" }])
   });
 }
-function nlSubmit() {
-  var inp = $("nlEmail"), btn = $("nlBtn");
-  if (!inp || !btn) return;
-  var email = (inp.value || "").trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    nlSay("이메일 주소를 한 번만 확인해 주세요.", "err");
-    try { inp.focus(); } catch (e) { }
-    return;
-  }
-  btn.disabled = true;
-  btn.textContent = "보내는 중…";
-  var done = function (res) {
-    btn.disabled = false;
-    btn.textContent = "신청하기";
-    if (res === "ok") { nlDone(email); toast("구독 신청 완료 — 매주 인사이트 보내드릴게요 ✨"); return; }
-    /* 저장이 안 됐을 때도 이메일을 잃지 않게 기기에 임시로 남겨 둔다 */
-    var s = nlRead(); s.pending = email; nlWrite(s);
-    nlSay("지금은 신청을 저장하지 못했어요. 잠시 후 다시 한 번 눌러 주세요.", "err");
-  };
+/* 이메일 하나를 실제로 보낸다 — 인박스 하단 카드와 로그인 게이트가 같이 쓴다 */
+function nlSend(email, cb) {
   var send = function (token, uid) {
     nlPost(email, token, uid).then(function (r) {
-      if (r.ok || r.status === 409) { done("ok"); return; }   // 409 = 이미 신청된 이메일
-      done("err");
-    }).catch(function () { done("err"); });
+      cb((r.ok || r.status === 409) ? "ok" : "err");   // 409 = 이미 신청된 이메일
+    }).catch(function () { cb("err"); });
   };
   if (sbClient && sbClient.auth && sbClient.auth.getSession) {
     sbClient.auth.getSession().then(function (res) {
@@ -5059,19 +5041,72 @@ function nlSubmit() {
     send(null, null);
   }
 }
+function nlBusy(btn, on) {
+  if (!btn) return;
+  btn.disabled = !!on;
+  btn.textContent = on ? "보내는 중…" : "신청하기";
+}
+function nlPending(email) {
+  var s = nlRead(); s.pending = email; nlWrite(s);
+}
+/* 한 폼을 붙인다 — ids: {form, input, btn, msg, card} */
+function nlBind(ids, opts) {
+  var form = $(ids.form), inp = $(ids.input), btn = $(ids.btn), msg = $(ids.msg), card = ids.card ? $(ids.card) : null;
+  if (!form || !inp) return;
+  var say = function (text, kind) {
+    if (!msg) return;
+    msg.hidden = false;
+    msg.className = "nl-msg " + (kind || "");
+    msg.textContent = text;
+  };
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = (inp.value || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      say("이메일 주소를 한 번만 확인해 주세요.", "err");
+      try { inp.focus(); } catch (e2) { }
+      return;
+    }
+    nlBusy(btn, true);
+    nlSend(email, function (res) {
+      nlBusy(btn, false);
+      if (res === "ok") {
+        var s = nlRead(); s.email = email; s.at = Date.now(); delete s.pending; nlWrite(s);
+        if (card) card.classList.add("is-done");
+        say("구독 신청이 완료되었어요! 매주 인사이트 보내드릴게요 ✨", "ok");
+        toast("구독 신청 완료 — 매주 인사이트 보내드릴게요 ✨");
+        return;
+      }
+      /* 저장이 안 됐을 때도 이메일을 잃지 않게 기기에 임시로 남겨 둔다 */
+      nlPending(email);
+      say("지금은 신청을 저장하지 못했어요. 잠시 후 다시 한 번 눌러 주세요.", "err");
+    });
+  });
+  return { say: say };
+}
 function initNewsletter() {
-  var form = $("nlForm");
-  if (!form) return;
-  form.addEventListener("submit", function (e) { e.preventDefault(); nlSubmit(); });
   var s = nlRead();
-  if (s.email) {
-    var card = $("nlCard");
-    if (card) card.classList.add("is-done");
-    nlSay("이미 신청한 이메일이에요 — 매주 인사이트 보내드릴게요 ✨", "ok");
-  } else if (s.pending) {
-    var inp = $("nlEmail");
-    if (inp) inp.value = s.pending;
-    nlSay("지난번 신청이 저장되지 않았어요. 다시 한 번 눌러 주세요.", "err");
+  /* 인박스 하단 카드 */
+  if ($("nlForm")) {
+    nlBind({ form: "nlForm", input: "nlEmail", btn: "nlBtn", msg: "nlMsg", card: "nlCard" });
+    if (s.email) {
+      if ($("nlCard")) $("nlCard").classList.add("is-done");
+      nlSay("이미 신청한 이메일이에요 — 매주 인사이트 보내드릴게요 ✨", "ok");
+    } else if (s.pending && $("nlEmail")) {
+      $("nlEmail").value = s.pending;
+      nlSay("지난번 신청이 저장되지 않았어요. 다시 한 번 눌러 주세요.", "err");
+    }
+  }
+  /* 로그인 게이트 — 로그인 없이도 신청할 수 있게 */
+  if ($("gateNlForm")) {
+    var g = nlBind({ form: "gateNlForm", input: "gateNlEmail", btn: "gateNlBtn", msg: "gateNlMsg" });
+    if (s.email) {
+      if (g) g.say("이미 신청한 이메일이에요 — 매주 인사이트 보내드릴게요 ✨", "ok");
+      if ($("gateNlForm")) $("gateNlForm").style.display = "none";
+    } else if (s.pending && $("gateNlEmail")) {
+      $("gateNlEmail").value = s.pending;
+      if (g) g.say("지난번 신청이 저장되지 않았어요. 다시 한 번 눌러 주세요.", "err");
+    }
   }
 }
 

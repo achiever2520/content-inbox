@@ -94,6 +94,17 @@
       </div>
 
       <p class="gate-foot">로그인하면 폰과 노트북이 같은 인박스로 이어져요 — 기존에 적어둔 아이디어도 그대로 합쳐집니다.</p>
+
+      <!-- v27: 로그인 안 해도 받아 볼 수 있는 주간 인사이트 메일 -->
+      <div class="gate-nl" id="gateNl">
+        <div class="gnl-head"><span aria-hidden="true">✉️</span><b>매주 해외 SNS 실행형 인사이트, 메일로 받기</b></div>
+        <form class="nl-form gnl-form" id="gateNlForm" novalidate>
+          <input class="nl-inp gnl-inp" id="gateNlEmail" type="email" name="email" placeholder="이메일 주소를 입력하세요" aria-label="이메일 주소" autocomplete="email" inputmode="email" spellcheck="false">
+          <button class="btn-primary nl-btn gnl-btn" id="gateNlBtn" type="submit">신청하기</button>
+        </form>
+        <div class="nl-msg" id="gateNlMsg" role="status" aria-live="polite" hidden></div>
+        <div class="gnl-note">로그인 없이도 신청돼요 · 매주 1통 · 언제든 그만 받을 수 있어요</div>
+      </div>
     </div>
 
     <div class="gate-boot" id="gateBoot">
