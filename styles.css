@@ -186,7 +186,10 @@ a{color:var(--accent); text-underline-offset:2px}
 }
 .star-toggle.on{background:var(--star-weak); border-color:#F6DDA6; color:#8A5B00}
 .star-toggle svg{width:13px; height:13px}
+/* v8 — 글자수 옆 예상 나레이션 시간 (🎙️ 약 1분 10초) */
 .hint{font-size:12px; color:var(--sub); padding:0 20px 12px; letter-spacing:-.01em}
+.hint .narr{font-weight:800; color:var(--text); font-variant-numeric:tabular-nums}
+.hint .narr-sep{margin:0 5px; color:#C3C9D2}
 .hint b{color:var(--text2); font-weight:700}
 
 /* ───────────── 툴바 ───────────── */
@@ -386,7 +389,7 @@ a{color:var(--accent); text-underline-offset:2px}
 }
 .field-label .k{font-size:13px; font-weight:800; letter-spacing:-.02em}
 .field-label .d{font-size:11.5px; color:var(--sub); font-weight:600}
-.field-label .count{margin-left:auto; font-size:11.5px; color:#A6AEBA; font-weight:700; font-variant-numeric:tabular-nums}
+.field-label .count{margin-left:auto; font-size:11.5px; color:#A6AEBA; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; flex:0 0 auto}
 textarea.ta,input.inp{
   display:block; width:100%; border:1px solid var(--line); border-radius:12px;
   padding:12px 14px; background:#fff; outline:none; font-size:14.5px; line-height:1.6;
@@ -395,6 +398,8 @@ textarea.ta,input.inp{
 textarea.ta{min-height:104px}
 textarea.ta.tall{min-height:168px}
 textarea.ta.short{min-height:74px}
+/* v8 — 1단계 '처음 던진 원문'은 세로로 넉넉하게. 적은 만큼 높이가 따라 늘어난다(autosizeTa) */
+textarea#fOrig{min-height:212px; max-height:70vh; resize:none; overflow-y:hidden}
 textarea.ta:focus,input.inp:focus{border-color:#B9C6E8; box-shadow:0 0 0 3px rgba(46,100,254,.10)}
 textarea.ta::placeholder,input.inp::placeholder{color:#AEB6C0; font-weight:500}
 .tipbox{
@@ -690,6 +695,7 @@ details.acc .acc-body p:last-child{margin-bottom:0}
   .steps button{font-size:12.5px; padding:0 8px 10px}
   .field-label .k{font-size:12.5px}
   textarea.ta{font-size:15px}
+  textarea#fOrig{min-height:236px; max-height:64vh}
   .yt-item img{width:80px; height:46px}
   .kw-add input{flex:1 1 100%}
   .kw-add .btn-line{flex:1 1 auto}

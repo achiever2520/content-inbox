@@ -90,7 +90,7 @@
           <button class="btn-primary" id="addBtn" type="button">인박스에 넣기</button>
         </div>
       </div>
-      <div class="hint" id="inputHint"><b>Enter</b> 저장 · <b>Shift + Enter</b> 줄바꿈 · 링크를 붙여넣으면 레퍼런스로 담겨요</div>
+      <div class="hint" id="inputHint"><span class="narr" id="composerNarr">0자 · 🎙️ 0초</span><span class="narr-sep">·</span><b>Enter</b> 저장 · <b>Shift + Enter</b> 줄바꿈 · 링크를 붙여넣으면 레퍼런스로 담겨요</div>
     </div>
   </section>
 
@@ -297,8 +297,13 @@
           <input class="inp" id="fUrl" type="url" inputmode="url" placeholder="https://">
         </div>
         <div class="field">
-          <div class="field-label"><span class="k">브레인스토밍 추가 메모</span><span class="d">떠오르는 대로 계속</span><span class="count" id="cBrain"></span></div>
-          <textarea class="ta tall" id="fBrain" placeholder="왜 이걸 하고 싶은지, 어떤 장면이 떠오르는지, 쓸 말·사례·숫자를 마구 적어두세요."></textarea>
+          <div class="field-label"><span class="k">캡션 추가 메모</span><span class="d">캡션에 넣을 말 초안</span><span class="count" id="cCaption"></span></div>
+          <textarea class="ta" id="fCaption" placeholder="캡션에 넣을 말 초안을 미리 적어주세요!&#10;릴스가 너무 길어진다면, 정말 필요한 내용만 릴스에 남기고 나머지 내용은 캡션에 추가적으로 설명해 주시면 좋아요."></textarea>
+          <div class="yt-note" id="capLegacyNote" hidden>이전 단계의 <b>‘브레인스토밍 추가 메모’</b>에 적어 둔 내용을 그대로 옮겨 담았어요. 고쳐도 원래 기록은 지워지지 않습니다.</div>
+        </div>
+        <div class="field">
+          <div class="field-label"><span class="k">CTA 방향성 추가 메모</span><span class="d">무료자료·수익화 연결 계획</span><span class="count" id="cCta"></span></div>
+          <textarea class="ta" id="fCta" placeholder="무료 자료를 주거나, 특정 수익화와 연결지을 거라면 어떤 계획이신지 적어주세요!"></textarea>
         </div>
         <div class="tipbox">
           <b>여기서 다 안 정리해도 됩니다.</b> 이 칸은 재료를 쌓는 곳이에요. 다음 단계에서 <b>문제 → 해결책 → 초반 3초 → 최종 기획본</b> 순서로 다듬습니다.
@@ -732,7 +737,7 @@ create policy "own content update" on public.content_inbox_states
         </button>
         <button class="btn-primary quick-add" id="quickAdd" type="button">인박스에 넣기</button>
       </div>
-      <div class="hint quick-hint"><b>Enter</b> 저장 · <b>Shift + Enter</b> 줄바꿈</div>
+      <div class="hint quick-hint"><span class="narr" id="quickNarr">0자 · 🎙️ 0초</span><span class="narr-sep">·</span><b>Enter</b> 저장 · <b>Shift + Enter</b> 줄바꿈</div>
     </div>
   </div>
 </div>

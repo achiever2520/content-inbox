@@ -349,7 +349,7 @@ function psychReport(s) {
 function hookContext(it) {
   it = it || {};
   var stage = it.stage || {};
-  var txt = [it.text, stage.brain, stage.problem, stage.solution, stage.plan].filter(Boolean).join("\n");
+  var txt = [it.text, stage.caption, stage.cta, stage.brain, stage.problem, stage.solution, stage.plan].filter(Boolean).join("\n");
   var kws = (it.kw && it.kw.length ? it.kw : it.kwAuto) || [];
   var kw = kws[0] || "콘텐츠";
   var topic = it.channel === "유튜브 미드폼" ? "유튜브" : it.channel === "스레드" ? "스레드" : it.channel ? "인스타" : "콘텐츠";
@@ -447,6 +447,20 @@ function nowLabel(ms) {
   if (diff < 86400 * 7) return Math.floor(diff / 86400) + "일 전";
   return (d.getMonth() + 1) + "월 " + d.getDate() + "일";
 }
+/* ── 예상 나레이션 시간 ──
+   사은 님 실측 기준: 공백 미포함 455자 = 70초 → 초당 6.5자 */
+var NARR_CPS = 6.5;
+function narrChars(s) { return Array.from(String(s || "").replace(/\s/g, "")).length; }
+function narrSeconds(s) { return Math.round(narrChars(s) / NARR_CPS); }
+function narrLabel(s) {
+  var sec = narrSeconds(s);
+  if (!sec) return "🎙️ 0초";
+  if (sec < 60) return "🎙️ 약 " + sec + "초";
+  var m = Math.floor(sec / 60), r = sec % 60;
+  return "🎙️ 약 " + m + "분" + (r ? " " + r + "초" : "");
+}
+function narrCounter(s) { return Array.from(String(s || "")).length + "자 · " + narrLabel(s); }
+
 function fmtViews(n) {
   n = Number(n) || 0;
   if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, "") + "억";
@@ -455,7 +469,7 @@ function fmtViews(n) {
   return String(n);
 }
 
-function blankStage() { return { brain: "", problem: "", solution: "", draft: "", plan: "", hook: "" }; }
+function blankStage() { return { brain: "", caption: "", cta: "", capFromBrain: false, problem: "", solution: "", draft: "", plan: "", hook: "" }; }
 function normItem(it) {
   if (!it || !it.id) return null;
   it.text = typeof it.text === "string" ? it.text : "";
@@ -466,8 +480,18 @@ function normItem(it) {
   it.channel = CHANNELS.indexOf(it.channel) === -1 ? "스레드" : it.channel;
   it.star = !!it.star;
   var st = it.stage && typeof it.stage === "object" ? it.stage : {};
+  /* v8: '브레인스토밍 추가 메모' 칸이 '캡션 추가 메모'·'CTA 방향성 추가 메모' 두 칸으로 바뀌었다.
+     예전 칸에 적어 둔 값은 한 글자도 잃지 않도록 캡션 칸으로 한 번만 옮겨 담고,
+     원래 값(st.brain)은 저장 데이터·내보내기·검색에 그대로 남긴다. */
+  var _brain = typeof st.brain === "string" ? st.brain : "";
+  var _caption = typeof st.caption === "string" ? st.caption : "";
+  var _capFromBrain = !!st.capFromBrain;
+  if (!_caption && _brain && !_capFromBrain) { _caption = _brain; _capFromBrain = true; }
   it.stage = {
-    brain: typeof st.brain === "string" ? st.brain : "",
+    brain: _brain,
+    caption: _caption,
+    cta: typeof st.cta === "string" ? st.cta : "",
+    capFromBrain: _capFromBrain,
     problem: typeof st.problem === "string" ? st.problem : "",
     solution: typeof st.solution === "string" ? st.solution : "",
     draft: typeof st.draft === "string" ? st.draft : (typeof st.draftNote === "string" ? st.draftNote : ""),
@@ -1026,7 +1050,7 @@ function devCount(it) {
 }
 
 function itemHaystack(it) {
-  return [it.text, it.memo, it.url, it.stage.brain, it.stage.problem, it.stage.solution, it.stage.plan, it.stage.hook, (it.kw || []).join(" ")].join(" ").toLowerCase();
+  return [it.text, it.memo, it.url, it.stage.caption, it.stage.cta, it.stage.brain, it.stage.problem, it.stage.solution, it.stage.plan, it.stage.hook, (it.kw || []).join(" ")].join(" ").toLowerCase();
 }
 
 function visibleItems() {
@@ -1177,7 +1201,10 @@ function fillDetail(it) {
   $("dtTitle").title = firstSentenceOf(it.text) || "";
   $("fOrig").value = it.text || "";
   $("fUrl").value = it.url || "";
-  $("fBrain").value = it.stage.brain || "";
+  $("fCaption").value = it.stage.caption || "";
+  $("fCta").value = it.stage.cta || "";
+  var _lg = $("capLegacyNote");
+  if (_lg) _lg.hidden = !(it.stage.capFromBrain && it.stage.brain && it.stage.caption === it.stage.brain);
   $("fProblem").value = it.stage.problem || "";
   $("fSolution").value = it.stage.solution || "";
   $("fDraftNote").value = it.stage.draft || "";
@@ -1198,6 +1225,7 @@ function fillDetail(it) {
   renderBench();
   renderBrief();
   renderDetailMeta();
+  autosizeOrig();
 }
 
 function renderDlv(it) {
@@ -1239,11 +1267,23 @@ function renderDetailMeta() {
   });
 }
 
+/* v8 — '처음 던진 원문' 칸이 내용만큼 세로로 늘어나게 (칸 안 스크롤 없이 한눈에 보이도록) */
+function autosizeTa(el) {
+  if (!el || el.tagName !== "TEXTAREA" || !el.offsetParent) return;
+  var maxH = parseFloat(getComputedStyle(el).maxHeight);
+  el.style.height = "auto";
+  var want = el.scrollHeight;
+  var capped = isFinite(maxH) && maxH > 0 && want > maxH;
+  el.style.height = (capped ? maxH : want) + "px";
+  el.style.overflowY = capped ? "auto" : "hidden";
+}
+function autosizeOrig() { autosizeTa($("fOrig")); }
+
 function updateCounts() {
-  var map = { cOrig: "fOrig", cBrain: "fBrain", cProblem: "fProblem", cSolution: "fSolution", cDraft: "fDraftNote", cPlan: "fPlan", cHook: "fHook" };
+  var map = { cOrig: "fOrig", cCaption: "fCaption", cCta: "fCta", cProblem: "fProblem", cSolution: "fSolution", cDraft: "fDraftNote", cPlan: "fPlan", cHook: "fHook" };
   for (var k in map) {
     var el = $(k), src = $(map[k]);
-    if (el && src) el.textContent = Array.from(src.value).length + "자";
+    if (el && src) el.textContent = narrCounter(src.value);
   }
 }
 
@@ -1264,6 +1304,7 @@ function showStep(step) {
   if (step === "4") { renderKw(); renderBench(); renderYtState(); renderHook(); }
   if (step === "5") renderBrief();
   if (step === "3") { var it3 = findItem(currentId); if (it3) renderDlv(it3); }
+  if (step === "1") autosizeOrig();
   $("dtBody").scrollTop = 0;
   centerStepTab(document.querySelector("#dtSteps button.on"));
 }
@@ -1293,6 +1334,8 @@ function renderBrief() {
     return '<div class="brief-row"><b>' + esc(label) + "</b><span>" + (val ? esc(cut(val, 220)) : '<i class="none">아직 없음</i>') + "</span></div>";
   }
   box.innerHTML = row("① 초안", it.text)
+    + row("① 캡션 메모", it.stage.caption)
+    + row("① CTA 방향", it.stage.cta)
     + row("② 타겟 문제", it.stage.problem)
     + row("③ 해결책 (" + (it.deliver || "본문에서 바로") + ")", it.stage.solution)
     + row("③ 수정 방향", it.stage.draft)
@@ -1301,8 +1344,9 @@ function renderBrief() {
 }
 
 var FIELD_MAP = {
-  fOrig: "text", fUrl: "url", fBrain: "stage.brain", fProblem: "stage.problem",
-  fSolution: "stage.solution", fDraftNote: "stage.draft", fPlan: "stage.plan", fHook: "stage.hook"
+  fOrig: "text", fUrl: "url", fCaption: "stage.caption", fCta: "stage.cta",
+  fProblem: "stage.problem", fSolution: "stage.solution", fDraftNote: "stage.draft",
+  fPlan: "stage.plan", fHook: "stage.hook"
 };
 
 function applyField(id, val) {
@@ -1318,7 +1362,7 @@ function applyField(id, val) {
     $("dtTitle").title = firstSentenceOf(val) || "";
   }
   if (!it.kwEdited) {
-    it.kwAuto = extractKeywords([it.text, it.stage.problem, it.stage.solution, it.stage.draft, it.stage.hook, it.stage.plan].join("\n"));
+    it.kwAuto = extractKeywords([it.text, it.stage.caption, it.stage.cta, it.stage.problem, it.stage.solution, it.stage.draft, it.stage.hook, it.stage.plan].join("\n"));
     var manual = it.kwManual || [];
     it.kw = uniqList(manual.concat(it.kwAuto), 10);
     if (currentStep === "4") renderKw();
@@ -1358,7 +1402,7 @@ function renderHook() {
       + '<span class="txt"><b>' + esc(c.label) + "</b><span>" + esc(c.tip) + "</span></span></div>";
   });
   $("hookChecks").innerHTML = html;
-  $("cHook").textContent = r.len + "자";
+  $("cHook").textContent = r.len + "자 · " + narrLabel(it.stage.hook || "");
 
   /* ── 훅 심리 12 ── */
   var psy = r.psych || { hits: [], missing: HOOK_PSY.slice(), count: 0, score: 0 };
@@ -2419,6 +2463,7 @@ function refreshQuickPreview() {
     $("quickStar").setAttribute("aria-pressed", cls.star ? "true" : "false");
   }
   syncChipRows(["quickType", "quickDue", "quickChannel"]);
+  if ($("quickNarr")) $("quickNarr").textContent = narrCounter(ta.value);
 }
 
 /* iOS 키보드(visualViewport) 대응 — 키보드가 올라오면 보이는 영역(높이·offsetTop)을 모달에 알려 준다.
@@ -2562,6 +2607,7 @@ function initQuick() {
 
   var ta = $("quickInput");
   ta.addEventListener("input", refreshQuickPreview);
+  if ($("quickNarr")) $("quickNarr").textContent = narrCounter("");
   ta.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submitQuick(); }
   });
@@ -2616,6 +2662,7 @@ function initComposer() {
   ta.addEventListener("input", function () {
     ta.style.height = "auto";
     ta.style.height = Math.min(ta.scrollHeight, window.innerHeight * 0.42) + "px";
+    if ($("composerNarr")) $("composerNarr").textContent = narrCounter(ta.value);
     refresh();
   });
   ["pvType", "pvDue", "pvChannel"].forEach(function (id) {
@@ -2646,6 +2693,7 @@ function initComposer() {
       star: $("pvStar").classList.contains("on")
     });
     ta.value = ""; ta.style.height = "auto";
+    if ($("composerNarr")) $("composerNarr").textContent = narrCounter("");
     touched = { type: false, due: false, channel: false, star: false };
     refresh();
     if (it) {
@@ -2717,6 +2765,9 @@ function initDetail() {
     if (!el) return;
     el.addEventListener("input", function () { applyField(id, el.value); });
   });
+  /* 원문 칸은 입력하는 동안 높이가 글 길이를 따라간다 */
+  if ($("fOrig")) $("fOrig").addEventListener("input", function () { autosizeTa(this); });
+  window.addEventListener("resize", function () { if (currentStep === "1") autosizeOrig(); });
   ["dtType", "dtDue", "dtChannel"].forEach(function (id) {
     $(id).addEventListener("change", function () {
       var it = findItem(currentId);
@@ -2767,7 +2818,9 @@ function initDetail() {
   $("dtCopy").addEventListener("click", function () {
     var it = findItem(currentId);
     if (!it) return;
-    var txt = [it.stage.plan || it.stage.brain || it.text, it.stage.hook ? "\n\n[3초 훅] " + it.stage.hook : ""].join("");
+    var txt = [it.stage.plan || it.stage.brain || it.text, it.stage.hook ? "\n\n[3초 훅] " + it.stage.hook : "",
+      it.stage.caption ? "\n\n[캡션 메모] " + it.stage.caption : "",
+      it.stage.cta ? "\n\n[CTA 방향] " + it.stage.cta : ""].join("");
     copyText(txt.trim());
     toast("기획본을 복사했어요");
   });
@@ -2817,7 +2870,7 @@ function initDetail() {
     var it = findItem(currentId);
     if (!it) return;
     it.kwEdited = false;
-    it.kwAuto = extractKeywords([it.text, it.stage.problem, it.stage.solution, it.stage.draft, it.stage.hook, it.stage.plan].join("\n"));
+    it.kwAuto = extractKeywords([it.text, it.stage.caption, it.stage.cta, it.stage.problem, it.stage.solution, it.stage.draft, it.stage.hook, it.stage.plan].join("\n"));
     it.kw = uniqList((it.kwManual || []).concat(it.kwAuto), 10);
     it.upd = Date.now();
     kwSel = {};
@@ -3191,7 +3244,7 @@ function init() {
     setView: setView,
     titleOf: titleOf,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v7"
+    version: "content-inbox-v8"
   };
 }
 
