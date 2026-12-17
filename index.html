@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 
@@ -287,14 +287,14 @@
         <input class="inp" id="igUserId" type="text" inputmode="numeric" placeholder="IG 계정 ID (선택 · 예: 17841456406998320)" aria-label="인스타 계정 ID" autocomplete="off">
       </div>
       <div class="ig-guide-row">
-        <a class="ig-guide" href="./instagram-token-guide.pdf?v=12" download="인스타-토큰-발급-설명서.pdf">
+        <a class="ig-guide" href="./instagram-token-guide.pdf?v=13" download="인스타-토큰-발급-설명서.pdf">
           <span class="ig-guide-ic" aria-hidden="true">📄</span>
           <span class="ig-guide-tx">
             <b>처음이신가요? 5분 만에 따라하는 토큰 발급 설명서 (PDF)</b>
             <i>순서대로 한 장씩 — 누르면 내려받아요</i>
           </span>
         </a>
-        <a class="ig-guide-open" href="./instagram-token-guide.pdf?v=12" target="_blank" rel="noopener">새 탭에서 보기</a>
+        <a class="ig-guide-open" href="./instagram-token-guide.pdf?v=13" target="_blank" rel="noopener">새 탭에서 보기</a>
       </div>
       <div class="ig-row ig-acts">
         <button class="btn-line" id="igSaveToken" type="button">토큰 저장</button>
@@ -638,6 +638,28 @@ create policy "own content update" on public.content_inbox_states
         </details>
       </div>
 
+      <div class="set-group" id="setMarketing">
+        <h3>📣 소식 받기 <span class="hint-inline" style="font-weight:700; color:var(--sub); font-size:11.5px">선택</span></h3>
+        <div class="desc">무료자료·새 기능·강의(유료 상품) 소식을 이메일로 보내 드려요. <b>광고성 정보 수신 동의</b>는 선택이고, 끄면 바로 멈춥니다.</div>
+        <div class="mkt-box set">
+          <label class="mkt-row" for="mktConsentSet">
+            <input type="checkbox" id="mktConsentSet">
+            <span class="mkt-text">📣 콘텐츠 인사이트·무료자료·강의 소식 받기 <span class="mkt-dim">(광고성 정보 수신 동의)</span></span>
+          </label>
+          <div class="mkt-state" id="mktConsentStateSet">받지 않음 · 로그인하면 계정에 저장돼요</div>
+          <details class="mkt-more">
+            <summary>내용 보기</summary>
+            <div class="mkt-more-body">
+              <p><b>수집·이용 항목</b> 이메일, 이름(로그인한 계정 정보)</p>
+              <p><b>이용 목적</b> 신규 기능·무료자료·강의(유료 상품) 소식 안내</p>
+              <p><b>보유·이용 기간</b> 동의를 철회할 때까지 — 끄면 바로 중단되고, 철회 기록만 남습니다.</p>
+              <p>동의는 <b>선택</b>이에요. 끄거나 켜지 않아도 로그인·이용에는 아무 제한이 없습니다. (정보통신망법 제50조)</p>
+            </div>
+          </details>
+          <a class="mkt-kakao" id="mktKakaoSet" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener">💬 성취자들 카톡 채널 추가하고 무료자료 받기</a>
+        </div>
+      </div>
+
       <div class="set-group">
         <h3>📲 인스타·유튜브 링크 원클릭 담기</h3>
         <div class="desc">인스타에서 <b>공유 → 인박스</b> 한 번이면 링크와 메모가 그대로 들어옵니다. 아이폰 '단축어'로 5분이면 세팅 끝나요.</div>
@@ -786,6 +808,23 @@ create policy "own content update" on public.content_inbox_states
       </div>
 
       <div id="authForms">
+        <!-- 📣 광고성 정보 수신 동의(선택) — 로그인 전에 체크하고 로그인하면 계정에 자동 저장 -->
+        <div class="mkt-box" id="mktBox">
+          <label class="mkt-row" for="mktConsent">
+            <input type="checkbox" id="mktConsent">
+            <span class="mkt-text"><b>[선택]</b> 성취자의 유용한 콘텐츠 인사이트·무료자료·강의 소식 받기 <span class="mkt-dim">(광고성 정보 수신 동의)</span></span>
+          </label>
+          <details class="mkt-more">
+            <summary>내용 보기</summary>
+            <div class="mkt-more-body">
+              <p><b>수집·이용 항목</b> 이메일, 이름(로그인한 계정 정보)</p>
+              <p><b>이용 목적</b> 신규 기능·무료자료·강의(유료 상품) 소식 안내</p>
+              <p><b>보유·이용 기간</b> 동의를 철회할 때까지 — 끄면 바로 중단되고, 철회 기록만 남습니다.</p>
+              <p>동의는 <b>선택</b>이에요. 동의하지 않아도 로그인·이용에는 아무 제한이 없습니다. (정보통신망법 제50조)</p>
+            </div>
+          </details>
+          <a class="mkt-kakao" id="mktKakaoBtn" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener">💬 성취자들 카톡 채널 추가하고 무료자료 받기</a>
+        </div>
         <button type="button" class="btn-kakao" id="kakaoBtn">
           <svg viewBox="0 0 24 24" fill="#191919" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.87 1.87 5.4 4.68 6.8-.2.7-.73 2.6-.84 3-.13.51.19.5.4.37.17-.11 2.7-1.84 3.79-2.58.63.09 1.3.14 1.97.14 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>
           <span>카카오로 1초 시작</span>
@@ -813,6 +852,24 @@ create policy "own content update" on public.content_inbox_states
         <div class="account-box">
           <div class="mail" id="accountEmail"></div>
           <div class="state" id="accountState">☁️ 계정에 저장 중</div>
+        </div>
+        <!-- 📣 마케팅 수신 동의 ON/OFF — 로그인한 뒤에도 언제든 -->
+        <div class="mkt-box acct">
+          <label class="mkt-row" for="mktConsentAcct">
+            <input type="checkbox" id="mktConsentAcct">
+            <span class="mkt-text">📣 콘텐츠 인사이트·무료자료·강의 소식 받기 <span class="mkt-dim">(광고성 정보 수신)</span></span>
+          </label>
+          <div class="mkt-state" id="mktConsentState">받지 않음 · 동의는 선택이에요</div>
+          <details class="mkt-more">
+            <summary>내용 보기</summary>
+            <div class="mkt-more-body">
+              <p><b>수집·이용 항목</b> 이메일, 이름(로그인한 계정 정보)</p>
+              <p><b>이용 목적</b> 신규 기능·무료자료·강의(유료 상품) 소식 안내</p>
+              <p><b>보유·이용 기간</b> 동의를 철회할 때까지 — 끄면 바로 중단되고, 철회 기록만 남습니다.</p>
+              <p>동의는 <b>선택</b>이에요. 동의하지 않아도 로그인·이용에는 아무 제한이 없습니다. (정보통신망법 제50조)</p>
+            </div>
+          </details>
+          <a class="mkt-kakao" id="mktKakaoAcct" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener">💬 성취자들 카톡 채널 추가하고 무료자료 받기</a>
         </div>
         <button class="btn-ghost" id="logoutBtn" type="button" style="width:100%; height:42px">로그아웃</button>
       </div>
@@ -869,6 +926,6 @@ create policy "own content update" on public.content_inbox_states
 <noscript><p style="padding:24px; text-align:center">콘텐츠 인박스를 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=12" defer></script>
+<script src="app.js?v=13" defer></script>
 </body>
 </html>

@@ -649,6 +649,61 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 .account-box .mail{font-size:13.5px; font-weight:800; word-break:break-all}
 .account-box .state{font-size:12px; color:var(--sub); font-weight:600; margin-top:3px}
 
+/* v13: 광고성 정보(마케팅) 수신 동의 — 로그인 모달·계정·설정이 같은 모양을 쓴다 */
+.mkt-box{
+  border:1px solid var(--line); border-radius:12px; padding:10px 11px;
+  background:var(--surface2); margin:0 0 12px;
+}
+.mkt-box.acct{margin-top:2px}
+.mkt-box.set{margin:2px 0 0; background:var(--bg-soft)}
+#mktBox{margin:0 0 12px}
+.mkt-row{
+  display:flex; align-items:flex-start; gap:8px; cursor:pointer;
+  font-size:12.3px; font-weight:600; color:var(--text2); line-height:1.5;
+}
+.mkt-row input[type=checkbox]{
+  -webkit-appearance:none; appearance:none; flex:0 0 auto;
+  width:17px; height:17px; margin:1px 0 0; border-radius:5px; position:relative;
+  border:1.5px solid #C3CAD4; background:#fff; cursor:pointer;
+  transition:background .12s, border-color .12s;
+}
+.mkt-row input[type=checkbox]:checked{background:var(--text); border-color:var(--text)}
+.mkt-row input[type=checkbox]:checked:after{
+  content:""; position:absolute; left:5px; top:1.5px; width:5px; height:9px;
+  border:solid #fff; border-width:0 2px 2px 0; transform:rotate(42deg);
+}
+.mkt-row input[type=checkbox]:focus-visible{outline:none; box-shadow:0 0 0 3px rgba(46,100,254,.16)}
+.mkt-text b{font-weight:800; color:var(--text)}
+.mkt-dim{color:var(--sub); font-weight:600}
+.mkt-state{font-size:11.5px; color:var(--sub); font-weight:600; margin:6px 0 0 25px; line-height:1.5}
+details.mkt-more{margin:6px 0 0 25px}
+details.mkt-more summary{
+  cursor:pointer; list-style:none; display:inline-block;
+  font-size:11.5px; font-weight:800; color:var(--accent-ink);
+  text-decoration:underline; text-underline-offset:2px;
+}
+details.mkt-more summary::-webkit-details-marker{display:none}
+details.mkt-more summary:after{content:" ›"}
+details.mkt-more[open] summary:after{content:" ⌄"}
+details.mkt-more .mkt-more-body{
+  margin-top:6px; padding:9px 10px; border-radius:9px; background:#fff; border:1px solid var(--line);
+  font-size:11.5px; line-height:1.65; color:var(--text2); font-weight:500;
+}
+details.mkt-more .mkt-more-body p{margin:0 0 5px}
+details.mkt-more .mkt-more-body p:last-child{margin-bottom:0}
+.mkt-kakao{
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  margin:8px 0 0; height:34px; border-radius:9px;
+  background:#FFFBE6; border:1px solid #F0E08C; color:#3B3410;
+  font-size:12px; font-weight:800; letter-spacing:-.01em; text-decoration:none;
+  transition:background .15s, border-color .15s;
+}
+.mkt-kakao:hover{background:#FFF6C8; border-color:#E8D46E}
+@media (max-width:520px){
+  .mkt-row{font-size:12px}
+  .mkt-state, details.mkt-more{margin-left:25px}
+}
+
 /* 토스트 */
 .toast{
   position:fixed; left:50%; bottom:calc(22px + var(--safe-b)); transform:translate(-50%, 14px);

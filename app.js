@@ -45,6 +45,10 @@ var SB_TABLE = "content_inbox_states";
 var META_KEY = "content_inbox_state"; // v10: 읽지도 쓰지도 않는다. 예전 계정 백업 키(정리 버튼에서만 이름 사용)
 var META_BUDGET = 180000;            // (옛 요약본 기준 · 지금은 쓰지 않음)
 var VIEW_BASE = "https://achiever2520.github.io/content-inbox/";
+/* v13: 광고성 정보(마케팅) 수신 동의 — 로그인 전 체크는 임시 플래그에 두었다가
+   로그인(카카오·구글 OAuth 리다이렉트 포함) 직후 state에 옮겨 담는다. */
+var MKT_LS = "ci_mkt_consent_pending";      // "1" = 로그인 직후 동의 저장 대기
+var MKT_PROMPT_LS = "ci_mkt_prompt_v1";     // 로그인 직후 미동의자 안내를 한 번만
 
 /* ───────────────────────── 2. 자동 분류 ───────────────────────── */
 var W_STORY = {
@@ -501,7 +505,7 @@ function hookSuggest(it) {
 }
 
 /* ───────────────────────── 5. 상태 · 저장 ───────────────────────── */
-var state = { v: 2, updatedAt: 0, items: [], deleted: {}, ig: { handle: "", posts: [], at: 0 }, goals: {} };
+var state = { v: 2, updatedAt: 0, items: [], deleted: {}, ig: { handle: "", posts: [], at: 0 }, goals: {}, marketingConsent: false, marketingConsentAt: "", email: "" };
 var sbClient = null, authUser = null, pushTimer = null, pushBusy = false, tableState = "unknown", tableRetryAt = 0;
 var scope = "all", query = "", fType = "", fDue = "", fChannel = "";
 var currentId = null, currentStep = "1", kwSel = {}, saveTimer = null;
@@ -651,6 +655,97 @@ function findItem(id) {
   return null;
 }
 
+/* ───────────────── v13. 광고성 정보(마케팅) 수신 동의 ─────────────────
+   · 선택 동의 — 로그인 모달·계정·설정 어디서든 켜고 끌 수 있다.
+   · 로그인 전에 체크하면 localStorage 임시 플래그(ci_mkt_consent_pending)에 두었다가,
+     로그인(카카오·구글 OAuth 리다이렉트 포함) 직후 자동으로 state에 옮긴다.
+   · 저장 위치는 지금까지와 같은 content_inbox_states.state(JSONB) 한 곳이다.
+     → updateUser(계정 메타데이터)는 쓰지 않는다. */
+var MKT_BOX_IDS = ["mktConsent", "mktConsentAcct", "mktConsentSet"];
+var MKT_STATE_IDS = ["mktConsentState", "mktConsentStateSet"];
+
+function mktDateLabel(iso) {
+  var t = Date.parse(iso || "") || 0;
+  if (!t) return "";
+  var d = new Date(t);
+  return d.getFullYear() + ". " + (d.getMonth() + 1) + ". " + d.getDate() + ".";
+}
+
+function renderMarketingConsent() {
+  var on = state.marketingConsent === true;
+  MKT_BOX_IDS.forEach(function (id) {
+    var el = $(id);
+    if (!el) return;
+    el.checked = on;
+    el.setAttribute("aria-checked", on ? "true" : "false");
+  });
+  var label = on
+    ? "받는 중" + (mktDateLabel(state.marketingConsentAt) ? " · " + mktDateLabel(state.marketingConsentAt) + " 동의" : "") + (state.email ? " (" + state.email + ")" : "")
+    : (authUser ? "받지 않음 · 동의는 선택이에요" : "받지 않음 · 로그인하면 계정에 저장돼요");
+  MKT_STATE_IDS.forEach(function (id) {
+    var el = $(id);
+    if (el) el.textContent = label;
+  });
+}
+
+/* 켜기/끄기 — 로그인 전이면 임시 플래그에만, 로그인 뒤에는 계정(state)에 바로 저장 */
+function setMarketingConsent(on, opts) {
+  opts = opts || {};
+  state.marketingConsent = !!on;
+  state.marketingConsentAt = new Date().toISOString();
+  if (on) {
+    if (authUser && authUser.email) state.email = authUser.email;
+  } else {
+    state.email = "";                 // 꺼졌으면 보내지 않는다 — 주소도 함께 지운다
+  }
+  try {
+    if (!authUser && on) localStorage.setItem(MKT_LS, "1");
+    else localStorage.removeItem(MKT_LS);
+  } catch (e) { }
+  saveLocal();
+  renderMarketingConsent();
+  if (authUser) {
+    maybeSync();
+    /* 미동의자 안내를 이미 받은 사람이 스스로 켠 경우 다시 묻지 않는다 */
+    try { localStorage.setItem(MKT_PROMPT_LS, "1"); } catch (e) { }
+  }
+  if (!opts.silent) toast(on ? "📣 소식 받기로 했어요 — 언제든 끌 수 있어요" : "마케팅 정보 수신을 껐어요");
+}
+
+/* 로그인 직후 호출 — 로그인 전에 체크해 둔 임시 플래그를 state로 옮긴다 */
+function applyMarketingConsentPending() {
+  var pend = "";
+  try { pend = localStorage.getItem(MKT_LS) || ""; } catch (e) { }
+  var changed = false;
+  if (pend === "1" || pend === "true") {
+    if (state.marketingConsent !== true) changed = true;
+    state.marketingConsent = true;
+    if (!state.marketingConsentAt) state.marketingConsentAt = new Date().toISOString();
+    if (authUser && authUser.email) { state.email = authUser.email; changed = true; }
+  }
+  try { localStorage.removeItem(MKT_LS); } catch (e) { }
+  if (changed) saveLocal();
+  renderMarketingConsent();
+  return changed;
+}
+
+/* 로그인 직후 아직 동의하지 않은 사람에게 한 번만 — 토스트로 선택 동의를 권한다 */
+function maybeAskMarketingConsent() {
+  if (!authUser || state.marketingConsent === true) return;
+  var seen = "";
+  try { seen = localStorage.getItem(MKT_PROMPT_LS) || ""; } catch (e) { }
+  if (seen) return;
+  try { localStorage.setItem(MKT_PROMPT_LS, "1"); } catch (e) { }
+  setTimeout(function () {
+    if (!authUser || state.marketingConsent === true) return;
+    var am = $("authModal");
+    if (am && am.classList.contains("open")) return;
+    toastAction("📣 무료자료·강의 소식 받을래요? (광고성 정보 수신 동의 · 선택)", "받기", function () {
+      setMarketingConsent(true);
+    }, 8000);
+  }, 2400);
+}
+
 /* ───────────────────────── 6. 동기화 (Supabase) ───────────────────────── */
 function bootSupabase() {
   return new Promise(function (resolve) {
@@ -672,7 +767,11 @@ function initSupabase(done) {
       });
       sbClient.auth.getSession().then(function (res) {
         var s = res && res.data && res.data.session;
-        if (s && s.user) { authUser = s.user; renderAuth(); setSyncPill("saved"); pullRemote({ autopush: true }); }
+        if (s && s.user) {
+          authUser = s.user; renderAuth(); setSyncPill("saved");
+          applyMarketingConsentPending();          // v13: 로그인 전 체크 → 로그인 직후 저장
+          pullRemote({ autopush: true }).then(maybeAskMarketingConsent);
+        }
         else renderAuth();
         finish();
       }).catch(function () { renderAuth(); finish(); });
@@ -682,11 +781,13 @@ function initSupabase(done) {
         renderAuth();
         if (evt === "SIGNED_IN" && authUser) {
           setSyncPill("saved");
+          applyMarketingConsentPending();          // v13: 카카오·구글·이메일 공통
           pullRemote({ autopush: true }).then(function () {
             if (!was && pendingCount > 0) {
               toast("☁️ 로그인했어요 — 공유해 둔 " + pendingCount + "개도 계정에 올렸습니다");
               pendingCount = 0;
             }
+            maybeAskMarketingConsent();
           });
         }
       });
@@ -710,7 +811,10 @@ function snapOf(s) {
     items: (s.items || []).slice(),
     deleted: delPruned(s.deleted),
     ig: { handle: ig.handle || "", posts: (ig.posts || []).slice(0, 400), at: ig.at || 0 },
-    goals: mergeGoals({}, s.goals || {})
+    goals: mergeGoals({}, s.goals || {}),
+    marketingConsent: s.marketingConsent === true,
+    marketingConsentAt: s.marketingConsentAt || "",
+    email: s.email || ""
   };
 }
 function snapshot() { return snapOf(state); }
@@ -738,7 +842,11 @@ function normStateObj(s) {
     items: Array.isArray(s.items) ? s.items.map(normItem).filter(Boolean) : [],
     deleted: s.deleted || {},
     ig: ig,
-    goals: goals
+    goals: goals,
+    /* v13: 광고성 정보 수신 동의 — 없던 예전 데이터는 '동의 안 함'으로 읽는다 */
+    marketingConsent: s.marketingConsent === true,
+    marketingConsentAt: typeof s.marketingConsentAt === "string" ? s.marketingConsentAt.slice(0, 40) : (s.marketingConsent === true ? new Date(s.updatedAt || Date.now()).toISOString() : ""),
+    email: typeof s.email === "string" ? s.email.slice(0, 200) : ""
   };
 }
 
@@ -917,7 +1025,20 @@ function mergeSnapshots(a, b) {
     if (del[id] && del[id] >= (it.upd || 0)) continue;
     items.push(it);
   }
-  return { v: 2, updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0), items: items, deleted: del, ig: mergeIg(a.ig, b.ig), goals: mergeGoals(a.goals, b.goals) };
+  var mkt = pickMarketingConsent(a, b);
+  return { v: 2, updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0), items: items, deleted: del, ig: mergeIg(a.ig, b.ig), goals: mergeGoals(a.goals, b.goals), marketingConsent: mkt.on, marketingConsentAt: mkt.at, email: mkt.email };
+}
+
+/* ── 광고성 정보 수신 동의 — 마지막으로 바꾼 쪽(켬/끔 모두)을 따른다 ── */
+function mktTime(s) { return Date.parse((s && s.marketingConsentAt) || "") || 0; }
+function pickMarketingConsent(a, b) {
+  a = a || {}; b = b || {};
+  var ta = mktTime(a), tb = mktTime(b);
+  var src = tb > ta ? b : a;                 // 같으면 a(이 기기) 우선 — 같은 순간이면 경합이 없다
+  var on = src.marketingConsent === true;
+  var at = src.marketingConsentAt || "";
+  var email = src.email || (on ? (a.email || b.email || "") : "");
+  return { on: on, at: at, email: email };
 }
 
 function snapDiffers(a, b) {
@@ -931,6 +1052,9 @@ function snapDiffers(a, b) {
   for (k in ad) { if ((ad[k] || 0) > (bd[k] || 0)) return true; }
   for (k in bd) { if ((bd[k] || 0) > (ad[k] || 0)) return true; }
   if (((a.ig || {}).at || 0) > ((b.ig || {}).at || 0)) return true;
+  /* v13: 마케팅 수신 동의 — 켜고 끈 시각이 다르면 올릴 내용이 있다 */
+  if (mktTime(a) !== mktTime(b)) return true;
+  if ((a.marketingConsent === true) !== (b.marketingConsent === true)) return true;
   var ag = a.goals || {}, bg = b.goals || {};
   for (k in ag) {
     if (!ag[k] || !ag[k].n) continue;
@@ -1024,6 +1148,7 @@ function applyState(next) {
   state = normStateObj(next);
   saveLocal();
   render();
+  renderMarketingConsent();   // v13: 다른 기기에서 바꾼 동의 상태도 화면에 반영
   if (currentId && !findItem(currentId)) closeDetail();
 }
 
@@ -1892,6 +2017,7 @@ function renderAuth() {
   }
   renderHead();
   syncSettingsState();
+  renderMarketingConsent();   // v13: 로그인/로그아웃에 따라 동의 토글·안내 문구 갱신
   renderBackupBar();   // 세션이 늦게 복원돼도 '이 기기에만 있는 아이디어' 안내가 바로 사라지게
 }
 function openAuth(mode) {
@@ -1941,7 +2067,8 @@ function recheckSession() {
           authUser = ses.user;
           renderAuth();
           setSyncPill("saved");
-          pullRemote({ autopush: true });
+          applyMarketingConsentPending();          // v13: OAuth 리다이렉트에서 돌아온 경우
+          pullRemote({ autopush: true }).then(maybeAskMarketingConsent);
         }
       } else if (authUser) {
         authUser = null;
@@ -3752,6 +3879,11 @@ function initAuth() {
   $("authClose").addEventListener("click", closeAuth);
   $("kakaoBtn").addEventListener("click", signInKakao);
   $("googleBtn").addEventListener("click", signInGoogle);
+  /* v13: 마케팅 수신 동의 체크박스 — 로그인 모달·계정·설정이 같은 상태를 본다 */
+  MKT_BOX_IDS.forEach(function (id) {
+    var el = $(id);
+    if (el) el.addEventListener("change", function () { setMarketingConsent(!!el.checked); });
+  });
   document.querySelectorAll(".authtabs button").forEach(function (b) {
     b.addEventListener("click", function () { setAuthMode(b.dataset.auth); });
   });
@@ -4014,7 +4146,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=12").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=13").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -4040,14 +4172,14 @@ function guardStyleVersion(tries) {
   var ds = "";
   try { ds = getComputedStyle(grid).display; } catch (e) { return; }
   if (ds === "grid") return;
-  var KEY = "ci_style_guard_v12";
+  var KEY = "ci_style_guard_v13";
   try {
     if (sessionStorage.getItem(KEY) === "1") return;
     sessionStorage.setItem(KEY, "1");
   } catch (e) { return; }
   try {
     var u = new URL(location.href);
-    u.searchParams.set("v", "12");
+    u.searchParams.set("v", "13");
     u.searchParams.set("fresh", String(Date.now()));
     location.replace(u.toString());
   } catch (e) { location.reload(); }
@@ -4084,6 +4216,11 @@ function init() {
     hookReport: hookReport,
     snapshot: function () { return snapshot(); },
     state: function () { return state; },
+    mkt: function () {
+      var p = ""; try { p = localStorage.getItem(MKT_LS) || ""; } catch (e) { }
+      return { on: state.marketingConsent === true, at: state.marketingConsentAt || "", email: state.email || "", pending: p };
+    },
+    setMkt: setMarketingConsent,
     mergeSnapshots: mergeSnapshots,
     ytSearchUrl: ytSearchUrl,
     oauthRedirect: oauthRedirect,
