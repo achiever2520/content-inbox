@@ -29,7 +29,8 @@ OUT = "/workspace/downloads"
 SHOTS = os.path.join(OUT, "content-inbox-ios-keyboard")
 os.makedirs(SHOTS, exist_ok=True)
 PORT = 8796
-BASE = "http://127.0.0.1:%d/index.html" % PORT
+LIVE = bool(os.environ.get("CI_BASE"))
+BASE = os.environ.get("CI_BASE") or "http://127.0.0.1:%d/index.html" % PORT
 
 results = []
 
@@ -166,12 +167,26 @@ def sync_ok(s, label, extra=""):
     return ok
 
 
+def live_clean(page):
+    """배포본 검증: 예전 서비스워커·캐시가 새 코드를 가리지 않게 지운다."""
+    if not LIVE:
+        return
+    page.evaluate("""async () => {
+        try { const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); } catch (e) {}
+        try { const ks = await caches.keys(); for (const k of ks) await caches.delete(k); } catch (e) {}
+    }""")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#fabWrite")
+    page.wait_for_timeout(400)
+
+
 def prepare(page, seed=LOCAL):
     page.route("**://cdn.jsdelivr.net/**", lambda route: route.abort())
     page.route("**supabase**", lambda route: route.abort())
     page.goto(BASE, wait_until="domcontentloaded")
     page.wait_for_selector("#fabWrite")
     page.wait_for_timeout(300)
+    live_clean(page)
     page.evaluate(SEED_JS, [seed, 1700000000000])
     page.reload(wait_until="domcontentloaded")
     page.wait_for_selector("#fabWrite")
@@ -179,7 +194,7 @@ def prepare(page, seed=LOCAL):
 
 
 def run():
-    httpd = serve()
+    httpd = None if LIVE else serve()
     with sync_playwright() as pw:
         engines = []
         for engine_name in ("chromium", "webkit"):
@@ -287,7 +302,7 @@ def run():
                   bool(s) and s["cardTop"] >= 30 and s["cardBottom"] <= 510, s)
             page.wait_for_timeout(400)
             geo = page.evaluate("""() => {
-                const ids = ['quickTitle','quickInput','quickAdd','quickSaveTop','quickClose','quickType'];
+                const ids = ['quickTitle','quickInput','quickAdd','quickSaveTop','quickClose','quickTypeChips'];
                 const out = {};
                 for (const id of ids) { const r = document.getElementById(id).getBoundingClientRect();
                     out[id] = [Math.round(r.top), Math.round(r.bottom)]; }

@@ -118,6 +118,39 @@ STOP.forEach(function (w) { STOP_SET[w] = 1; });
 
 function cut(s, n) { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n) : s; }
 
+/* ── 제목 규칙 — 카드·상세 맨 위 굵은 글씨는 본문 전체가 아니라 '첫 문장 20자'만
+   본문(text)은 절대 건드리지 않는다. 화면에 그릴 때만 잘라 쓴다. ── */
+var TITLE_MAX = 20;
+function firstSentenceOf(s) {
+  s = String(s == null ? "" : s).replace(/\r/g, "");
+  var lines = s.split("\n"), line = "";
+  for (var i = 0; i < lines.length; i++) { if (lines[i].trim()) { line = lines[i].trim(); break; } }
+  if (!line) return "";
+  // 목록 기호(- · • * > #, 1. 2))는 제목에서 뺀다
+  line = line.replace(/^[\s>*•·\-–—]+/, "").replace(/^\d{1,2}[.)]\s*/, "").trim();
+  if (!line) return "";
+  // 첫 문장: 문장부호(. ! ? 。 ！ ？ …) 뒤에 공백이나 줄 끝이 올 때까지
+  var m = line.match(/^[\s\S]*?[.!?。！？…](?=\s|$)/);
+  return (m ? m[0] : line).trim();
+}
+function titleOf(s) {
+  var sent = firstSentenceOf(s).replace(/[.!?。！？…\s]+$/, "");
+  var chars = Array.from(sent);
+  if (!chars.length) return "";
+  if (chars.length > TITLE_MAX) return chars.slice(0, TITLE_MAX).join("").replace(/\s+$/, "") + "…";
+  return sent;
+}
+/* 카드 아래 한 줄 미리보기 — 제목으로 잘라 낸 나머지 본문(없으면 빈 문자열) */
+function bodyRestOf(s) {
+  s = String(s == null ? "" : s).replace(/\r/g, "").trim();
+  if (!s) return "";
+  var t = titleOf(s).replace(/…$/, "");
+  if (!t) return "";
+  var i = s.indexOf(t);
+  if (i < 0 || i > 2) return "";
+  return s.slice(i + t.length).replace(/^[\s.!?。！？…]+/, "").trim();
+}
+
 /* ── 날짜·유형 도우미 (완료·달력) ── */
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 function dateKey(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
@@ -932,6 +965,59 @@ function fillSelect(sel, list, current, allLabel) {
   sel.value = current || "";
 }
 
+/* ── 원탭 선택 칩 — 유형·기한·채널을 드롭다운 대신 한 줄씩 쫙 펼쳐 둔다.
+   <select>는 값 보관용으로 남기고(숨김), 칩을 누르면 select 값이 바뀌며 change 이벤트가 난다.
+   기존 저장·자동 분류·동기화 코드는 select 값을 그대로 읽으므로 데이터 형식은 그대로다. ── */
+var PICK_SEL_IDS = ["pvType", "pvDue", "pvChannel", "quickType", "quickDue", "quickChannel", "dtType", "dtDue", "dtChannel"];
+
+function pickClass(sel, val) {
+  var kind = sel.getAttribute("data-kind") || "";
+  if (kind === "t") return TYPE_CLASS[val] || "";
+  if (kind === "due") return DUE_CLASS[val] || "";
+  return "";
+}
+
+function renderChipRow(selId) {
+  var sel = $(selId), box = $(selId + "Chips");
+  if (!sel || !box) return;
+  box.innerHTML = Array.prototype.map.call(sel.options, function (o) {
+    var on = o.value === sel.value;
+    var k = pickClass(sel, o.value);
+    return '<button type="button" class="picker' + (k ? " " + k : "") + (on ? " on" : "") + '"'
+      + ' data-pick="' + esc(selId) + '" data-val="' + esc(o.value) + '"'
+      + ' aria-pressed="' + (on ? "true" : "false") + '">' + esc(o.textContent) + "</button>";
+  }).join("");
+}
+
+function syncChipRow(selId) {
+  var sel = $(selId), box = $(selId + "Chips");
+  if (!sel || !box) return;
+  if (!box.children.length) { renderChipRow(selId); return; }
+  Array.prototype.forEach.call(box.children, function (b) {
+    var on = b.getAttribute("data-val") === sel.value;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+
+function syncChipRows(ids) { (ids || PICK_SEL_IDS).forEach(syncChipRow); }
+
+function initPickers() {
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    var b = t && t.closest ? t.closest("[data-pick]") : null;
+    if (!b) return;
+    var sel = $(b.getAttribute("data-pick"));
+    if (!sel) return;
+    var v = b.getAttribute("data-val") || "";
+    if (sel.value !== v) {
+      sel.value = v;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    syncChipRow(sel.id);
+  });
+}
+
 function devCount(it) {
   var n = 0;
   if ((it.text || it.memo || "").trim()) n++;
@@ -966,7 +1052,9 @@ function cardHtml(it) {
   var d = devCount(it);
   var pct = Math.round(d / 5 * 100);
   var kw = (it.kw && it.kw.length ? it.kw : it.kwAuto) || [];
-  var firstLine = (it.text || "").split("\n")[0];
+  var title = titleOf(it.text) || "(빈 아이디어)";
+  var fullFirst = firstSentenceOf(it.text);
+  var rest = bodyRestOf(it.text);
   var host = "";
   if (it.url) {
     try { host = new URL(it.url).hostname.replace(/^www\./, ""); } catch (e) { host = it.url.slice(0, 30); }
@@ -985,7 +1073,10 @@ function cardHtml(it) {
     + '<button class="star' + (it.star ? " on" : "") + '" type="button" data-star="' + esc(it.id) + '" aria-label="중요 표시" aria-pressed="' + (it.star ? "true" : "false") + '">'
     + '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z"/></svg>'
     + "</button></div>"
-    + '<div class="card-body"><p class="card-text">' + esc(firstLine || it.text || "(빈 아이디어)") + "</p>" + thumb + "</div>"
+    + '<div class="card-body"><div class="card-txt">'
+    + '<p class="card-text"' + (fullFirst && fullFirst !== title ? ' title="' + esc(cut(fullFirst, 140)) + '"' : "") + ">" + esc(title) + "</p>"
+    + (rest ? '<p class="card-sub">' + esc(cut(rest, 96)) + "</p>" : "")
+    + "</div>" + thumb + "</div>"
     + (it.url ? '<div class="card-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>' + esc(host || "링크") + "</div>" : "")
     + (kw.length ? '<div class="kw-peek"><b>' + esc(kw.slice(0, 3).join(" · ")) + "</b></div>" : "")
     + '<div class="card-foot"><span class="prog' + (d >= 5 ? " done" : "") + '">디벨롭 ' + d + "/5</span>"
@@ -1082,7 +1173,8 @@ function saveDetailNow() {
 }
 
 function fillDetail(it) {
-  $("dtTitle").textContent = (it.text || "").split("\n")[0] || "아이디어";
+  $("dtTitle").textContent = titleOf(it.text) || "아이디어";
+  $("dtTitle").title = firstSentenceOf(it.text) || "";
   $("fOrig").value = it.text || "";
   $("fUrl").value = it.url || "";
   $("fBrain").value = it.stage.brain || "";
@@ -1094,6 +1186,7 @@ function fillDetail(it) {
   fillSelect($("dtType"), TYPES, it.type);
   fillSelect($("dtDue"), DUES, it.due);
   fillSelect($("dtChannel"), CHANNELS, it.channel);
+  renderChipRow("dtType"); renderChipRow("dtDue"); renderChipRow("dtChannel");
   $("dtStar").classList.toggle("on", !!it.star);
   $("dtStar").style.color = it.star ? "var(--star)" : "var(--sub)";
   $("dtStar").setAttribute("aria-pressed", it.star ? "true" : "false");
@@ -1219,7 +1312,10 @@ function applyField(id, val) {
   else if (path.indexOf("stage.") === 0) it.stage[path.slice(6)] = val;
   else it[path] = val;
   it.upd = Date.now();
-  if (id === "fOrig") $("dtTitle").textContent = (val || "").split("\n")[0] || "아이디어";
+  if (id === "fOrig") {
+    $("dtTitle").textContent = titleOf(val) || "아이디어";
+    $("dtTitle").title = firstSentenceOf(val) || "";
+  }
   if (!it.kwEdited) {
     it.kwAuto = extractKeywords([it.text, it.stage.problem, it.stage.solution, it.stage.draft, it.stage.hook, it.stage.plan].join("\n"));
     var manual = it.kwManual || [];
@@ -1765,7 +1861,7 @@ function renderGauge() {
   });
   var best = cands[0];
   var left = best ? Math.max(1, 5 - devCount(best)) : 0;
-  var title = best ? ((best.text || "").split("\n")[0] || "아이디어") : "";
+  var title = best ? (titleOf(best.text) || "아이디어") : "";
   banner.hidden = false;
   banner.innerHTML = '<div class="chb-in"><b>⚠️ ' + esc(ch) + " 인박스가 " + n + "/7로 꽉 찼어요!</b>"
     + "<span>너무 쌓이면 실행·발행이 안 될 수 있으니 빨리 제작해서 7개 안쪽으로 비워 볼까요?"
@@ -2007,7 +2103,7 @@ function dayEntries(k) {
     if (!it.done || it.uploadDate !== k) return;
     var post = igFindByLink(it.uploadUrl || it.url);
     out.push({
-      kind: "item", id: it.id, title: (it.text || "").split("\n")[0] || "(빈 아이디어)",
+      kind: "item", id: it.id, title: cut(firstSentenceOf(it.text), 60) || "(빈 아이디어)",
       type: it.type, thumb: it.thumb || (post && post.thumb) || "",
       url: it.uploadUrl || it.url || "", channel: it.channel
     });
@@ -2321,6 +2417,7 @@ function refreshQuickPreview() {
     $("quickStar").classList.toggle("on", !!cls.star);
     $("quickStar").setAttribute("aria-pressed", cls.star ? "true" : "false");
   }
+  syncChipRows(["quickType", "quickDue", "quickChannel"]);
 }
 
 /* iOS 키보드(visualViewport) 대응 — 키보드가 올라오면 보이는 영역(높이·offsetTop)을 모달에 알려 준다.
@@ -2446,6 +2543,7 @@ function initQuick() {
   fillSelect($("quickDue"), DUES, "1주일 내");
   fillSelect($("quickChannel"), CHANNELS, "스레드");
   $("quickType").classList.add("type");
+  renderChipRow("quickType"); renderChipRow("quickDue"); renderChipRow("quickChannel");
 
   $("fabWrite").addEventListener("click", openQuick);
   // 프록시에 글자가 들어오면 = 포커스 넘기기가 늦은 경우 — 그 글자를 실제 입력칸으로 옮기고 다시 포커스
@@ -2501,6 +2599,7 @@ function initComposer() {
   fillSelect($("pvDue"), DUES, "1주일 내");
   fillSelect($("pvChannel"), CHANNELS, "스레드");
   $("pvType").classList.add("type");
+  renderChipRow("pvType"); renderChipRow("pvDue"); renderChipRow("pvChannel");
   var touched = { type: false, due: false, channel: false, star: false };
 
   function refresh() {
@@ -2510,6 +2609,7 @@ function initComposer() {
     if (!touched.channel) $("pvChannel").value = cls.channel;
     if (!touched.star && cls.star) { $("pvStar").classList.add("on"); $("pvStar").setAttribute("aria-pressed", "true"); }
     else if (!touched.star && !cls.star) { $("pvStar").classList.remove("on"); $("pvStar").setAttribute("aria-pressed", "false"); }
+    syncChipRows(["pvType", "pvDue", "pvChannel"]);
   }
   var ta = $("composerInput");
   ta.addEventListener("input", function () {
@@ -3036,6 +3136,7 @@ function registerSw() {
 
 function init() {
   loadLocal();
+  initPickers();
   initComposer();
   initQuick();
   initTabs();
@@ -3087,7 +3188,9 @@ function init() {
     setMonth: function (y, m) { dashYm = { y: y, m: m - 1 }; renderDash(); },
     view: function () { return view; },
     setView: setView,
-    version: "content-inbox-v3"
+    titleOf: titleOf,
+    firstSentenceOf: firstSentenceOf,
+    version: "content-inbox-v7"
   };
 }
 

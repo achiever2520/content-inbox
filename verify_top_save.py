@@ -211,7 +211,7 @@ def run():
         page.wait_for_timeout(350)
         page.fill("#quickInput", "키보드가 올라와도 다 보이지")
         page.wait_for_timeout(200)
-        g = geom_modal(page, "quickModal", ["quickTitle", "quickInput", "quickType", "quickDue", "quickChannel",
+        g = geom_modal(page, "quickModal", ["quickTitle", "quickInput", "quickTypeChips", "quickDueChips", "quickChannelChips",
                                              "quickAdd", "quickSaveTop", "quickClose"])
         check("키보드 390×480: 바로 쓰기 시트가 보이는 영역 안 상단 카드",
               g["sheet"]["top"] >= 0 and g["sheet"]["top"] <= 30 and g["sheet"]["bottom"] <= 480, g["sheet"])
@@ -263,7 +263,7 @@ def run():
         page.wait_for_timeout(300)
         page.evaluate("() => window.__setVV(480, 0)")
         page.wait_for_timeout(350)
-        g = geom_modal(page, "quickModal", ["quickTitle", "quickInput", "quickType", "quickDue", "quickChannel",
+        g = geom_modal(page, "quickModal", ["quickTitle", "quickInput", "quickTypeChips", "quickDueChips", "quickChannelChips",
                                              "quickAdd", "quickSaveTop", "quickClose"], 0, 480)
         check("visualViewport 480: 바로 쓰기 시트가 보이는 영역(0~480) 안 상단 카드",
               g["sheet"]["top"] >= 0 and g["sheet"]["top"] <= 30 and g["sheet"]["bottom"] <= 480, g["sheet"])

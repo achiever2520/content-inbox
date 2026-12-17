@@ -211,12 +211,12 @@ def run():
             return { has: !!r, keys: keys };
         }""")
         check("서비스워커 등록됨", sw["has"], sw)
-        check("SW 캐시 버전 v6", any("content-inbox-v6" in k for k in sw["keys"]), sw["keys"])
+        check("SW 캐시 버전 v7", any("content-inbox-v7" in k for k in sw["keys"]), sw["keys"])
         page.evaluate("""async () => {
             const r = await navigator.serviceWorker.getRegistration();
             if (r) { try { await r.update(); } catch (e) {} }
             const keys = await caches.keys();
-            for (const k of keys) { if (k !== 'content-inbox-v6') { await caches.delete(k); } }
+            for (const k of keys) { if (k !== 'content-inbox-v7') { await caches.delete(k); } }
         }""")
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector("#grid")

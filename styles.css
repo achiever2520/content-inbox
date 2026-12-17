@@ -135,11 +135,39 @@ a{color:var(--accent); text-underline-offset:2px}
 }
 .composer textarea::placeholder{color:#A6AEBA; font-weight:500}
 .composer-bar{
-  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap;
   padding:8px 14px 14px 14px;
 }
 .preview{display:flex; align-items:center; gap:6px; flex-wrap:wrap; flex:1 1 240px; min-width:0}
 .pv-label{font-size:11.5px; font-weight:700; color:var(--sub); letter-spacing:0; margin-right:2px}
+
+/* ── 원탭 선택 칩 — 유형·기한·채널을 펼쳐 놓고 한 번에 고른다 ── */
+.cls{display:flex; flex-direction:column; gap:6px; flex:1 1 260px; min-width:0}
+.cls-head{display:flex; align-items:center; gap:7px; min-width:0}
+.cls-head .pv-label{display:inline; margin:0; flex:0 0 auto}
+.cls-hint{font-size:11px; font-weight:600; color:#A6AEBA; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+.cls-row{display:flex; align-items:center; gap:7px; min-width:0}
+.cls-lb{flex:0 0 22px; font-size:10.5px; font-weight:800; color:var(--sub); letter-spacing:-.02em}
+.cls-chips{display:flex; align-items:center; gap:5px; flex:1 1 auto; min-width:0; overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none; padding:1px 0}
+.cls-chips::-webkit-scrollbar{display:none}
+.picker{
+  flex:0 0 auto; height:28px; padding:0 11px; border-radius:999px;
+  border:1px solid var(--line-strong); background:#fff; color:var(--text2);
+  font-size:12px; font-weight:700; letter-spacing:-.02em; white-space:nowrap;
+  transition:background .12s, color .12s, border-color .12s, transform .1s;
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+}
+.picker:hover{border-color:#98A2B3}
+.picker:active{transform:scale(.96)}
+.picker.on{background:#191F28; border-color:#191F28; color:#fff}
+.picker.on.t-story{background:var(--violet); border-color:var(--violet)}
+.picker.on.t-info{background:var(--teal); border-color:var(--teal)}
+.picker.on.t-sell{background:var(--mint); border-color:var(--mint)}
+.picker.on.due-1{background:var(--warn); border-color:var(--warn)}
+.picker.on.due-2{background:#D97706; border-color:#D97706}
+.picker:focus-visible{outline:2px solid #BFD3FF; outline-offset:1px}
+.composer-send{display:flex; align-items:center; gap:8px; flex:0 0 auto}
+.composer-send .btn-primary{height:44px}
 .sel{
   height:30px; padding:0 6px 0 9px; border-radius:999px;
   border:1px solid var(--line); background:var(--surface2);
@@ -154,7 +182,7 @@ a{color:var(--accent); text-underline-offset:2px}
 .star-toggle{
   display:inline-flex; align-items:center; gap:4px; height:30px; padding:0 11px;
   border-radius:999px; border:1px solid var(--line); background:#fff;
-  font-size:12.5px; font-weight:700; color:var(--sub);
+  font-size:12.5px; font-weight:700; color:var(--sub); white-space:nowrap; flex:0 0 auto;
 }
 .star-toggle.on{background:var(--star-weak); border-color:#F6DDA6; color:#8A5B00}
 .star-toggle svg{width:13px; height:13px}
@@ -231,9 +259,15 @@ a{color:var(--accent); text-underline-offset:2px}
 .card .star.on{color:var(--star)}
 .card .star svg{width:16px; height:16px}
 .card-text{
-  font-size:14.5px; line-height:1.5; font-weight:600; color:var(--text);
-  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
-  word-break:break-word; white-space:pre-wrap;
+  font-size:14.5px; line-height:1.5; font-weight:700; color:var(--text);
+  word-break:break-word; letter-spacing:-.02em;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.card-txt{flex:1; min-width:0}
+.card-sub{
+  margin-top:3px; font-size:12.5px; line-height:1.45; font-weight:500; color:var(--sub);
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  word-break:break-word;
 }
 .card-link{
   display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600; color:var(--sub);
@@ -305,6 +339,7 @@ a{color:var(--accent); text-underline-offset:2px}
 }
 .sheet-head .grow{flex:1; min-width:0}
 .sheet h2{font-size:18px; font-weight:800; letter-spacing:-.03em; line-height:1.35; word-break:break-word}
+#dtTitle{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
 .sheet .sub{font-size:12.5px; color:var(--sub); font-weight:600; margin-top:3px}
 .close-x{
   width:34px; height:34px; border-radius:9px; flex:0 0 auto;
@@ -319,7 +354,7 @@ a{color:var(--accent); text-underline-offset:2px}
 }
 
 /* ───────────── 상세: 태그 줄 ───────────── */
-.dt-tags{display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:12px 22px 0}
+.dt-tags{display:flex; flex-direction:column; align-items:stretch; gap:5px; padding:11px 22px 4px; position:relative}
 .dt-tags .sel{height:32px; font-size:13px; padding-left:11px; padding-right:26px; max-width:170px}
 .dt-tags .ghost-spacer{flex:1}
 
@@ -609,12 +644,22 @@ details.acc .acc-body p:last-child{margin-bottom:0}
   .icon-btn{width:32px; height:32px}
   .composer-wrap{padding-top:14px}
   .composer textarea{min-height:64px; padding:14px 15px 4px; font-size:16px}
-  .composer-bar{padding:6px 11px 12px 11px; gap:6px}
+  .composer-bar{padding:6px 11px 12px 11px; gap:8px}
   .preview{flex:1 1 100%; gap:5px}
   .pv-label{display:none}
+  .cls{flex:1 1 100%; gap:5px}
+  .cls-hint{display:none}
+  .cls-lb{flex:0 0 20px; font-size:10px}
+  .cls-chips{gap:4px}
+  .picker{height:27px; padding:0 9px; font-size:11.5px}
+  .composer-send{width:100%; margin-left:0; gap:6px; margin-top:2px}
+  .composer-send .star-toggle{height:42px; padding:0 11px}
+  .composer-bar .composer-send .btn-primary{width:auto; flex:1 1 auto; height:42px; margin-top:0}
   .sel{max-width:132px; font-size:12px; height:28px}
   .star-toggle{height:28px}
   .composer-bar .btn-primary{width:100%; height:42px; margin-top:4px}
+  .quick-send .btn-primary{width:auto; flex:1 1 auto; margin-top:0}
+  .quick-send .star-toggle{height:40px}
   .hint{padding:0 15px 11px; font-size:11.5px}
   .toolbar{padding:16px 0 10px; gap:8px}
   .seg{order:1; width:100%}
@@ -674,6 +719,7 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 /* ───────────── 카드: 완료(빨간 줄) ───────────── */
 .card.is-done{border-color:#F1D6D9; background:#FFFDFD}
 .card.is-done .card-text,
+.card.is-done .card-sub,
 .card.is-done .dt-title-strike{
   text-decoration:line-through;
   text-decoration-color:#EF4444;
@@ -951,7 +997,8 @@ body{background:var(--bg); color:var(--text)}
 
 /* ── 완료 카드: 로즈 틴트 + 선명한 빨간 취소선 ── */
 .card.is-done{background:var(--rose-tint); border-color:#FAD9D9}
-.card.is-done .card-text{
+.card.is-done .card-text,
+.card.is-done .card-sub{
   text-decoration:line-through; text-decoration-color:#EF4444;
   text-decoration-thickness:2px; color:#4E5968;
 }
@@ -967,6 +1014,7 @@ body{background:var(--bg); color:var(--text)}
 #dtBody section[data-panel]{background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 15px; box-shadow:0 1px 3px rgba(15,23,42,.03)}
 .sheet-head{background:#fff}
 .dt-tags{background:#fff}
+.dt-tags .chip#dtSaved{position:absolute; right:16px; top:9px}
 .steps{
   background:#F9FAFB; border-bottom:1px solid var(--line);
   padding:9px 14px 9px; gap:6px; align-items:center;
@@ -1204,6 +1252,10 @@ body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
 .quick-ta::placeholder{color:#A6AEBA; font-weight:500}
 .quick-preview{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:11px}
 .quick-preview .pv-label{display:inline}
+.quick-cls{margin-top:12px; gap:6px; flex:1 1 100%; flex-direction:column; align-items:stretch; display:flex}
+.quick-send{display:flex; align-items:center; gap:8px; margin-top:12px}
+.quick-send .btn-primary{flex:1 1 auto}
+.quick-send .star-toggle{height:44px; padding:0 12px}
 .quick-sheet .quick-add{width:100%; height:46px; margin-top:12px}
 .quick-hint{padding:9px 2px 0; text-align:center}
 

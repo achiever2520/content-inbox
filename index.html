@@ -70,17 +70,25 @@
     <div class="composer" id="composerBox">
       <textarea id="composerInput" rows="2" placeholder="떠오른 아이디어·레퍼런스 링크를 그냥 던지세요" aria-label="아이디어 입력"></textarea>
       <div class="composer-bar">
-        <div class="preview">
-          <span class="pv-label">자동 분류</span>
-          <select class="sel type" id="pvType" aria-label="콘텐츠 유형"></select>
-          <select class="sel" id="pvDue" aria-label="업로드 기한"></select>
-          <select class="sel" id="pvChannel" aria-label="채널"></select>
+        <div class="cls">
+          <div class="cls-head">
+            <span class="pv-label">자동 분류</span>
+            <span class="cls-hint">글에 맞춰 골라 뒀어요 · 눌러서 바로 바꾸세요</span>
+          </div>
+          <div class="cls-row"><span class="cls-lb">유형</span><div class="cls-chips" id="pvTypeChips"></div></div>
+          <div class="cls-row"><span class="cls-lb">기한</span><div class="cls-chips" id="pvDueChips"></div></div>
+          <div class="cls-row"><span class="cls-lb">채널</span><div class="cls-chips" id="pvChannelChips"></div></div>
+          <select class="sel type" id="pvType" data-kind="t" aria-label="콘텐츠 유형" hidden></select>
+          <select class="sel" id="pvDue" data-kind="due" aria-label="업로드 기한" hidden></select>
+          <select class="sel" id="pvChannel" data-kind="ch" aria-label="채널" hidden></select>
+        </div>
+        <div class="composer-send">
           <button class="star-toggle" id="pvStar" type="button" aria-pressed="false">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z"/></svg>
             <span>중요</span>
           </button>
+          <button class="btn-primary" id="addBtn" type="button">인박스에 넣기</button>
         </div>
-        <button class="btn-primary" id="addBtn" type="button">인박스에 넣기</button>
       </div>
       <div class="hint" id="inputHint"><b>Enter</b> 저장 · <b>Shift + Enter</b> 줄바꿈 · 링크를 붙여넣으면 레퍼런스로 담겨요</div>
     </div>
@@ -255,10 +263,12 @@
     </div>
 
     <div class="dt-tags">
-      <select class="sel type" id="dtType" aria-label="콘텐츠 유형"></select>
-      <select class="sel" id="dtDue" aria-label="업로드 기한"></select>
-      <select class="sel" id="dtChannel" aria-label="채널"></select>
-      <span class="ghost-spacer"></span>
+      <div class="cls-row"><span class="cls-lb">유형</span><div class="cls-chips" id="dtTypeChips"></div></div>
+      <div class="cls-row"><span class="cls-lb">기한</span><div class="cls-chips" id="dtDueChips"></div></div>
+      <div class="cls-row"><span class="cls-lb">채널</span><div class="cls-chips" id="dtChannelChips"></div></div>
+      <select class="sel type" id="dtType" data-kind="t" aria-label="콘텐츠 유형" hidden></select>
+      <select class="sel" id="dtDue" data-kind="due" aria-label="업로드 기한" hidden></select>
+      <select class="sel" id="dtChannel" data-kind="ch" aria-label="채널" hidden></select>
       <span class="chip" id="dtSaved" hidden>저장됨</span>
     </div>
 
@@ -703,17 +713,25 @@ create policy "own content update" on public.content_inbox_states
     </div>
     <div class="sheet-body">
       <textarea class="ta quick-ta" id="quickInput" rows="4" placeholder="떠오른 아이디어·레퍼런스 링크를 그냥 던지세요" aria-label="아이디어 입력"></textarea>
-      <div class="quick-preview">
-        <span class="pv-label">자동 분류</span>
-        <select class="sel type" id="quickType" aria-label="콘텐츠 유형"></select>
-        <select class="sel" id="quickDue" aria-label="업로드 기한"></select>
-        <select class="sel" id="quickChannel" aria-label="채널"></select>
+      <div class="quick-preview cls quick-cls">
+        <div class="cls-head">
+          <span class="pv-label">자동 분류</span>
+          <span class="cls-hint">눌러서 바로 바꾸세요</span>
+        </div>
+        <div class="cls-row"><span class="cls-lb">유형</span><div class="cls-chips" id="quickTypeChips"></div></div>
+        <div class="cls-row"><span class="cls-lb">기한</span><div class="cls-chips" id="quickDueChips"></div></div>
+        <div class="cls-row"><span class="cls-lb">채널</span><div class="cls-chips" id="quickChannelChips"></div></div>
+        <select class="sel type" id="quickType" data-kind="t" aria-label="콘텐츠 유형" hidden></select>
+        <select class="sel" id="quickDue" data-kind="due" aria-label="업로드 기한" hidden></select>
+        <select class="sel" id="quickChannel" data-kind="ch" aria-label="채널" hidden></select>
+      </div>
+      <div class="quick-send">
         <button class="star-toggle" id="quickStar" type="button" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z"/></svg>
           <span>중요</span>
         </button>
+        <button class="btn-primary quick-add" id="quickAdd" type="button">인박스에 넣기</button>
       </div>
-      <button class="btn-primary quick-add" id="quickAdd" type="button">인박스에 넣기</button>
       <div class="hint quick-hint"><b>Enter</b> 저장 · <b>Shift + Enter</b> 줄바꿈</div>
     </div>
   </div>

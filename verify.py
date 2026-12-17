@@ -634,7 +634,7 @@ def run():
         ctx, page = open_ctx(browser, logged_out=True)
         page.goto(BASE, wait_until="domcontentloaded")
         page.wait_for_selector("#grid")
-        page.select_option("#pvChannel", "인스타 콘텐츠")
+        page.click('[data-pick="pvChannel"][data-val="인스타 콘텐츠"]')
         for i in range(7):
             page.fill("#composerInput", "인스타 콘텐츠 기획 아이디어 %d — 릴스 훅 정리" % (i + 1))
             page.press("#composerInput", "Enter")
