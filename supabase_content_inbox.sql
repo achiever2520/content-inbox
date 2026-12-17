@@ -10,6 +10,9 @@ create table if not exists public.content_inbox_states (
 
 alter table public.content_inbox_states enable row level security;
 
+-- 로그인한 사용자에게 테이블 권한 부여 (RLS 정책과 함께 동작 — 본인 행만)
+grant select, insert, update on public.content_inbox_states to authenticated;
+
 -- 본인 행만 읽고/쓰고/고칠 수 있게 (앱은 publishable(anon) 키로 접근)
 create policy "own content select" on public.content_inbox_states
   for select using (auth.uid() = user_id);

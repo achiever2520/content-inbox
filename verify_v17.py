@@ -14,7 +14,7 @@ import urllib.request
 from playwright.sync_api import sync_playwright
 
 BASE = (os.environ.get("CI_BASE") or "http://127.0.0.1:8791/").rstrip("/") + "/"
-SHOTS = os.environ.get("CI_SHOTS") or "/workspace/downloads/content-inbox-v20"
+SHOTS = os.environ.get("CI_SHOTS") or "/workspace/downloads/content-inbox-v21"
 LIVE = "--live" in sys.argv
 os.makedirs(SHOTS, exist_ok=True)
 
@@ -89,13 +89,13 @@ def main():
         nonce = "%08x" % int.from_bytes(os.urandom(4), "big")
         with urllib.request.urlopen(BASE + "index.html?t=" + nonce, timeout=30) as r:
             html = r.read().decode("utf-8", "replace")
-        check("라이브 index.html: styles.css?v=20", "styles.css?v=20" in html, "")
-        check("라이브 index.html: app.js?v=20", "app.js?v=20" in html, "")
+        check("라이브 index.html: styles.css?v=21", "styles.css?v=21" in html, "")
+        check("라이브 index.html: app.js?v=21", "app.js?v=21" in html, "")
         check("라이브 index.html: 캡션 첫 문장 가이드", "캡션은 첫 문장이 생명!" in html, "")
         check("라이브 index.html: 축하 카드 문구", "기획 1개 완성" in html and "촬영하고 올려보자" in html, "")
         with urllib.request.urlopen(BASE + "sw.js?t=" + nonce, timeout=30) as r:
             sw = r.read().decode("utf-8", "replace")
-        check("라이브 sw.js: CACHE content-inbox-v20", 'const CACHE = "content-inbox-v20"' in sw, "")
+        check("라이브 sw.js: CACHE content-inbox-v21", 'const CACHE = "content-inbox-v21"' in sw, "")
         with urllib.request.urlopen(BASE + "styles.css?t=" + nonce, timeout=30) as r:
             css = r.read().decode("utf-8", "replace")
         check("라이브 styles.css: orig-ref 4줄 제한 없음",
@@ -103,7 +103,7 @@ def main():
         check("라이브 styles.css: 초안 카드 앰버 틴트(#FFFBEB)", "#FFFBEB" in css and ".draft-card" in css, "")
         with urllib.request.urlopen(BASE + "app.js?t=" + nonce, timeout=30) as r:
             js = r.read().decode("utf-8", "replace")
-        check("라이브 app.js: CI.version v20", 'version: "content-inbox-v20"' in js, "")
+        check("라이브 app.js: CI.version v21", 'version: "content-inbox-v21"' in js, "")
         check("라이브 app.js: 2·3단계 카운터 글자수만",
               "cProblem: 1" in js and "cSolution: 1" in js and "cDraft: 1" in js, "")
         check("라이브 app.js: 폭죽·축하·초안 자동 채움",

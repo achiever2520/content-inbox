@@ -1482,6 +1482,7 @@ function openAtStep(id, step) {
 
 function closeDetail() {
   savePlanTimer(true);                 // 닫을 때 누적 시간을 저장
+  setKbOpen(false);                    // v21: 키보드 컴팩트 모드도 함께 정리
   $("detailModal").classList.remove("open");
   currentId = null;
   lockScroll(false);
@@ -3683,6 +3684,7 @@ function refreshQuickPreview() {
    모바일에서 바로 쓰기·상세·업로드 모달이 보이는 영역 안에 머물도록 위치·높이를 맞춘다. */
 function syncModalViewport() {
   var vv = window.visualViewport;
+  if (kbOpen && window.innerWidth > 700) setKbOpen(false);   // v21: 넓은 화면으로 돌아오면 컴팩트 모드 해제
   var els = ["quickModal", "detailModal", "uploadModal"].map(function (id) { return $(id); }).filter(Boolean);
   if (!vv || window.innerWidth > 700) {
     els.forEach(function (el) { el.style.removeProperty("--vv-top"); el.style.removeProperty("--vv-h"); });
@@ -3691,6 +3693,11 @@ function syncModalViewport() {
   var h = Math.max(0, Math.round(vv.height));
   var top = Math.max(0, Math.round(vv.offsetTop));
   els.forEach(function (el) { el.style.setProperty("--vv-top", top + "px"); el.style.setProperty("--vv-h", h + "px"); });
+  /* v21: 키보드가 올라온 채 입력 중이면 새 높이에 맞춰 입력칸을 다시 보이게 */
+  if (kbOpen) {
+    var t = detailFieldEl(document.activeElement);
+    if (t) requestAnimationFrame(function () { revealFieldInBody(t, false); });
+  }
 }
 
 function initViewportSync() {
@@ -3700,6 +3707,133 @@ function initViewportSync() {
   }
   window.addEventListener("resize", syncModalViewport);
   window.addEventListener("orientationchange", function () { setTimeout(syncModalViewport, 250); });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   v21 — 상세 모달: 키보드가 올라오면 '입력 전용' 컴팩트 모드
+   본문(단계 안) 입력칸에 포커스하면 body.kb-open을 켜서
+   유형/기한/채널 칩·타이머·제작 단계·단계 탭을 접고 제목 + ✓/✕만 남긴다.
+   그리고 포커스된 칸(라벨 포함)이 본문 스크롤 안에 넉넉히 보이도록 스크롤을 맞춘다.
+   ═══════════════════════════════════════════════════════════════ */
+var kbOpen = false;
+var kbLastField = null;
+
+/* 지금 포커스된 칸이 '본문(단계 패널) 안의 글 입력칸'일 때만 그 칸을 돌려준다.
+   타이머의 '분' 입력칸처럼 상단 블록에 있는 칸은 접지 않는다(접히면 칸이 사라진다). */
+function detailFieldEl(a) {
+  if (!a || a.id === "iosFocusProxy" || !a.closest) return null;
+  /* 단계 패널 안의 글 입력칸만 — 상단 블록(타이머 '분' 칸)·버튼·체크박스는 제외 */
+  if (!a.closest("#dtBody section[data-panel]")) return null;
+  if (a.tagName !== "TEXTAREA" && a.tagName !== "INPUT") return null;
+  if (a.tagName === "INPUT" && /^(checkbox|radio|button|submit|range|file)$/i.test(a.type || "")) return null;
+  if (a.readOnly || a.disabled) return null;
+  return a;
+}
+
+function setKbOpen(on) {
+  on = !!on && window.innerWidth <= 700;
+  if (on === kbOpen) return;
+  var body = $("dtBody");
+  kbOpen = on;
+  document.body.classList.toggle("kb-open", on);
+  var m = $("detailModal");
+  if (m) m.classList.toggle("kb-open", on);
+  syncModalViewport();
+  if (on) {
+    var t = detailFieldEl(document.activeElement);
+    if (t) scheduleFieldReveal(t, true);
+  } else if (body) {
+    /* 키보드가 내려가면 칩·타이머·제작 단계가 다시 나타난 만큼 스크롤을 내려
+       보고 있던 칸(방금 쓴 글)이 시야에서 튀지 않게 한다 */
+    requestAnimationFrame(function () {
+      if (kbOpen || !body) return;
+      var tb = $("dtTopBlock");
+      var add = 0;
+      if (tb) {
+        var cs = getComputedStyle(tb);
+        add = tb.offsetHeight + (parseFloat(cs.marginBottom) || 0);
+      }
+      if (add > 0) body.scrollTop = Math.max(0, body.scrollTop + add);
+      if (kbLastField && body.contains(kbLastField)) setTimeout(function () { revealFieldInBody(kbLastField, false); }, 60);
+    });
+  }
+}
+
+/* 입력칸(라벨 포함)이 본문 스크롤 안에 보이도록 — 키보드 높이 변화에 맞춰 여러 번 시도 */
+function scheduleFieldReveal(el, atFocus) {
+  [0, 90, 200, 340, 520, 760].forEach(function (ms) {
+    setTimeout(function () {
+      if (document.activeElement !== el && ms > 0) return;
+      revealFieldInBody(el, atFocus && ms < 400);
+    }, ms);
+  });
+}
+
+/* textarea 안 캐럿이 위에서 몇 px 떨어졌는지 대략 계산 (줄바꿈·줄넘김 어림) */
+function caretOffsetInTa(ta) {
+  try {
+    var cs = getComputedStyle(ta);
+    var fs = parseFloat(cs.fontSize) || 15;
+    var lh = parseFloat(cs.lineHeight) || fs * 1.55;
+    var padT = parseFloat(cs.paddingTop) || 0;
+    var usable = Math.max(60, (ta.clientWidth || 280) - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
+    var perLine = Math.max(6, Math.floor(usable / (fs * 0.94)));   // 한글 기준 어림
+    var before = String(ta.value || "").slice(0, ta.selectionStart || 0);
+    var lines = 0;
+    before.split("\n").forEach(function (row) {
+      lines += Math.max(1, Math.ceil(row.length / perLine));
+    });
+    return padT + Math.max(1, lines) * lh;
+  } catch (e) { return null; }
+}
+
+function revealFieldInBody(el, useCaret) {
+  var body = $("dtBody");
+  if (!body || !el || !body.contains(el)) return;
+  var box = (el.closest && el.closest(".field")) || el;
+  var b = body.getBoundingClientRect();
+  var r = box.getBoundingClientRect();
+  var padT = 8, padB = 10;
+  var visTop = b.top + padT, visBot = b.bottom - padB;
+  var visH = Math.max(40, visBot - visTop);
+  if (!b.height) return;
+  if (r.height >= visH) {
+    /* 칸이 화면보다 큼 → 라벨부터 위쪽에 붙이되, 캐럿이 아래로 멀면 캐럿까지 따라간다 */
+    var delta = r.top - visTop;
+    if (useCaret && el.tagName === "TEXTAREA") {
+      var caret = caretOffsetInTa(el);
+      if (caret != null) {
+        var er = el.getBoundingClientRect();
+        var caretY = (er.top - r.top) + caret;
+        if (caretY > visH - 56) delta = (r.top - visTop) + (caretY - (visH - 56));
+      }
+    }
+    body.scrollTop += Math.round(delta);
+    return;
+  }
+  if (r.bottom > visBot) body.scrollTop += Math.round(r.bottom - visBot);
+  else if (r.top < visTop) body.scrollTop += Math.round(r.top - visTop);
+}
+
+function initDetailKeyboardMode() {
+  var m = $("detailModal");
+  if (!m) return;
+  m.addEventListener("focusin", function (e) {
+    var t = detailFieldEl(e.target);
+    if (!t) return;
+    kbLastField = t;
+    if (window.innerWidth <= 700) setKbOpen(true);      // 키보드가 올라오기 전에 먼저 자리를 비켜 준다
+    scheduleFieldReveal(t, true);
+  });
+  m.addEventListener("focusout", function () {
+    setTimeout(function () {
+      if (!detailFieldEl(document.activeElement)) setKbOpen(false);
+    }, 70);
+  });
+  /* 키보드가 내려가거나 화면이 돌아가면 모드·스크롤을 원래대로 */
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") setKbOpen(false);
+  });
 }
 
 /* iOS 가상 키보드: 사용자 제스처 안에서 '지금' 입력칸에 포커스
@@ -3960,6 +4094,7 @@ function initGrid() {
 
 function initDetail() {
   initOrigRef();                       // v14: '처음 던진 원문' 참고 박스 접기/펼치기
+  initDetailKeyboardMode();            // v21: 입력칸 포커스 시 상단 접기 + 입력칸 보이게
   $("dtClose").addEventListener("click", closeDetail);
   $("dtSaveTop").addEventListener("click", saveDetailNow);
   $("dtPrev").addEventListener("click", function () {
@@ -4534,7 +4669,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=20").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=21").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -4664,7 +4799,7 @@ function init() {
     planHuman: planHuman,
     planRunning: planRunning,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v20"
+    version: "content-inbox-v21"
   };
 }
 

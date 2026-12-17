@@ -1996,3 +1996,76 @@ body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
 .psy.sug{background:#FFF7E6; border-color:#F5D68A; color:#8A5A00}
 .psy.sug b{color:#7A4E00}
 .psy.sug.hit{background:#EAF7F0; border-color:#BFE8D2; color:#0E7A4C}
+
+/* ═══════════════════════════════════════════════════════════════
+   v21 — 모바일 키보드: 상세 모달은 '입력칸'에 화면을 내준다
+   · 유형·기한·채널 칩 / 기획 타이머 / 제작 단계를 본문 스크롤 안(.dt-topblock)으로 옮겨
+     상단 고정 영역은 [제목 + 버튼] + [단계 탭]만 남긴다.
+   · 입력칸에 포커스해 키보드가 올라오면(body.kb-open) 그마저도 접어
+     제목 + ✓/✕ 한 줄만 남기고 나머지를 입력칸에 준다.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 본문 맨 위 '설정 카드' — 칩 3줄 + 타이머 + 제작 단계 */
+#detailSheet .dt-topblock{
+  background:#fff; border:1px solid var(--line); border-radius:14px;
+  padding:11px 12px 11px; margin:0 0 10px;
+  box-shadow:0 1px 3px rgba(15,23,42,.03);
+}
+#detailSheet .dt-topblock .dt-tags{padding:0; gap:6px; background:transparent}
+/* 저장됨 = 자동 저장 1.2초 표시 — 칩 줄 아래에 붙여 다른 칩을 가리지 않게 */
+#detailSheet .dt-topblock .dt-tags .chip#dtSaved{
+  position:static; right:auto; top:auto; align-self:flex-start; margin-top:3px;
+  background:#EAF7F0; color:#0A7A4C; border-color:#C8ECDC;
+}
+#dtSaved[hidden]{display:none !important}
+#detailSheet .dt-topblock .dt-plan{margin:10px 0 0; padding:8px 10px; background:var(--surface2)}
+#detailSheet .dt-topblock .dt-track{
+  padding:10px 0 0; margin-top:10px; gap:5px; background:transparent;
+  border-top:1px dashed var(--line);
+}
+
+/* 모바일: 상세 모달 상단 여백을 줄여 본문에 자리를 더 준다 */
+@media (max-width:640px){
+  #detailSheet .dt-topblock{padding:10px 11px; margin-bottom:8px; border-radius:12px}
+  #detailSheet .dt-topblock .dt-plan{margin-top:8px}
+  #detailSheet .dt-topblock .dt-track{margin-top:8px; padding-top:8px}
+  /* 칩 줄은 가로로 잘리지 않게 접어 내린다 (유튜브 미드폼 같은 마지막 칩이 안 보이던 문제) */
+  #detailSheet .dt-topblock .cls-chips{flex-wrap:wrap; overflow:visible}
+  #detailSheet .dt-topblock .cls-row{align-items:flex-start}
+  #detailSheet .dt-topblock .cls-lb{padding-top:4px}
+  /* 포커스된 입력칸이 스크롤 끝에 딱 붙지 않게 */
+  #dtBody section[data-panel] .field{scroll-margin:10px 0}
+}
+
+/* ── 키보드가 올라온 상태(body.kb-open) — 모바일에서만 ── */
+@media (max-width:700px){
+  body.kb-open #detailSheet .dt-topblock,
+  body.kb-open #detailSheet .steps{display:none !important}
+
+  body.kb-open #detailSheet .sheet-head{
+    padding:calc(6px + var(--safe-t)) 12px 8px;
+    row-gap:0; gap:8px; flex-wrap:nowrap; align-items:center;
+  }
+  body.kb-open #detailSheet .sheet-head .grow{flex:1 1 auto; min-width:0; order:0}
+  body.kb-open #detailSheet .sheet-head .grow h2{
+    display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden;
+    font-size:14.5px; line-height:1.3;
+  }
+  body.kb-open #detailSheet .sheet-head .grow .sub{display:none}
+  /* 제목 + ✓ 저장 + ✕ 닫기만 남긴다 */
+  body.kb-open #detailSheet #dtDoneBtn,
+  body.kb-open #detailSheet #dtStar,
+  body.kb-open #detailSheet #dtCopy,
+  body.kb-open #detailSheet #dtDelete{display:none !important}
+  body.kb-open #detailSheet .sheet-head > button{order:1}
+  body.kb-open #detailSheet .save-check{width:38px; height:38px}
+  body.kb-open #detailSheet .close-x{width:32px; height:32px}
+
+  body.kb-open #dtBody{padding:8px 10px 14px}
+  body.kb-open #dtBody section[data-panel]{padding:12px 11px; border-radius:12px}
+  /* 이전/저장 후 닫기 바도 잠시 접어 입력칸에 자리를 준다 */
+  body.kb-open #detailSheet > .sheet-foot{display:none !important}
+
+  /* 키보드가 올라와도 모달은 보이는 영역(--vv-h) 안에 머문다 — 시트 높이는 100% */
+  #detailModal.kb-open .sheet{height:100%; max-height:100%}
+}
