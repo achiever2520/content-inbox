@@ -28,10 +28,22 @@ function normType(t) {
 }
 var DUES = ["1일 내", "3일 내", "1주일 내", "1개월 내"];
 var CHANNELS = ["스레드", "인스타 스토리", "인스타 콘텐츠", "유튜브 미드폼"];
+/* v25: 채널별 화면 분기 — 스레드·인스타 스토리는 5단계 기획 대상이 아니라 '메모 전용' */
+var MEMO_CHANNELS = ["스레드", "인스타 스토리"];
+function isMemoChannel(ch) { return MEMO_CHANNELS.indexOf(String(ch || "")) !== -1; }
+/* v25: 유튜브 미드폼 — 1~5단계 대신 '도입부·본문·후반부·썸네일' 4블록 */
+function isYtChannel(ch) { return String(ch || "") === "유튜브 미드폼"; }
+function ytFilled(it) {
+  var st = (it && it.stage) || {}, n = 0;
+  ["ytIntro", "ytBody", "ytOutro", "ytThumb"].forEach(function (k) { if (String(st[k] || "").trim()) n++; });
+  return n;
+}
 var DELIVERS = ["본문에서 바로", "캡션으로", "무료자료로"];
 
 var TYPE_CLASS = { "스토리찐팬형": "t-story", "정보신뢰형": "t-info", "판매 전환형": "t-sell" };
 var DUE_CLASS = { "1일 내": "due-1", "3일 내": "due-2" };
+/* v25: 채널별 브랜드 컬러 — 스레드=블랙 · 유튜브 미드폼=레드 · 인스타 콘텐츠=마젠타 · 인스타 스토리=코랄 */
+var CH_CLASS = { "스레드": "ch-th", "인스타 스토리": "ch-st", "인스타 콘텐츠": "ch-ig", "유튜브 미드폼": "ch-yt" };
 
 var LS = "content_inbox_v1";
 var LS_BACKUP = "content_inbox_v1_backup";   // 보조 안전 사본 — 주 키(LS)는 절대 지우거나 바꾸지 않는다
@@ -49,6 +61,12 @@ var VIEW_BASE = "https://achiever2520.github.io/content-inbox/";
    로그인(카카오·구글 OAuth 리다이렉트 포함) 직후 state에 옮겨 담는다. */
 var MKT_LS = "ci_mkt_consent_pending";      // "1" = 로그인 직후 동의 저장 대기
 var MKT_PROMPT_LS = "ci_mkt_prompt_v1";     // 로그인 직후 미동의자 안내를 한 번만
+/* v25: 카카오톡 채널(성취자들) · 첫 화면 로그인 게이트 · 1/5 튜토리얼 */
+var KAKAO_URL = "https://pf.kakao.com/_xjxcBMG";
+var KAKAO_CARD_LS = "ci_kakao_card_v1";      // 로그인 후 카톡 채널 1회 카드를 이미 보여 줬는지
+var TUT_LS = "ci_tutorial_v1";              // 이 기기에서 1/5 튜토리얼을 한 번 봤는지(state 동기화의 보조)
+var GATE_OFF = /[?&]nogate=1(?:&|$)/.test(location.search);  // 개발·검증용 — 게이트/튜토리얼 없이 열기
+var TUT_TOTAL = 5;
 
 /* ───────────────────────── 2. 자동 분류 ───────────────────────── */
 var W_STORY = {
@@ -401,7 +419,7 @@ var HOOK_PSY = [
   { k: "curiosity", name: "호기심 공백", tag: "답 숨기기", tip: "결과만 먼저 말하고 방법은 끝까지 숨긴다", ex: "이거 하나 바꿨더니 조회수가 10배 뛰었습니다",
     re: /(바꿨더니|했더니|하나만|딱 하나|이거 하나|비결|이유는|방법은|왜일까|그런데 왜|끝까지|알려드릴게요|보여드릴게요)/ },
   { k: "loss", name: "손실 회피", tag: "손해 경고", tip: "모르면 무엇을 잃는지 먼저 말한다", ex: "이거 모르고 인스타 하면 1년 날리시는 거예요",
-    re: /(모르고|모르면|손해|날리|망|잃|후회|놓치|안 하면|안하면|포기)/ },
+    re: /(모르고|모르면|손해|날리|날아|날렸|망|잃|후회|놓치|안 하면|안하면|포기)/ },
   { k: "target", name: "타겟 호명·공감", tag: "타겟 부르기", tip: "넓은 모수(직장인·자취생·부업러)를 정확히 부른다", ex: "월급 200인데 퇴근하면 아무것도 하기 싫은 분 있으시죠?",
     re: /(분 있으|사람들 있|있으시죠|하시죠|하시는 분|여러분|당신|직장인|자취|대학생|학생|주부|사장님|대표님|초보|부업|n잡|프리랜서|크리에이터|1인|엄마|아빠|퇴근)/ },
   { k: "secret", name: "비밀·희소성", tag: "남들만 빼고", tip: "아무도 안 알려주는 정보라는 프레임을 만든다", ex: "이건 업계 강사들이 절대 안 알려주는 거거든요?",
@@ -505,7 +523,7 @@ function hookSuggest(it) {
 }
 
 /* ───────────────────────── 5. 상태 · 저장 ───────────────────────── */
-var state = { v: 2, updatedAt: 0, items: [], deleted: {}, ig: { handle: "", posts: [], at: 0 }, goals: {}, marketingConsent: false, marketingConsentAt: "", email: "" };
+var state = { v: 2, updatedAt: 0, items: [], deleted: {}, ig: { handle: "", posts: [], at: 0 }, goals: {}, marketingConsent: false, marketingConsentAt: "", email: "", tutorialDone: false };
 var sbClient = null, authUser = null, pushTimer = null, pushBusy = false, tableState = "unknown", tableRetryAt = 0;
 var scope = "all", query = "", fType = "", fDue = "", fChannel = "";
 var currentId = null, currentStep = "1", kwSel = {}, saveTimer = null;
@@ -551,7 +569,7 @@ function fmtViews(n) {
   return String(n);
 }
 
-function blankStage() { return { brain: "", caption: "", cta: "", capFromBrain: false, problem: "", solution: "", draft: "", plan: "", hook: "" }; }
+function blankStage() { return { brain: "", caption: "", cta: "", capFromBrain: false, problem: "", solution: "", draft: "", plan: "", hook: "", ytIntro: "", ytBody: "", ytOutro: "", ytThumb: "" }; }
 function normItem(it) {
   if (!it || !it.id) return null;
   it.text = typeof it.text === "string" ? it.text : "";
@@ -579,7 +597,12 @@ function normItem(it) {
     solution: typeof st.solution === "string" ? st.solution : "",
     draft: typeof st.draft === "string" ? st.draft : (typeof st.draftNote === "string" ? st.draftNote : ""),
     plan: typeof st.plan === "string" ? st.plan : "",
-    hook: typeof st.hook === "string" ? st.hook : ""
+    hook: typeof st.hook === "string" ? st.hook : "",
+    /* v25: 유튜브 미드폼 전용 4블록 — 없던 예전 데이터는 빈 칸으로 읽는다(content는 그대로) */
+    ytIntro: typeof st.ytIntro === "string" ? st.ytIntro : "",
+    ytBody: typeof st.ytBody === "string" ? st.ytBody : "",
+    ytOutro: typeof st.ytOutro === "string" ? st.ytOutro : "",
+    ytThumb: typeof st.ytThumb === "string" ? st.ytThumb : ""
   };
   /* 단계 수 변경(6→5) 대비 — 남아 있는 단계 값이 있으면 1~5로 보정 */  if (it.step != null || it.developStep != null) {
     var stp = Number(it.step != null ? it.step : it.developStep);
@@ -663,7 +686,7 @@ function findItem(id) {
      로그인(카카오·구글 OAuth 리다이렉트 포함) 직후 자동으로 state에 옮긴다.
    · 저장 위치는 지금까지와 같은 content_inbox_states.state(JSONB) 한 곳이다.
      → updateUser(계정 메타데이터)는 쓰지 않는다. */
-var MKT_BOX_IDS = ["mktConsent", "mktConsentAcct", "mktConsentSet"];
+var MKT_BOX_IDS = ["mktConsent", "mktConsentAcct", "mktConsentSet", "mktConsentGate"];
 var MKT_STATE_IDS = ["mktConsentState", "mktConsentStateSet"];
 
 function mktDateLabel(iso) {
@@ -740,6 +763,7 @@ function maybeAskMarketingConsent() {
   try { localStorage.setItem(MKT_PROMPT_LS, "1"); } catch (e) { }
   setTimeout(function () {
     if (!authUser || state.marketingConsent === true) return;
+    if (gateOpen || tutOpen) return;              // v25: 게이트·튜토리얼 중에는 가로막지 않는다
     var am = $("authModal");
     if (am && am.classList.contains("open")) return;
     toastAction("📣 무료자료·강의 소식 받을래요? (광고성 정보 수신 동의 · 선택)", "받기", function () {
@@ -772,7 +796,7 @@ function initSupabase(done) {
         if (s && s.user) {
           authUser = s.user; renderAuth(); setSyncPill("saved");
           applyMarketingConsentPending();          // v13: 로그인 전 체크 → 로그인 직후 저장
-          pullRemote({ autopush: true }).then(maybeAskMarketingConsent);
+          pullRemote({ autopush: true }).then(function () { maybeAskMarketingConsent(); maybeOnboard(); });
         }
         else renderAuth();
         finish();
@@ -781,6 +805,7 @@ function initSupabase(done) {
         var was = !!authUser;
         authUser = session && session.user ? session.user : null;
         renderAuth();
+        if (evt === "SIGNED_OUT") { onboardTried = false; return; }
         if (evt === "SIGNED_IN" && authUser) {
           setSyncPill("saved");
           applyMarketingConsentPending();          // v13: 카카오·구글·이메일 공통
@@ -790,6 +815,7 @@ function initSupabase(done) {
               pendingCount = 0;
             }
             maybeAskMarketingConsent();
+            maybeOnboard();                        // v25: 1/5 튜토리얼(또는 카톡 채널 카드)
           });
         }
       });
@@ -816,7 +842,8 @@ function snapOf(s) {
     goals: mergeGoals({}, s.goals || {}),
     marketingConsent: s.marketingConsent === true,
     marketingConsentAt: s.marketingConsentAt || "",
-    email: s.email || ""
+    email: s.email || "",
+    tutorialDone: s.tutorialDone === true
   };
 }
 function snapshot() { return snapOf(state); }
@@ -848,7 +875,9 @@ function normStateObj(s) {
     /* v13: 광고성 정보 수신 동의 — 없던 예전 데이터는 '동의 안 함'으로 읽는다 */
     marketingConsent: s.marketingConsent === true,
     marketingConsentAt: typeof s.marketingConsentAt === "string" ? s.marketingConsentAt.slice(0, 40) : (s.marketingConsent === true ? new Date(s.updatedAt || Date.now()).toISOString() : ""),
-    email: typeof s.email === "string" ? s.email.slice(0, 200) : ""
+    email: typeof s.email === "string" ? s.email.slice(0, 200) : "",
+    /* v25: 1/5 튜토리얼을 끝냈는지 — 없던 예전 데이터는 '아직 안 봄' */
+    tutorialDone: s.tutorialDone === true
   };
 }
 
@@ -1028,7 +1057,7 @@ function mergeSnapshots(a, b) {
     items.push(it);
   }
   var mkt = pickMarketingConsent(a, b);
-  return { v: 2, updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0), items: items, deleted: del, ig: mergeIg(a.ig, b.ig), goals: mergeGoals(a.goals, b.goals), marketingConsent: mkt.on, marketingConsentAt: mkt.at, email: mkt.email };
+  return { v: 2, updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0), items: items, deleted: del, ig: mergeIg(a.ig, b.ig), goals: mergeGoals(a.goals, b.goals), marketingConsent: mkt.on, marketingConsentAt: mkt.at, email: mkt.email, tutorialDone: !!(a.tutorialDone || b.tutorialDone) };
 }
 
 /* ── 광고성 정보 수신 동의 — 마지막으로 바꾼 쪽(켬/끔 모두)을 따른다 ── */
@@ -1057,6 +1086,8 @@ function snapDiffers(a, b) {
   /* v13: 마케팅 수신 동의 — 켜고 끈 시각이 다르면 올릴 내용이 있다 */
   if (mktTime(a) !== mktTime(b)) return true;
   if ((a.marketingConsent === true) !== (b.marketingConsent === true)) return true;
+  /* v25: 튜토리얼을 끝낸 기기·계정이면 다른 기기에도 알려 준다 */
+  if ((a.tutorialDone === true) !== (b.tutorialDone === true)) return true;
   var ag = a.goals || {}, bg = b.goals || {};
   for (k in ag) {
     if (!ag[k] || !ag[k].n) continue;
@@ -1171,6 +1202,7 @@ function pickClass(sel, val) {
   var kind = sel.getAttribute("data-kind") || "";
   if (kind === "t") return TYPE_CLASS[val] || "";
   if (kind === "due") return DUE_CLASS[val] || "";
+  if (kind === "ch") return CH_CLASS[val] || "";
   return "";
 }
 
@@ -1218,6 +1250,7 @@ function initPickers() {
 function devCount(it) {
   var n = 0;
   if ((it.text || it.memo || "").trim()) n++;
+  if (isYtChannel(it.channel)) return n + ytFilled(it);   // v25: 유튜브는 4블록 채운 개수
   ["problem", "solution", "plan", "hook"].forEach(function (k) { if ((it.stage[k] || "").trim()) n++; });
   return n;
 }
@@ -1264,7 +1297,7 @@ function cardHtml(it) {
     + '<div class="chips">'
     + '<span class="chip ' + (TYPE_CLASS[it.type] || "") + '">' + esc(it.type) + "</span>"
     + '<span class="chip ' + (DUE_CLASS[it.due] || "") + '">' + esc(it.due) + "</span>"
-    + '<span class="chip">' + esc(it.channel) + "</span>"
+    + '<span class="chip ' + (CH_CLASS[it.channel] || "") + '">' + esc(it.channel) + "</span>"
     + (it.done ? '<span class="chip chip-done">✓ 완료</span><span class="chip chip-up">' + esc(shortDate(it.uploadDate)) + " 업로드</span>" : "")
     + "</div>"
     + '<button class="star' + (it.star ? " on" : "") + '" type="button" data-star="' + esc(it.id) + '" aria-label="중요 표시" aria-pressed="' + (it.star ? "true" : "false") + '">'
@@ -1276,8 +1309,14 @@ function cardHtml(it) {
     + "</div>" + thumb + "</div>"
     + (it.url ? '<div class="card-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>' + esc(host || "링크") + "</div>" : "")
     + (kw.length ? '<div class="kw-peek"><b>' + esc(kw.slice(0, 3).join(" · ")) + "</b></div>" : "")
-    + '<div class="card-foot"><span class="prog' + (d >= 5 ? " done" : "") + '">디벨롭 ' + d + "/5</span>"
-    + '<div class="bar"><i style="width:' + pct + '%"></i></div>'
+    + '<div class="card-foot">'
+    + (isMemoChannel(it.channel)
+      ? '<span class="prog memo">메모</span>'
+      : isYtChannel(it.channel)
+        ? '<span class="prog' + (ytFilled(it) >= 4 ? " done" : "") + '">유튜브 틀 ' + ytFilled(it) + "/4</span>"
+          + '<div class="bar"><i style="width:' + Math.round(ytFilled(it) / 4 * 100) + '%"></i></div>'
+        : '<span class="prog' + (d >= 5 ? " done" : "") + '">디벨롭 ' + d + "/5</span>"
+          + '<div class="bar"><i style="width:' + pct + '%"></i></div>')
     + (planSecOf(it) ? '<span class="card-plan" title="기획에 쓴 시간 — 카드를 열어 타이머로 기록">⏱️ ' + esc(planHuman(planSecOf(it))) + "</span>" : "")
     + '<span class="when">' + esc(nowLabel(it.upd || it.createdAt)) + "</span></div>"
     + '<div class="card-acts">'
@@ -1292,6 +1331,7 @@ function cardHtml(it) {
 function render() {
   renderList(); renderSummary(); renderHead(); renderGauge();
   renderBackupBar();
+  if (gateOpen) renderGateLocal();   // v25: 로그인 전에 공유시트로 담아도 게이트에 개수가 바로 보이게
   if (currentId) renderDetailMeta();
   if (view === "dash") { renderDash(); renderIgPanel(); }
 }
@@ -1470,15 +1510,20 @@ function openDetail(id) {
   lockScroll(true);
   syncModalViewport();
   showStep("1");
+  applyDetailMode(it);                 // v25: 스레드·인스타 스토리 = 메모 전용
   var b = $("dtBody"); if (b) b.scrollTop = 0;
   renderPlanTimer();
   renderDetailTrack(it);
 }
 
-/* 카드의 '바로 제작하기' → 그 카드가 지금 해야 할 단계로 바로 열기 */
+/* 카드의 '바로 제작하기' → 그 카드가 지금 해야 할 단계로 바로 열기
+   v25: 메모 전용 채널(스레드·인스타 스토리)은 단계가 없으니 그냥 연다 */
 function openAtStep(id, step) {
+  var it0 = findItem(id);
   openDetail(id);
+  if (it0 && isMemoChannel(it0.channel)) return;
   showStep(String(Math.max(1, Math.min(5, Number(step) || 1))));
+  applyDetailMode(findItem(id));
 }
 
 function closeDetail() {
@@ -1514,6 +1559,13 @@ function fillDetail(it) {
   if ($("fCaption5")) $("fCaption5").value = it.stage.caption || "";
   if ($("fHook5")) $("fHook5").value = it.stage.hook || "";
   $("fHook").value = it.stage.hook || "";
+  ["fYtIntro", "fYtBody", "fYtOutro", "fYtThumb"].forEach(function (id) {
+    var el = $(id);
+    if (!el) return;
+    var key = id.slice(1);
+    key = key.charAt(0).toLowerCase() + key.slice(1);   // fYtIntro → ytIntro
+    el.value = it.stage[key] || "";
+  });
   fillSelect($("dtType"), TYPES, it.type);
   fillSelect($("dtDue"), DUES, it.due);
   fillSelect($("dtChannel"), CHANNELS, it.channel);
@@ -1572,7 +1624,8 @@ function renderDetailMeta() {
   var it = findItem(currentId);
   if (!it) return;
   var d = devCount(it);
-  $("dtMeta").textContent = nowLabel(it.upd || it.createdAt) + " · 디벨롭 " + d + "/5"
+  $("dtMeta").textContent = nowLabel(it.upd || it.createdAt)
+    + (isMemoChannel(it.channel) ? " · 메모" : isYtChannel(it.channel) ? " · 유튜브 틀 " + ytFilled(it) + "/4" : " · 디벨롭 " + d + "/5")
     + (it.done ? " · ✓ 업로드 완료" + (it.uploadDate ? " " + shortDate(it.uploadDate) : "") : "") + (it.url ? " · 링크 있음" : "");
   $("dtStar").classList.toggle("on", !!it.star);
   $("dtStar").style.color = it.star ? "var(--star)" : "var(--sub)";
@@ -1590,6 +1643,72 @@ function renderDetailMeta() {
             : !!(it.stage.plan || "").trim();
     b.classList.toggle("filled", filled);
   });
+  applyDetailMode(it);        // v25: 채널을 바꾸면 메모 전용 ↔ 5단계 모드가 바로 전환
+}
+
+/* ── v25: 채널별 상세 화면 분기 ──
+   인스타 콘텐츠·유튜브 미드폼 = 1~5단계 기획 흐름 그대로,
+   스레드·인스타 스토리      = 단계 없이 '메모 + 참고 링크'만 있는 심플한 화면.
+   숨기기만 하고 저장된 stage 데이터는 한 글자도 지우지 않는다 —
+   채널을 인스타 콘텐츠로 되돌리면 그대로 다시 나타난다. */
+/* ── v25: 스레드 첫 줄 — 12가지 훅 심리 가벼운 체크 ── */
+function firstLineOf(txt) {
+  var lines = String(txt || "").split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++) if (lines[i].trim()) return lines[i].trim();
+  return "";
+}
+function renderFirstLineCheck(it) {
+  it = it || findItem(currentId);
+  var threadOn = !!it && it.channel === "스레드";
+  var ytOn = !!it && isYtChannel(it.channel);
+  paintFirstLine($("flCheck"), $("flText"), threadOn, threadOn && $("fOrig") ? firstLineOf($("fOrig").value) : "",
+    "첫 줄을 쓰면 <b>12가지 훅 심리</b> 중 몇 개가 걸리는지 바로 보여드려요.");
+  paintFirstLine($("flCheckYt"), $("flTextYt"), ytOn, ytOn && $("fYtIntro") ? firstLineOf($("fYtIntro").value) : "",
+    "도입부 첫 문장을 쓰면 <b>12가지 훅 심리</b> 중 몇 개가 걸리는지 보여드려요.");
+}
+function paintFirstLine(box, out, on, line, idleText) {
+  if (!box || !out) return;
+  box.hidden = !on;
+  if (!on) return;
+  if (!line) {
+    out.className = "fl-tx";
+    out.innerHTML = idleText;
+    return;
+  }
+  var rep = psychReport(line);
+  if (!rep.count) {
+    out.className = "fl-tx warn";
+    out.innerHTML = "첫 줄 후킹 심리 <b>0개</b> — 숫자·손실 경고·통념 반박 중 하나를 넣어 보세요.";
+    return;
+  }
+  var names = rep.hits.slice(0, 3).map(function (p) { return p.name; }).join(" · ");
+  out.className = "fl-tx ok";
+  out.innerHTML = "첫 줄 후킹 심리 <b>" + rep.count + "개</b> 적중 · " + esc(names)
+    + (rep.hits.length > 3 ? " 외 " + (rep.hits.length - 3) : "");
+}
+
+function applyDetailMode(it) {
+  var sheet = $("detailSheet");
+  if (!sheet) return false;
+  it = it || findItem(currentId);
+  var memo = !!it && isMemoChannel(it.channel);
+  var yt = !!it && isYtChannel(it.channel);
+  var was = sheet.classList.contains("memo-mode");
+  var wasYt = sheet.classList.contains("yt-mode");
+  sheet.classList.toggle("memo-mode", memo);
+  sheet.classList.toggle("yt-mode", yt);
+  sheet.classList.toggle("thread-mode", !!it && it.channel === "스레드");   // v25: 스레드 전용 포맷 가이드
+  var lbl = $("origLabel");
+  if (lbl) lbl.textContent = memo ? "메모" : "처음 던진 원문";
+  var ta = $("fOrig");
+  if (ta) ta.placeholder = memo
+    ? "여기에 메모를 바로 남기세요 — 스레드·스토리 초안, 떠오른 한 줄"
+    : yt ? "이 영상으로 풀 소재·아이디어·레퍼런스 한 줄" : "처음 던진 한 줄";
+  if (memo && (!was || currentStep !== "1")) showStep("1");
+  if (yt && (!wasYt || currentStep !== "1")) showStep("1");
+  if (memo) autosizeOrig();
+  renderFirstLineCheck(it);
+  return memo;
 }
 
 /* v8 — '처음 던진 원문' 칸이 내용만큼 세로로 늘어나게 (칸 안 스크롤 없이 한눈에 보이도록) */
@@ -1659,8 +1778,10 @@ function updateCounts() {
 
 function showStep(step) {
   currentStep = step;
+  var ytMode = $("detailSheet") && $("detailSheet").classList.contains("yt-mode");
   document.querySelectorAll("#dtBody section[data-panel]").forEach(function (s) {
-    s.hidden = s.dataset.panel !== step;
+    /* v25: 유튜브 모드에는 1단계(원문·링크)와 전용 4블록만 보인다 */
+    s.hidden = ytMode ? (s.dataset.panel !== "1" && s.dataset.panel !== "yt") : s.dataset.panel !== step;
   });
   document.querySelectorAll("#dtSteps button").forEach(function (b) {
     b.classList.toggle("on", b.dataset.step === step);
@@ -1720,7 +1841,9 @@ var FIELD_MAP = {
   fPlan: "stage.plan", fHook: "stage.hook",
   fCaption3: "stage.caption",           /* v17: 3단계 캡션 디벨롭 — 1단계 캡션과 같은 값 */
   fCaption5: "stage.caption",           /* v24: 5단계 최종 캡션 — 1·3단계와 같은 값 */
-  fHook5: "stage.hook"                 /* v24: 5단계 '내가 완성한 초반 3초' — 4단계 훅과 같은 값 */
+  fHook5: "stage.hook",               /* v24: 5단계 '내가 완성한 초반 3초' — 4단계 훅과 같은 값 */
+  /* v25: 유튜브 미드폼 전용 4블록 */
+  fYtIntro: "stage.ytIntro", fYtBody: "stage.ytBody", fYtOutro: "stage.ytOutro", fYtThumb: "stage.ytThumb"
 };
 
 function applyField(id, val) {
@@ -2411,6 +2534,7 @@ function renderAuth() {
   syncSettingsState();
   renderMarketingConsent();   // v13: 로그인/로그아웃에 따라 동의 토글·안내 문구 갱신
   renderBackupBar();   // 세션이 늦게 복원돼도 '이 기기에만 있는 아이디어' 안내가 바로 사라지게
+  syncGate();          // v25: 로그인 전에는 첫 화면 게이트, 로그인하면 바로 감춤
 }
 function openAuth(mode) {
   recoverOAuthButtons();
@@ -2460,7 +2584,7 @@ function recheckSession() {
           renderAuth();
           setSyncPill("saved");
           applyMarketingConsentPending();          // v13: OAuth 리다이렉트에서 돌아온 경우
-          pullRemote({ autopush: true }).then(maybeAskMarketingConsent);
+          pullRemote({ autopush: true }).then(function () { maybeAskMarketingConsent(); maybeOnboard(); });
         }
       } else if (authUser) {
         authUser = null;
@@ -2526,6 +2650,231 @@ function handleOAuthReturn() {
       ? "카카오 로그인을 취소했어요. 다시 눌러도 되고, 이메일로 로그인해도 돼요."
       : humanizeAuthError(desc));
   }, 250);
+}
+
+/* ───────────────── 10-b. v25 첫 화면 게이트 · 1/5 튜토리얼 · 카톡 채널 안내 ─────────────────
+   · 로그인 전에는 인박스 대신 게이트(#authGate)가 첫 화면으로 뜹다. 저장 키(LS)·기존 데이터는 그대로다.
+   · 로그인하면 게이트가 사라지고, 아직 튜토리얼을 안 본 계정·기기면 1/5 튜토리얼이 열린다.
+   · 카톡 채널(성취자들)은 게이트 · 튜토리얼 5/5 · 로그인 후 1회 카드에서 눈에 띄게 안내한다. */
+var gateOpen = false, gateBoot = false, gateTimer = null;
+var tutStep = 1, tutOpen = false, onboardTried = false;
+
+/* 저장된 로그인 세션이 이 브라우저에 있는지 — 있으면 게이트를 잠깐 가렸다가(로딩) 세션을 먼저 본다.
+   (없는데 가리면 로그인 화면이 늦게 떠서 담답하다) */
+function hasStoredSession() {
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i) || "";
+      if (/^sb-.*-auth-token/.test(k)) return true;
+    }
+  } catch (e) { }
+  return false;
+}
+/* 카카오·구글에서 돌아오는 중인가 (#access_token=… 또는 ?code=…) */
+function oauthComingBack() {
+  var h = location.hash || "", q = location.search || "";
+  return /(access_token|refresh_token|error_description|error_code|provider_token)=/.test(h)
+    || /[?&](code|error)=/.test(q);
+}
+
+function renderGateLocal() {
+  var box = $("gateLocal");
+  if (!box) return;
+  var n = (state.items || []).length;
+  if (n > 0) {
+    box.hidden = false;
+    var nEl = $("gateLocalN");
+    if (nEl) nEl.textContent = n + "개";
+  } else box.hidden = true;
+}
+function showGate(boot) {
+  var g = $("authGate");
+  if (!g) return;
+  gateOpen = true;
+  if (boot) gateBoot = true;
+  g.hidden = false;
+  g.classList.toggle("booting", !!gateBoot);
+  document.body.classList.add("gated");
+  renderGateLocal();
+  renderMarketingConsent();
+  clearTimeout(gateTimer);
+  /* 로그인에서 돌아오는 중이면 화면을 반짝이지 않고 로딩을 보여 준다.
+     2.6초 안에 세션이 확인되지 않으면 그때 로그인 화면을 보여 준다. */
+  if (gateBoot) {
+    gateTimer = setTimeout(function () {
+      if (!gateOpen || authUser) return;
+      gateBoot = false;
+      g.classList.remove("booting");
+    }, 2600);
+  }
+}
+function hideGate() {
+  var g = $("authGate");
+  clearTimeout(gateTimer);
+  gateOpen = false; gateBoot = false;
+  if (!g) return;
+  g.hidden = true;
+  g.classList.remove("booting");
+  document.body.classList.remove("gated");
+}
+function gateAllowed() {
+  /* 검증용 nogate · 또는 로그인 라이브러리가 없는 상태(오프라인/CDN 오류)에는 게이트를 안 띄운다 */
+  return !GATE_OFF && typeof window.supabase !== "undefined";
+}
+function syncGate() {
+  if (!gateAllowed() || authUser) { hideGate(); return; }
+  if (!gateOpen) showGate(gateBoot);
+}
+function initGate() {
+  if (!gateAllowed()) { hideGate(); return; }
+  gateBoot = !!(hasStoredSession() || oauthComingBack());
+  syncGate();
+  if (!gateBoot) gateBoot = false;
+}
+
+/* ── 1/5 튜토리얼 ── */
+function tutRender() {
+  var i = tutStep, n = TUT_TOTAL;
+  document.querySelectorAll("#tutorial .tut-slide").forEach(function (s) {
+    s.hidden = Number(s.getAttribute("data-tut")) !== i;
+  });
+  var cnt = $("tutCount");
+  if (cnt) cnt.textContent = i + " / " + n;
+  var dots = $("tutDots");
+  if (dots) {
+    dots.innerHTML = "";
+    for (var k = 1; k <= n; k++) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "tut-dot" + (k === i ? " on" : (k < i ? " done" : ""));
+      b.setAttribute("data-tut-dot", String(k));
+      b.setAttribute("aria-label", k + "/" + n + " 단계 보기");
+      b.setAttribute("aria-current", k === i ? "step" : "false");
+      dots.appendChild(b);
+    }
+  }
+  var bar = $("tutBar");
+  if (bar) bar.style.width = (i / n * 100) + "%";
+  var prev = $("tutPrev");
+  if (prev) prev.disabled = i === 1;
+  var next = $("tutNext");
+  if (next) {
+    next.textContent = i === n ? "콘텐츠 인박스 시작하기" : "다음 →";
+    next.classList.toggle("tut-start", i === n);
+  }
+  var sc = $("tutScroll");
+  if (sc) sc.scrollTop = 0;
+}
+function openTutorial(startAt) {
+  hideKakaoCard();
+  tutStep = Math.min(Math.max(1, Number(startAt) || 1), TUT_TOTAL);
+  var el = $("tutorial");
+  if (!el) return;
+  tutOpen = true;
+  el.hidden = false;
+  document.body.classList.add("tut-open");
+  tutRender();
+  setTimeout(function () { var b = $("tutNext"); if (b && b.focus) b.focus({ preventScroll: true }); }, 60);
+}
+function markTutorialDone() {
+  /* 계정(state, 기기 간 동기화) + 이 기기 플래그 둘 다 남긴다 —
+     이미 로그인해 있던 사용자도 v25 첫 접속에서 한 번은 보고, 그 뒤로는 다시 안 뜬다. */
+  try { localStorage.setItem(TUT_LS, "1"); } catch (e) { }
+  if (state.tutorialDone) return;
+  state.tutorialDone = true;
+  maybeSync();          // 기기 저장 + 계정 동기화(mergeSnapshots가 OR로 합친다)
+}
+/* tutorialDone(계정) 또는 이 기기 플래그 */
+function tutorialSeen() {
+  if (state.tutorialDone === true) return true;
+  try { return localStorage.getItem(TUT_LS) === "1"; } catch (e) { return false; }
+}
+function closeTutorial(mode) {
+  var el = $("tutorial");
+  tutOpen = false;
+  if (el) el.hidden = true;
+  document.body.classList.remove("tut-open");
+  markTutorialDone();
+  /* 건너뛰면 마지막 장을 못 봐도 카톡 채널은 한 번 보여 준다 */
+  if (mode === "skip") showKakaoCard(false);
+}
+function tutGo(d) {
+  if (d > 0 && tutStep >= TUT_TOTAL) { closeTutorial("done"); return; }
+  tutStep = Math.min(Math.max(1, tutStep + d), TUT_TOTAL);
+  tutRender();
+}
+
+/* ── 카톡 채널 1회 카드 ── */
+function kakaoCardSeen() {
+  try { return localStorage.getItem(KAKAO_CARD_LS) === "1"; } catch (e) { return true; }
+}
+function markKakao() { try { localStorage.setItem(KAKAO_CARD_LS, "1"); } catch (e) { } }
+function showKakaoCard(force) {
+  var el = $("kakaoCard");
+  if (!el) return;
+  if (!force && kakaoCardSeen()) return;
+  if (gateOpen || tutOpen) return;
+  el.hidden = false;
+  document.body.classList.add("kcard-open");
+}
+function hideKakaoCard() {
+  var el = $("kakaoCard");
+  if (el) el.hidden = true;
+  document.body.classList.remove("kcard-open");
+}
+function dismissKakaoCard() { hideKakaoCard(); markKakao(); }
+
+/* 로그인 직후 한 번 — 튜토리얼이 남았으면 1/5, 이미 끝냈으면 카톡 채널 카드를 한 번 */
+function maybeOnboard() {
+  if (!authUser || onboardTried || GATE_OFF) return;
+  onboardTried = true;
+  if (!tutorialSeen()) {
+    setTimeout(function () { if (authUser && !tutOpen && !gateOpen) openTutorial(1); }, 450);
+  } else {
+    setTimeout(function () { showKakaoCard(false); }, 1200);
+  }
+}
+
+function initOnboarding() {
+  var gk = $("gateKakaoBtn"), gg = $("gateGoogleBtn"), ge = $("gateEmailBtn");
+  if (gk) gk.addEventListener("click", function () { signInOAuth("kakao", gk, "카카오로 1초 시작"); });
+  if (gg) gg.addEventListener("click", function () { signInOAuth("google", gg, "구글로 시작"); });
+  if (ge) ge.addEventListener("click", function () { openAuth("login"); });
+
+  var prev = $("tutPrev"), next = $("tutNext"), skip = $("tutSkip"), dots = $("tutDots");
+  if (prev) prev.addEventListener("click", function () { tutGo(-1); });
+  if (next) next.addEventListener("click", function () { tutGo(1); });
+  if (skip) skip.addEventListener("click", function () { closeTutorial("skip"); });
+  if (dots) dots.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-tut-dot]") : null;
+    if (!b) return;
+    tutStep = Math.min(Math.max(1, Number(b.getAttribute("data-tut-dot")) || 1), TUT_TOTAL);
+    tutRender();
+  });
+  var tb = $("tutBtn");
+  if (tb) tb.addEventListener("click", function () { openTutorial(1); });
+  var st = $("setTutBtn");
+  if (st) st.addEventListener("click", function () { closeSettings(); openTutorial(1); });
+
+  var later = $("kcardLater");
+  if (later) later.addEventListener("click", dismissKakaoCard);
+  var scrim = $("kcardScrim");
+  if (scrim) scrim.addEventListener("click", dismissKakaoCard);
+  var go = $("kcardGo");
+  if (go) go.addEventListener("click", function () { setTimeout(dismissKakaoCard, 400); });
+
+  /* 카톡 채널 링크를 한 번이라도 누르면 그 기기에서는 다시 묻지 않는다 */
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("[data-kakao]") : null;
+    if (a) markKakao();
+  });
+  /* 튜토리얼 키보드 — → 다음 · ← 이전 · Esc 건너뛰기 */
+  document.addEventListener("keydown", function (e) {
+    if (!tutOpen) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); tutGo(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); tutGo(-1); }
+    else if (e.key === "Escape") { e.preventDefault(); closeTutorial("skip"); }
+  });
 }
 
 /* ───────────────────────── 11. 토스트 ───────────────────────── */
@@ -4325,7 +4674,8 @@ function initDetail() {
     toast("초반 3초 문장을 복사했어요");
   });
   /* 원문 칸은 입력하는 동안 높이가 글 길이를 따라간다 */
-  if ($("fOrig")) $("fOrig").addEventListener("input", function () { autosizeTa(this); });
+  if ($("fOrig")) $("fOrig").addEventListener("input", function () { autosizeTa(this); renderFirstLineCheck(); });
+  if ($("fYtIntro")) $("fYtIntro").addEventListener("input", function () { renderFirstLineCheck(); });
   window.addEventListener("resize", function () { if (currentStep === "1") autosizeOrig(); });
   ["dtType", "dtDue", "dtChannel"].forEach(function (id) {
     $(id).addEventListener("change", function () {
@@ -4339,6 +4689,23 @@ function initDetail() {
       render();
     });
   });
+  /* v25: 스레드 포맷 빈 틀 — 메모에 이미 쓴 글이 있으면 지우지 않고 아래에 덧붙인다 */
+  if ($("thfFill")) $("thfFill").addEventListener("click", function () {
+    var ta = $("fOrig");
+    if (!ta) return;
+    var tpl = "첫 줄 (핵심 문장): \n\n본문 (후킹): \n\n[댓글 1]\n\n[댓글 2]\n\n[댓글 3]\n\n[마지막 댓글 — 링크 + CTA]";
+    if (ta.value.trim()) {
+      ta.value = ta.value.replace(/\s+$/, "") + "\n\n──────────\n\n" + tpl;
+    } else {
+      ta.value = tpl;
+    }
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    autosizeTa(ta);
+    renderFirstLineCheck();
+    try { ta.focus({ preventScroll: true }); } catch (e) { }
+    toast("스레드 포맷 틀을 넣었어요 — 순서대로 채워 보세요");
+  });
+
   $("dtStar").addEventListener("click", function () { toggleStar(currentId); });
   $("dtDoneBtn").addEventListener("click", function () {
     var it = findItem(currentId);
@@ -4626,6 +4993,27 @@ function initAuth() {
   });
 }
 
+/* ── v25: 인박스 상단 6가지 가이드 — 누르면 입력창에 바로 담기 ── */
+function initGuide() {
+  var box = $("ideaGuide");
+  if (!box) return;
+  box.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-guide]") : null;
+    if (!b) return;
+    var txt = b.getAttribute("data-guide") || "";
+    var ta = $("composerInput");
+    if (!ta) return;
+    ta.value = txt;
+    ta.dispatchEvent(new Event("input", { bubbles: true }));   // 자동 분류·글자수 갱신
+    box.open = false;
+    try { ta.focus({ preventScroll: true }); ta.setSelectionRange(txt.length, txt.length); } catch (e2) { }
+    b.classList.add("flash");
+    setTimeout(function () { b.classList.remove("flash"); }, 900);
+    toast("가이드를 입력창에 담았어요 — 문장만 다듬어 보세요");
+    if (ta.scrollIntoView) ta.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
+}
+
 function initTabs() {
   document.querySelectorAll("#mainTabs button").forEach(function (b) {
     b.addEventListener("click", function () { setView(b.dataset.view); });
@@ -4825,6 +5213,7 @@ function initModals() {
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       if ($("partyModal") && !$("partyModal").hidden) return closeParty();
+      if ($("kakaoCard") && !$("kakaoCard").hidden) return dismissKakaoCard();
       if ($("detailModal").classList.contains("open")) closeDetail();
       else if ($("settingsModal").classList.contains("open")) closeSettings();
       else if ($("authModal").classList.contains("open")) closeAuth();
@@ -4857,7 +5246,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=24").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=25").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -4898,16 +5287,19 @@ function guardStyleVersion(tries) {
 
 function init() {
   loadLocal();
+  initGate();            // v25: 로그인 전 첫 화면 게이트
   initPickers();
   initComposer();
   initQuick();
   initTabs();
+  initGuide();           // v25: 상단 6가지 가이드
   initFilters();
   initGrid();
   initDetail();
   initPlanTimer();
   initSettings();
   initAuth();
+  initOnboarding();      // v25: 튜토리얼·카톡 채널 카드
   initDash();
   initUpload();
   initModals();
@@ -4932,6 +5324,14 @@ function init() {
       return { on: state.marketingConsent === true, at: state.marketingConsentAt || "", email: state.email || "", pending: p };
     },
     setMkt: setMarketingConsent,
+    /* v25: 첫 화면 게이트 · 1/5 튜토리얼 상태 (읽기 전용) */
+    onboarding: function () {
+      return {
+        gate: gateOpen, boot: gateBoot, gateHidden: !!($("authGate") && $("authGate").hidden),
+        tutOpen: tutOpen, tutStep: tutStep, tutorialDone: state.tutorialDone === true,
+        kakaoCard: !!($("kakaoCard") && !$("kakaoCard").hidden)
+      };
+    },
     mergeSnapshots: mergeSnapshots,
     ytSearchUrl: ytSearchUrl,
     oauthRedirect: oauthRedirect,

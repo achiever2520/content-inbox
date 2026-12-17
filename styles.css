@@ -2204,3 +2204,704 @@ body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
   .plan-hook{padding:12px 13px 12px 11px; border-radius:12px}
   .plan-hook textarea.plan-hook-ta{min-height:88px; font-size:16px}
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v25 — 첫 화면 로그인 게이트 · 1/5 게임 튜토리얼 · 카톡 채널 안내
+   · 로그인 전에는 인박스 대신 게이트가 먼저 뜬다 (게이트가 떠 있는 동안 헤더·본문·FAB는 숨김)
+   · 튜토리얼은 한 장씩 넘기는 5단계 — 상단 1/5 · 도트 · 건너뛰기 · 이전/다음
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 게이트 ── */
+body.gated{overflow:hidden}
+body.gated header.top,
+body.gated main,
+body.gated .fab,
+body.gated .toast{display:none !important}
+
+.gate{
+  position:fixed; inset:0; z-index:90; background:var(--bg);
+  display:flex; flex-direction:column;
+  overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+}
+.gate[hidden]{display:none}
+.gate-inner{
+  width:100%; max-width:452px; margin:auto;
+  display:flex; flex-direction:column; align-items:stretch;
+  padding:calc(18px + var(--safe-t)) 22px calc(18px + var(--safe-b));
+  animation:gateIn .3s ease-out both;
+}
+@keyframes gateIn{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+.gate-brand{display:flex; align-items:center; gap:9px; margin-bottom:16px}
+.gate-brand-tx{display:flex; flex-direction:column; line-height:1.25}
+.gate-brand-tx b{font-size:15px; font-weight:800; letter-spacing:-.03em}
+.gate-brand-tx i{font-size:11px; font-weight:700; color:var(--sub); font-style:normal; letter-spacing:.02em}
+
+/* 아이디어 카드 → 5단계 → 기획본 (CSS 미니 일러스트) */
+.gate-art{position:relative; margin:0 0 16px}
+.ga-card{
+  border:1px solid var(--line); border-radius:13px; background:#fff;
+  padding:10px 12px 11px; box-shadow:var(--shadow-card);
+}
+.ga-in{border-left:3px solid var(--accent); transform:rotate(-.5deg)}
+.ga-out{border-left:3px solid var(--ok); transform:rotate(.5deg)}
+.ga-lb{display:block; font-size:9.5px; font-weight:800; color:var(--sub); letter-spacing:.02em; margin-bottom:6px}
+.ga-line{display:block; height:6px; border-radius:3px; background:#EDEFF2; margin-top:6px}
+.ga-line.long{width:88%}
+.ga-line.short{width:54%}
+.ga-hook{display:block; font-size:12px; font-weight:800; letter-spacing:-.02em; color:var(--text); margin-top:2px}
+.ga-chips{display:flex; gap:4px; flex-wrap:wrap; margin-top:9px}
+.ga-chips i{
+  font-style:normal; font-size:9.5px; font-weight:800; border-radius:5px; padding:2.5px 6px;
+  border:1px solid var(--line); color:var(--text2); background:var(--surface2); white-space:nowrap;
+}
+.ga-chips i.c-info{color:#1B49C8; background:var(--accent-weak); border-color:#D6E2FF}
+.ga-chips i.c-due{color:#9A5B00; background:var(--star-weak); border-color:#F6E0B4}
+.ga-chips i.c-ch{color:#0B7355; background:var(--ok-weak); border-color:#CDEEDF}
+.ga-flow{display:flex; align-items:center; gap:5px; margin:7px 0 7px 3px}
+.ga-flow i{
+  font-style:normal; width:17px; height:17px; border-radius:50%; display:grid; place-items:center;
+  font-size:9px; font-weight:800; color:var(--sub); background:var(--surface2); border:1px solid var(--line);
+}
+.ga-flow i:last-child{color:#fff; background:var(--text); border-color:var(--text)}
+
+.gate-title{
+  font-size:26px; font-weight:800; letter-spacing:-.045em; line-height:1.28; margin:0;
+}
+.gate-title em{font-style:normal; color:var(--accent); }
+.gate-lede{
+  font-size:13px; font-weight:600; color:var(--text2); line-height:1.65; margin:10px 0 18px;
+  letter-spacing:-.015em;
+}
+.gate-lede b{font-weight:800; color:var(--text)}
+.gate-lede span{color:var(--sub); font-weight:600}
+
+.gate-acts{display:flex; flex-direction:column; gap:0}
+.gate-acts .btn-kakao,
+.gate-acts .btn-google{height:50px; font-size:15px; border-radius:13px}
+.gate-acts .btn-google{margin-top:8px}
+.gate-email{
+  margin-top:10px; height:38px; border-radius:10px; font-size:12.5px; font-weight:800;
+  color:var(--text2); border:1px solid var(--line); background:#fff;
+}
+.gate-email:hover{background:var(--surface2)}
+.gate-mkt{margin:14px 0 0; padding:10px 11px; border-radius:12px}
+.gate-kakao{
+  display:flex; align-items:center; gap:9px; margin-top:10px; padding:11px 12px;
+  border-radius:12px; background:#FFFBE6; border:1px solid #F0E08C; color:#3B3410;
+  text-decoration:none; transition:background .15s, border-color .15s, transform .12s;
+}
+.gate-kakao:hover{background:#FFF6C8; border-color:#E8D46E}
+.gate-kakao:active{transform:scale(.99)}
+.gk-ic{font-size:17px; line-height:1}
+.gk-tx{flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.35}
+.gk-tx b{font-size:12.5px; font-weight:800; letter-spacing:-.02em}
+.gk-tx i{font-size:10.5px; font-weight:600; color:#7A6A1E; font-style:normal; margin-top:2px}
+.gk-go{
+  flex:0 0 auto; width:22px; height:22px; border-radius:50%;
+  display:grid; place-items:center; font-size:15px; font-weight:800; line-height:1;
+  background:#FEE500; color:#3B3410;
+}
+.gate-local{
+  margin-top:10px; padding:9px 11px; border-radius:10px;
+  background:var(--surface2); border:1px solid var(--line);
+  font-size:11.5px; font-weight:600; color:var(--text2); line-height:1.5;
+}
+.gate-local b{font-weight:800; color:var(--text)}
+.gate-foot{
+  margin-top:14px; text-align:center; font-size:11px; font-weight:600; color:var(--sub); line-height:1.6;
+}
+.gate-boot{display:none; flex-direction:column; align-items:center; gap:12px; padding:56px 0;
+  font-size:12.5px; font-weight:700; color:var(--sub)}
+.gate-spin{
+  width:26px; height:26px; border-radius:50%;
+  border:2.5px solid var(--line); border-top-color:var(--accent);
+  animation:gspin .8s linear infinite;
+}
+@keyframes gspin{to{transform:rotate(360deg)}}
+.gate.booting .gate-main{display:none}
+.gate.booting .gate-boot{display:flex}
+
+@media (max-width:380px){
+  .gate-title{font-size:23px}
+  .gate-inner{padding-left:18px; padding-right:18px}
+}
+/* 세로가 짧은 폰(높이 780px 이하)에서는 채널 버튼까지 한 화면에 들어오게 압축 */
+@media (max-height:860px){
+  .gate-art{margin-bottom:12px}
+  .gate-brand{margin-bottom:12px}
+  .gate-title{font-size:23px}
+  .gate-lede{font-size:12.5px; margin:8px 0 14px; line-height:1.6}
+  .gate-acts .btn-kakao, .gate-acts .btn-google{height:46px; font-size:14.5px}
+  .gate-email{height:36px; margin-top:8px}
+  .gate-mkt{margin-top:12px; padding:8px 10px}
+  .gate-kakao{margin-top:8px; padding:9px 11px}
+  .gate-foot{margin-top:10px}
+  .ga-card{padding:8px 11px 9px}
+  .ga-line{height:5px; margin-top:5px}
+}
+
+/* ── 1/5 튜토리얼 ── */
+body.tut-open, body.kcard-open{overflow:hidden}
+.tut{position:fixed; inset:0; z-index:120}
+.tut[hidden]{display:none}
+.tut-scrim{position:absolute; inset:0; background:rgba(11,13,16,.5); animation:fadeIn .18s ease-out both}
+.tut-card{
+  position:relative; margin:0 auto; background:#fff; overflow:hidden;
+  width:min(560px, calc(100% - 32px));
+  max-height:min(92vh, 780px);
+  border-radius:22px; box-shadow:var(--shadow-pop);
+  display:flex; flex-direction:column;
+  top:50%; transform:translateY(-50%);
+  animation:pop .2s ease-out both;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{transform:translateY(-48%) scale(.985); opacity:.4}to{transform:translateY(-50%) scale(1); opacity:1}}
+.tut-prog-bar{height:3px; background:var(--surface2); flex:0 0 auto}
+.tut-prog-bar i{display:block; height:100%; width:20%; background:var(--accent); border-radius:0 3px 3px 0; transition:width .25s ease}
+.tut-head{display:flex; align-items:center; gap:10px; padding:13px 18px 8px; flex:0 0 auto}
+.tut-prog{display:flex; align-items:center; gap:10px; flex:1; min-width:0}
+.tut-count{
+  font-size:12.5px; font-weight:800; letter-spacing:-.01em; color:var(--text);
+  background:var(--surface2); border:1px solid var(--line); border-radius:999px; padding:4px 10px;
+  white-space:nowrap;
+}
+.tut-dots{display:flex; align-items:center; gap:5px}
+.tut-dot{
+  width:7px; height:7px; border-radius:50%; background:#DDE1E6; padding:0;
+  transition:background .15s, width .15s;
+}
+.tut-dot.done{background:#B9C6E8}
+.tut-dot.on{width:18px; border-radius:999px; background:var(--accent)}
+.tut-skip{
+  flex:0 0 auto; font-size:11.5px; font-weight:700; color:var(--sub);
+  padding:5px 9px; border-radius:8px;
+}
+.tut-skip:hover{background:var(--surface2); color:var(--text2)}
+.tut-scroll{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:0 18px 4px}
+.tut-slide[hidden]{display:none}
+.tut-slide{animation:slideIn .22s ease-out both}
+@keyframes slideIn{from{opacity:0; transform:translateX(6px)}to{opacity:1; transform:none}}
+.tut-kicker{font-size:11px; font-weight:800; color:var(--accent-ink); letter-spacing:.01em; margin-top:16px}
+.tut-title{font-size:19.5px; font-weight:800; letter-spacing:-.04em; line-height:1.35; margin-top:4px}
+.tut-desc{font-size:12.8px; font-weight:600; color:var(--text2); line-height:1.7; margin-top:7px; letter-spacing:-.015em}
+.tut-desc b{font-weight:800; color:var(--text)}
+.tut-foot{
+  display:flex; align-items:center; gap:9px; padding:12px 18px calc(13px + var(--safe-b));
+  border-top:1px solid var(--line); flex:0 0 auto; background:#fff;
+}
+.tut-prev{
+  height:44px; padding:0 15px; border-radius:11px; border:1px solid var(--line);
+  font-size:13px; font-weight:800; color:var(--text2); background:#fff;
+}
+.tut-prev[disabled]{opacity:.4; pointer-events:none}
+.tut-prev:hover{background:var(--surface2)}
+.tut-next{
+  flex:1; height:44px; border-radius:11px; background:var(--text); color:#fff;
+  font-size:13.5px; font-weight:800; letter-spacing:-.02em;
+}
+.tut-next:hover{background:#191C21}
+.tut-next.tut-start{background:var(--accent)}
+.tut-next.tut-start:hover{background:var(--accent-ink)}
+
+/* 튜토리얼 미니 일러스트 공통 */
+.tut-art{
+  margin-top:14px; border:1px solid var(--line); border-radius:15px; background:var(--bg-soft);
+  padding:13px; box-shadow:inset 0 1px 0 #fff;
+}
+
+/* 1/5 — 입력창 + 자동 분류 칩 + 채널 게이지 */
+.ta-input{
+  position:relative; display:block; background:#fff; border:1px solid var(--line);
+  border-radius:10px; padding:9px 11px; font-size:11.5px; font-weight:600; color:var(--text2); line-height:1.45;
+  box-shadow:var(--shadow-card);
+}
+.ta-input b{
+  display:inline-block; font-size:10px; font-weight:800; color:var(--accent-ink);
+  background:var(--accent-weak); border-radius:5px; padding:1.5px 5px; margin-right:4px;
+}
+.ta-chips{display:flex; gap:4px; flex-wrap:wrap; margin:8px 0 10px}
+.ta-chips i{font-style:normal; font-size:9.5px; font-weight:800; border-radius:5px; padding:2.5px 7px; border:1px solid var(--line); background:#fff; color:var(--text2)}
+.ta-chips .c-info{color:#1B49C8; background:var(--accent-weak); border-color:#D6E2FF}
+.ta-chips .c-due{color:#9A5B00; background:var(--star-weak); border-color:#F6E0B4}
+.ta-chips .c-ch{color:#0B7355; background:var(--ok-weak); border-color:#CDEEDF}
+.ta-gauges{display:flex; flex-direction:column; gap:5px}
+.ta-g{display:flex; align-items:center; gap:7px; font-size:9.5px; font-weight:700; color:var(--sub)}
+.ta-g>span{width:58px; flex:0 0 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ta-bar{flex:1; height:6px; border-radius:999px; background:#E9ECF0; overflow:hidden}
+.ta-bar i{display:block; height:100%; border-radius:999px; background:var(--accent)}
+.ta-bar.hot i{background:var(--warn)}
+.ta-g>b{width:24px; text-align:right; flex:0 0 auto; font-weight:800; color:var(--text2)}
+
+/* 2/5 — 5단계 목록 */
+.ta2{display:flex; flex-direction:column; gap:5px}
+.ts-row{
+  display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line);
+  border-radius:9px; padding:7px 9px; font-size:11px;
+}
+.ts-row em{
+  flex:0 0 auto; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  font-style:normal; font-size:9px; font-weight:800; color:var(--sub); background:var(--surface2); border:1px solid var(--line);
+}
+.ts-row b{font-size:11.5px; font-weight:800; letter-spacing:-.02em; color:var(--text)}
+.ts-row i{margin-left:auto; font-style:normal; font-size:10px; font-weight:600; color:var(--sub)}
+.ts-row.on{border-color:#C9D8FF; background:#F7FAFF}
+.ts-row.on em{background:var(--accent); border-color:var(--accent); color:#fff}
+
+/* 3/5 — 키워드 · Shorts · 훅 심리 12 */
+.tk-chips{display:flex; gap:5px; flex-wrap:wrap}
+.tk-chips i{
+  font-style:normal; font-size:10px; font-weight:800; color:var(--text2);
+  background:#fff; border:1px solid var(--line); border-radius:999px; padding:3.5px 9px;
+}
+.tk-chips i.add{color:var(--accent-ink); border-color:#D6E2FF; background:var(--accent-weak)}
+.tk-shorts{display:flex; gap:6px; margin:9px 0}
+.tk-sh{flex:1; min-width:0}
+.tk-th{
+  display:block; height:42px; border-radius:8px;
+  background:linear-gradient(150deg,#DFE6F5,#C9D5EE 60%,#B8C6E6);
+}
+.tk-th.d2{background:linear-gradient(150deg,#E6EEE9,#CFE0D6 60%,#BCD3C6)}
+.tk-th.d3{background:linear-gradient(150deg,#F0E8E1,#E0D2C6 60%,#D0BFB0)}
+.tk-sh b{display:block; font-size:9px; font-weight:800; color:var(--sub); margin-top:4px}
+.tk-psy{
+  display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line);
+  border-radius:9px; padding:7px 9px;
+}
+.tk-psy-lb{font-size:9.5px; font-weight:800; color:var(--text2); white-space:nowrap}
+.tk-dots{display:flex; gap:3px; flex-wrap:wrap; flex:1}
+.tk-dots i{width:7px; height:7px; border-radius:2px; background:#E9ECF0}
+.tk-dots i.on{background:var(--violet)}
+.tk-psy-n{font-size:9.5px; font-weight:800; color:var(--violet); white-space:nowrap}
+
+/* 4/5 — 제작 현황 + 달력 */
+.td-stats{display:grid; grid-template-columns:repeat(4,1fr); gap:5px}
+.td-stats>div{
+  background:#fff; border:1px solid var(--line); border-radius:9px; padding:7px 5px 6px;
+  display:flex; flex-direction:column; align-items:center; gap:1px;
+}
+.td-stats span{font-size:11px; line-height:1}
+.td-stats b{font-size:14px; font-weight:800; letter-spacing:-.03em}
+.td-stats i{font-style:normal; font-size:9px; font-weight:700; color:var(--sub)}
+.td-cal{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:8px}
+.td-cal i{height:15px; border-radius:4px; background:#fff; border:1px solid var(--line)}
+.td-cal i.p{background:var(--accent-weak); border-color:#D6E2FF}
+.td-cal i.f{background:var(--star-weak); border-color:#F6E0B4}
+.td-cal i.e{background:var(--violet-weak); border-color:#DED8FF}
+.td-cal i.u{background:var(--ok-weak); border-color:#CDEEDF}
+
+/* 5/5 — 축하 + 카톡 채널 */
+.ta5{position:relative; display:grid; place-items:center; min-height:112px; overflow:hidden;
+  background:radial-gradient(circle at 50% 40%, #FFFDF0, var(--bg-soft) 70%)}
+.t5-emoji{font-size:40px; line-height:1; animation:t5pop .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes t5pop{from{transform:scale(.6); opacity:0}to{transform:scale(1); opacity:1}}
+.t5-burst{
+  position:absolute; inset:-10%;
+  background:
+    radial-gradient(circle at 18% 24%, #FEE500 0 3px, transparent 3.5px),
+    radial-gradient(circle at 82% 30%, #2E64FE 0 2.5px, transparent 3px),
+    radial-gradient(circle at 28% 78%, #0FA968 0 2.5px, transparent 3px),
+    radial-gradient(circle at 74% 76%, #F5A524 0 3px, transparent 3.5px),
+    radial-gradient(circle at 50% 12%, #6B4EFF 0 2px, transparent 2.5px);
+  opacity:.7;
+}
+.tut-kakao{
+  display:flex; align-items:center; gap:9px; margin-top:12px; padding:11px 12px;
+  border-radius:12px; background:#FFFBE6; border:1px solid #F0E08C; color:#3B3410;
+  text-decoration:none; transition:background .15s, border-color .15s;
+}
+.tut-kakao:hover{background:#FFF6C8; border-color:#E8D46E}
+.tut-kakao-ic{font-size:18px; line-height:1}
+.tut-kakao-tx{flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.35}
+.tut-kakao-tx b{font-size:12.3px; font-weight:800; letter-spacing:-.02em}
+.tut-kakao-tx i{font-size:10.5px; font-weight:600; color:#7A6A1E; font-style:normal; margin-top:2px}
+
+/* ── 카톡 채널 1회 카드 ── */
+.kcard{position:fixed; inset:0; z-index:130}
+.kcard[hidden]{display:none}
+.kcard-scrim{position:absolute; inset:0; background:rgba(11,13,16,.5); animation:fadeIn .18s ease-out both}
+.kcard-box{
+  position:relative; width:min(400px, calc(100% - 36px)); margin:0 auto; background:#fff;
+  border-radius:20px; box-shadow:var(--shadow-pop); padding:22px 20px calc(18px + var(--safe-b));
+  text-align:center; top:50%; transform:translateY(-50%);
+  animation:pop .2s ease-out both;
+}
+.kcard-emoji{font-size:32px; line-height:1}
+.kcard-title{font-size:17.5px; font-weight:800; letter-spacing:-.04em; line-height:1.38; margin:9px 0 0}
+.kcard-desc{font-size:12.3px; font-weight:600; color:var(--text2); line-height:1.65; margin:8px 0 15px}
+.kcard-go{height:48px; border-radius:12px}
+.kcard-later{
+  width:100%; height:40px; margin-top:8px; border-radius:10px;
+  font-size:12.5px; font-weight:700; color:var(--sub);
+}
+.kcard-later:hover{background:var(--surface2); color:var(--text2)}
+
+@media (max-width:420px){
+  .tut-card{width:calc(100% - 20px); max-height:calc(100% - 24px); border-radius:18px}
+  .tut-head{padding:11px 14px 6px}
+  .tut-scroll{padding:0 14px 4px}
+  .tut-foot{padding:10px 14px calc(11px + var(--safe-b))}
+  .tut-title{font-size:18px}
+  .tut-desc{font-size:12.3px}
+  .tut-art{padding:11px}
+  .gate-title{font-size:24px}
+}
+@media (max-height:720px){
+  .tut-art{margin-top:10px; padding:10px}
+  .tut-kicker{margin-top:11px}
+  .tut-title{margin-top:3px}
+  .td-cal i{height:12px}
+  .tk-th{height:34px}
+  .t5-emoji{font-size:32px}
+  .ta5{min-height:92px}
+}
+
+/* v25 포커스 링 — 튜토리얼/게이트 버튼이 눌렀을 때 검은 테두리로 남지 않게 */
+.tut-foot button:focus{outline:none}
+.tut-foot button:focus-visible{outline:3px solid #BFD3FF; outline-offset:2px}
+.tut-skip:focus-visible, .tut-dot:focus-visible{outline:2px solid #BFD3FF; outline-offset:2px}
+.gate-email:focus-visible, .gate-kakao:focus-visible, .kcard-later:focus-visible{outline:2px solid #BFD3FF; outline-offset:2px}
+
+/* ═══════════════════════════════════════════════════════════════
+   v25 — 업로드 달력: 날짜 칸을 키우고 세로 직사각형으로
+   · 썸네일이 들어왔을 때 잘리지 않고 큼직하게 보이도록 칸 높이를 늘린다
+   · 날짜 숫자 · 기획/촬영/편집/업로드 배지 · 썸네일이 겹치지 않게 위에서부터 쌓고,
+     썸네일 영역은 남는 높이를 그대로 채운다(object-fit: cover)
+   ═══════════════════════════════════════════════════════════════ */
+.cal{gap:6px}
+.cal-dow{gap:6px; margin-bottom:6px}
+.cal-cell{
+  aspect-ratio:4 / 5;            /* 157×92 → 세로 직사각형(약 157×196) */
+  min-height:136px;
+  padding:5px 5px 5px;
+  border-radius:11px;
+  gap:4px;
+}
+.cal-cell.blank{aspect-ratio:auto; min-height:0; padding:0}
+.cal-dayrow{flex-wrap:wrap; row-gap:2px}
+.cal-day{font-size:11.5px; padding:0 1px}
+.cal-tk{gap:2px}
+.cal-cell .cal-ev{max-height:none; min-height:0; flex:1 1 auto}
+.cal-cell .cal-ev img{
+  width:100%; height:100%; max-height:none;
+  object-fit:cover; object-position:center;
+  border-radius:7px;
+}
+.cal-badge{width:100%; height:100%; max-height:none; border-radius:7px; font-size:11px}
+.cal-more{font-size:10px; line-height:1.2}
+
+@media (max-width:1080px){
+  .cal-cell{aspect-ratio:1 / 1.15; min-height:120px}
+}
+@media (max-width:700px){
+  .cal{gap:4px}
+  .cal-dow{gap:4px; margin-bottom:5px}
+  .cal-cell{
+    aspect-ratio:1 / 1.85;       /* 45×76 → 45×83 세로로 조금 더 */
+    min-height:0;
+    padding:4px 3px 4px;
+    border-radius:8px;
+    gap:3px;
+  }
+  .cal-day{font-size:10px}
+  .cal-dayrow{row-gap:1px}
+  .cal-cell .cal-ev img{border-radius:5px}
+  .cal-badge{font-size:9px; border-radius:5px}
+  .cal-more{font-size:8.5px}
+  .cal-cell .tkb{font-size:7.5px; padding:1px 2px}
+}
+@media (max-width:380px){
+  .cal-cell{aspect-ratio:1 / 2; padding:3px 2px 3px}
+}
+
+/* v25 — 모바일 달력: 썸네일이 칸 전체를 채우고, 날짜·배지는 그 위에 겹쳐 놓는다
+   (7칸이라 칸 폭이 좁아 위에 줄을 쌓으면 썸네일이 거의 안 보였던 문제) */
+@media (max-width:700px){
+  .cal-cell{
+    position:relative;
+    aspect-ratio:1 / 1.5;
+    padding:0;
+    overflow:hidden;
+    gap:0;
+  }
+  .cal-dayrow{
+    position:absolute; top:3px; left:3px; right:3px; z-index:2;
+    flex-wrap:nowrap; justify-content:space-between;
+    pointer-events:none;
+  }
+  .cal-day{
+    background:rgba(255,255,255,.94); border-radius:5px;
+    padding:0 4px; font-size:9.5px; line-height:14px;
+    box-shadow:0 1px 2px rgba(11,13,16,.10);
+  }
+  .cal-cell.today .cal-day{background:var(--accent); color:#fff}
+  .cal-tk{max-width:calc(100% - 22px); overflow:hidden; gap:2px; margin-left:auto}
+  .cal-tk .tkb{
+    width:5px; height:5px; padding:0; border-radius:2px;
+    font-size:0; line-height:0; overflow:hidden;
+    background:rgba(11,13,16,.35);
+  }
+  .cal-tk .tkb.plan{background:#2A55C7}
+  .cal-tk .tkb.film{background:#5B3FD6}
+  .cal-tk .tkb.edit{background:#0A7575}
+  .cal-tk .tkb.up{background:#0B7E4F}
+  .cal-cell .cal-ev{position:absolute; inset:0; border-radius:0; max-height:none}
+  .cal-cell .cal-ev img{border-radius:0; width:100%; height:100%}
+  .cal-badge{border-radius:0; font-size:10px}
+  .cal-more{
+    position:absolute; right:2px; bottom:2px; z-index:2;
+    background:rgba(11,13,16,.66); color:#fff; border-radius:5px;
+    padding:0 4px; font-size:8px; line-height:13px;
+  }
+}
+
+/* ── v25: 인스타 연결 패널 — "연결하면 뭐가 좋아지나" 3줄 안내 ── */
+.ig-why{
+  border:1px solid var(--line); border-left:3px solid var(--star);
+  border-radius:13px; background:#FFFDF6; padding:12px 13px 11px; margin:0 0 12px;
+}
+.ig-why-head{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px}
+.ig-why-head b{font-size:13px; font-weight:800; letter-spacing:-.02em}
+.ig-why-head span{font-size:11px; font-weight:700; color:var(--sub)}
+.ig-why-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+.ig-why-list li{display:flex; gap:8px; align-items:flex-start}
+.ig-why-list em{
+  flex:0 0 auto; width:17px; height:17px; margin-top:1px; border-radius:50%;
+  display:grid; place-items:center; font-style:normal;
+  font-size:10px; font-weight:800; color:#7A5B00; background:#FFF0BF; border:1px solid #F2DE9A;
+}
+.ig-why-list b{display:block; font-size:12.3px; font-weight:800; letter-spacing:-.02em; color:var(--text)}
+.ig-why-list span{display:block; font-size:11.5px; font-weight:600; color:var(--text2); line-height:1.6; margin-top:1px}
+.ig-why-list span b{display:inline; font-size:inherit; font-weight:800; color:var(--text)}
+.ig-why-note{
+  margin-top:9px; padding-top:8px; border-top:1px dashed #EFE4C6;
+  font-size:11px; font-weight:600; color:var(--sub); line-height:1.55;
+}
+.ig-why-note b{color:var(--text2); font-weight:800}
+.tut-desc-soft{color:var(--sub); font-weight:600; font-size:12px}
+
+/* ═══════════════════════════════════════════════════════════════
+   v25 — 채널별 화면 분기 (스레드 · 인스타 스토리 = 메모 전용)
+   · 스텝 탭바 · 2~5단계 · 이전/다음 바 · 기획 타이머를 숨긴다
+   · 남는 것: 메타 칩(유형·기한·채널) + 제작 단계 + 메모(원문) + 참고 링크
+   · 숨기기만 하고 데이터(stage)는 그대로 — 채널을 인스타 콘텐츠로 되돌리면 복구
+   ═══════════════════════════════════════════════════════════════ */
+#detailSheet.memo-mode{height:auto; max-height:min(90vh, 720px)}
+#detailSheet.memo-mode .steps{display:none}
+#detailSheet.memo-mode .sheet-foot{display:none}
+#detailSheet.memo-mode .dt-plan{display:none}
+#detailSheet.memo-mode #dtBody section[data-panel]:not([data-panel="1"]){display:none !important}
+#detailSheet.memo-mode #dtBody section[data-panel="1"] > .panel-intro,
+#detailSheet.memo-mode #dtBody section[data-panel="1"] > .tipbox,
+#detailSheet.memo-mode #dtBody section[data-panel="1"] > .field:not([data-memo-keep]){
+  display:none !important;
+}
+#detailSheet.memo-mode #refKw{display:none}
+#detailSheet.memo-mode #dtBody{padding-top:10px}
+#detailSheet.memo-mode .dt-topblock{padding-bottom:2px}
+
+.memo-banner{
+  display:none; align-items:flex-start; gap:8px; flex-direction:column;
+  word-break:keep-all; overflow-wrap:break-word;
+  margin:0 0 11px; padding:10px 12px; border-radius:12px;
+  background:#F7F9FF; border:1px solid #E1E8F8; border-left:3px solid var(--accent);
+  font-size:11.8px; font-weight:600; color:var(--text2); line-height:1.6;
+}
+#detailSheet.memo-mode .memo-banner{display:flex}
+.memo-banner > b{display:block; font-size:12.5px; font-weight:800; color:var(--accent-ink); letter-spacing:-.02em}
+.memo-banner span b{display:inline; font-weight:800; color:var(--accent-ink)}
+
+/* 카드 목록 — 메모 전용 채널은 '디벨롭 n/5' 대신 '메모' */
+.card-foot .prog.memo{
+  font-size:11px; font-weight:800; color:#5A6472;
+  background:var(--surface2); border:1px solid var(--line); border-radius:999px; padding:2px 8px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   v25 — 채널별 브랜드 컬러
+   스레드 = 블랙 · 유튜브 미드폼 = 레드 · 인스타 콘텐츠 = 마젠타 · 인스타 스토리 = 코랄
+   · 채널 선택 칩: 선택되면 브랜드 컬러로 꽉 채우고, 미선택은 같은 색의 아주 옅은 틴트
+   · 카드 목록의 채널 배지도 같은 색 계열로 (유형·기한 배지와 섞여도 튀지 않게)
+   · 대시보드 채널 게이지는 왼쪽 얇은 컬러 바 + 채널명 색으로만 표시 (경고/포화 색은 그대로)
+   ═══════════════════════════════════════════════════════════════ */
+:root{
+  --ch-th:#191F28; --ch-th-weak:#F2F4F6; --ch-th-line:#DDE1E6;
+  --ch-yt:#DC2626; --ch-yt-weak:#FEF2F2; --ch-yt-line:#FECACA;
+  --ch-ig:#C2255C; --ch-ig-weak:#FDF2F7; --ch-ig-line:#F7D4E3;
+  --ch-st:#C2410C; --ch-st-weak:#FFF4EC; --ch-st-line:#FDDCC3;
+}
+/* 카드·상세 배지 */
+.chip.ch-th{background:var(--ch-th-weak); color:var(--ch-th); border-color:var(--ch-th-line)}
+.chip.ch-yt{background:var(--ch-yt-weak); color:var(--ch-yt); border-color:var(--ch-yt-line)}
+.chip.ch-ig{background:var(--ch-ig-weak); color:var(--ch-ig); border-color:var(--ch-ig-line)}
+.chip.ch-st{background:var(--ch-st-weak); color:var(--ch-st); border-color:var(--ch-st-line)}
+/* 채널 선택 칩 (입력창·퀵·상세 공통 — .picker) */
+.picker.ch-th{background:var(--ch-th-weak); border-color:var(--ch-th-line); color:var(--ch-th)}
+.picker.ch-yt{background:var(--ch-yt-weak); border-color:var(--ch-yt-line); color:var(--ch-yt)}
+.picker.ch-ig{background:var(--ch-ig-weak); border-color:var(--ch-ig-line); color:var(--ch-ig)}
+.picker.ch-st{background:var(--ch-st-weak); border-color:var(--ch-st-line); color:var(--ch-st)}
+.picker.on.ch-th{background:var(--ch-th); border-color:var(--ch-th); color:#fff}
+.picker.on.ch-yt{background:var(--ch-yt); border-color:var(--ch-yt); color:#fff}
+.picker.on.ch-ig{background:#C2255C; border-color:#C2255C; color:#fff}
+.picker.on.ch-st{background:#EA580C; border-color:#EA580C; color:#fff}
+.picker.ch-th:hover{border-color:#98A2B3}
+.picker.ch-yt:hover{border-color:#F87171}
+.picker.ch-ig:hover{border-color:#EE7CA8}
+.picker.ch-st:hover{border-color:#FB923C}
+/* 대시보드 채널 게이지 */
+.chg[data-ch="스레드"]{box-shadow:inset 3px 0 0 var(--ch-th)}
+.chg[data-ch="유튜브 미드폼"]{box-shadow:inset 3px 0 0 var(--ch-yt)}
+.chg[data-ch="인스타 콘텐츠"]{box-shadow:inset 3px 0 0 var(--ch-ig)}
+.chg[data-ch="인스타 스토리"]{box-shadow:inset 3px 0 0 var(--ch-st)}
+.chg[data-ch="스레드"] .chg-nm{color:var(--ch-th)}
+.chg[data-ch="유튜브 미드폼"] .chg-nm{color:var(--ch-yt)}
+.chg[data-ch="인스타 콘텐츠"] .chg-nm{color:var(--ch-ig)}
+.chg[data-ch="인스타 스토리"] .chg-nm{color:var(--ch-st)}
+
+/* 메모 전용: 메모 칸은 짧게, 참고 링크까지 한 화면에 들어오게 */
+#detailSheet.memo-mode #fOrig{min-height:140px; max-height:42vh}
+#detailSheet.memo-mode #fUrl{margin-top:2px}
+
+/* ═══════════════════════════════════════════════════════════════
+   v25 — 인박스 상단 '아이디어가 안 떠오를 때' 6가지 가이드
+   · 기본은 한 줄 요약 바(접힘) — 상단을 차지하지 않게
+   · 펼치면 6가지가 나오고, 누르면 입력창에 바로 담긴다
+   ═══════════════════════════════════════════════════════════════ */
+.guide{
+  border:1px solid var(--line); border-radius:14px; background:#fff;
+  margin:0 0 12px; box-shadow:var(--shadow-card); overflow:hidden;
+}
+.guide-sum{
+  display:flex; align-items:center; gap:9px; padding:11px 13px; cursor:pointer;
+  list-style:none; user-select:none;
+}
+.guide-sum::-webkit-details-marker{display:none}
+.guide-sum:hover{background:var(--bg-soft)}
+.guide-ic{font-size:15px; line-height:1; flex:0 0 auto}
+.guide-tx{flex:1; min-width:0}
+.guide-tx b{font-size:12.8px; font-weight:800; letter-spacing:-.02em; color:var(--text); line-height:1.4}
+.guide-n{
+  flex:0 0 auto; font-style:normal; font-size:10.5px; font-weight:800; color:#8A6A00;
+  background:#FFF8E1; border:1px solid #F2E3AE; border-radius:999px; padding:1.5px 7px; white-space:nowrap;
+}
+.guide-chev{flex:0 0 auto; width:20px; height:20px; color:var(--sub); display:grid; place-items:center; transition:transform .18s}
+.guide-chev svg{width:15px; height:15px}
+.guide[open] .guide-chev{transform:rotate(180deg)}
+.guide-body{padding:2px 9px 10px; border-top:1px solid var(--line)}
+.guide-hint{font-size:11px; font-weight:600; color:var(--sub); padding:8px 4px 7px; line-height:1.5}
+.guide-item{
+  display:flex; align-items:flex-start; gap:9px; width:100%; text-align:left;
+  padding:9px 8px; border-radius:10px; transition:background .12s, transform .1s;
+}
+.guide-item:hover{background:var(--bg-soft)}
+.guide-item:active{transform:scale(.995)}
+.guide-item em{
+  flex:0 0 auto; width:19px; height:19px; margin-top:1px; border-radius:50%;
+  display:grid; place-items:center; font-style:normal;
+  font-size:10.5px; font-weight:800; color:var(--text2);
+  background:var(--surface2); border:1px solid var(--line);
+}
+.gi-tx{flex:1; min-width:0}
+.gi-tx b{display:block; font-size:12.5px; font-weight:800; letter-spacing:-.02em; color:var(--text)}
+.gi-tx i{display:block; font-style:normal; font-size:11.5px; font-weight:600; color:var(--text2); line-height:1.55; margin-top:2px; word-break:keep-all}
+.gi-go{flex:0 0 auto; color:#C3CAD4; font-size:15px; font-weight:800; line-height:1.4}
+.guide-item:hover .gi-go{color:var(--accent)}
+.guide-item.flash{background:var(--accent-weak)}
+@media (max-width:700px){
+  .guide-sum{padding:10px 11px; gap:7px}
+  .guide-tx b{font-size:12px}
+  .guide-n{font-size:9.5px; padding:1px 6px}
+  .guide-item{padding:8px 6px; gap:8px}
+  .gi-tx b{font-size:12.2px}
+  .gi-tx i{font-size:11px}
+}
+
+/* 가이드 요약 바 — 좁은 화면에서는 짧은 제목으로 한 줄 유지 */
+.gt-short{display:none}
+@media (max-width:700px){
+  .gt-long{display:none}
+  .gt-short{display:inline}
+}
+
+/* ── v25: 스레드 작성 포맷 가이드 + 첫 줄 훅 심리 체크 ── */
+.th-format{display:none}
+#detailSheet.thread-mode .th-format{display:block}
+.th-format{
+  border:1px solid var(--line); border-radius:12px; background:#fff;
+  margin:0 0 10px; overflow:hidden;
+  border-left:3px solid var(--ch-th);
+}
+.thf-sum{
+  display:flex; align-items:center; gap:8px; padding:9px 11px;
+  cursor:pointer; list-style:none;
+}
+.thf-sum::-webkit-details-marker{display:none}
+.thf-sum:hover{background:var(--bg-soft)}
+.thf-ic{font-size:14px; line-height:1; flex:0 0 auto}
+.thf-tx{flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.35}
+.thf-tx b{font-size:12.3px; font-weight:800; letter-spacing:-.02em; color:var(--text)}
+.thf-tx i{font-style:normal; font-size:10.5px; font-weight:600; color:var(--sub); margin-top:1px; word-break:keep-all}
+.th-format .guide-chev{color:var(--sub)}
+.thf-body{padding:0 11px 10px; border-top:1px solid var(--line)}
+.thf-list{list-style:none; margin:0; padding:9px 0 0; display:flex; flex-direction:column; gap:7px}
+.thf-list li{display:flex; gap:8px; align-items:flex-start; font-size:11.5px; line-height:1.55; color:var(--text2); font-weight:600; word-break:keep-all}
+.thf-list li > b{
+  flex:0 0 auto; min-width:62px; font-size:10.5px; font-weight:800; color:#191F28;
+  background:#F2F4F6; border:1px solid #E3E6EA; border-radius:6px; padding:1px 6px; text-align:center;
+}
+.thf-list li em{
+  font-style:normal; font-size:9.5px; font-weight:800; color:var(--sub);
+  border:1px solid var(--line); border-radius:999px; padding:0 5px;
+}
+.thf-list li span b{color:var(--text); font-weight:800}
+.thf-foot{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; padding-top:9px; border-top:1px dashed var(--line)}
+.thf-fill{height:30px; font-size:11.5px; font-weight:800}
+.thf-foot > span{font-size:10.5px; font-weight:600; color:var(--sub)}
+
+.fl-check{
+  display:none; align-items:flex-start; gap:7px; margin:0 0 10px; padding:8px 10px;
+  border-radius:10px; background:var(--violet-weak); border:1px solid #DED8FF;
+  font-size:11.3px; font-weight:600; color:#3F2E9E; line-height:1.5; word-break:keep-all;
+}
+#detailSheet.thread-mode .fl-check{display:flex}
+.fl-check[hidden]{display:none !important}
+.fl-ic{flex:0 0 auto; font-size:12px; line-height:1.4}
+.fl-tx{flex:1; min-width:0}
+.fl-tx b{font-weight:800; color:#2E1E86}
+.fl-tx.warn{color:#8A5A00}
+.fl-tx.warn b{color:#8A5A00}
+.fl-tx.ok{color:#2E1E86}
+
+/* ── v25: 유튜브 미드폼 전용 4블록 (1~5단계 대신) ── */
+#detailSheet.yt-mode{height:auto; max-height:min(92vh, 880px)}
+#detailSheet.yt-mode .steps,
+#detailSheet.yt-mode .sheet-foot,
+#detailSheet.yt-mode .dt-plan{display:none}
+#detailSheet.yt-mode section[data-panel]:not([data-panel="1"]):not([data-panel="yt"]){display:none !important}
+#detailSheet.yt-mode section[data-panel="1"] > .panel-intro,
+#detailSheet.yt-mode section[data-panel="1"] > .tipbox,
+#detailSheet.yt-mode section[data-panel="1"] > .field:not([data-memo-keep]){display:none !important}
+#detailSheet.yt-mode #refKw{display:none}
+#detailSheet.yt-mode .fl-check{display:flex}
+
+.yt-banner{
+  display:flex; flex-direction:column; gap:3px; margin:0 0 12px; padding:10px 12px;
+  border-radius:12px; background:#FFF6F6; border:1px solid #FBD5D5; border-left:3px solid var(--ch-yt);
+  font-size:11.8px; font-weight:600; color:var(--text2); line-height:1.6; word-break:keep-all;
+}
+.yt-banner b{font-size:12.5px; font-weight:800; color:#A61B1B; letter-spacing:-.02em}
+.yt-block + .yt-block{margin-top:12px}
+.ytb-head{display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; margin-bottom:6px}
+.ytb-head em{
+  font-style:normal; width:18px; height:18px; border-radius:50%; flex:0 0 auto;
+  display:grid; place-items:center; font-size:10px; font-weight:800;
+  color:#fff; background:var(--ch-yt); align-self:center;
+}
+.ytb-head b{font-size:13px; font-weight:800; letter-spacing:-.02em; color:var(--text)}
+.ytb-head span{font-size:11px; font-weight:600; color:var(--sub); word-break:keep-all}
+.yt-block .ta{min-height:88px}
+.yt-block .ta.tall{min-height:170px}
+.yt-block .fl-check{margin:7px 0 0}
+
+/* 유튜브 모드: 원문 칸은 짧게 — 4블록이 먼저 눈에 들어오게 */
+#detailSheet.yt-mode #fOrig{min-height:104px; max-height:150px}
+#detailSheet.yt-mode #dtBody{padding-top:10px}

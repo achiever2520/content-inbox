@@ -17,12 +17,91 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=24">
+<link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body>
 
 <!-- iOS 키보드 프록시 — 화면 안에 늘 있는 2px 입력칸. FAB를 누른 그 제스처 안에서 키보드를 열기 위한 것 -->
 <textarea id="iosFocusProxy" aria-hidden="true" tabindex="-1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+
+<!-- ═══════════ v25 첫 화면 — 로그인 게이트 (비로그인 상태) ═══════════
+     로그인 전에는 인박스 대신 이 화면이 먼저 뜬다. 로그인하면 바로 사라지고 1/5 튜토리얼로 이어진다. -->
+<div class="gate" id="authGate" hidden aria-labelledby="gateTitle">
+  <div class="gate-inner">
+    <div class="gate-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.5.4.8.9.9 1.4l.1.8h5.2l.1-.8c.1-.5.4-1 .9-1.4A6 6 0 0 0 12 3z"/></svg>
+      </span>
+      <span class="gate-brand-tx"><b>콘텐츠 인박스</b><i>성취자</i></span>
+    </div>
+
+    <div class="gate-main" id="gateMain">
+      <div class="gate-art" aria-hidden="true">
+        <div class="ga-card ga-in">
+          <span class="ga-lb">떠오른 아이디어</span>
+          <span class="ga-line long"></span>
+          <span class="ga-line short"></span>
+          <div class="ga-chips"><i class="c-info">정보신뢰형</i><i class="c-due">1일 내</i><i class="c-ch">인스타 콘텐츠</i></div>
+        </div>
+        <div class="ga-flow" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i></div>
+        <div class="ga-card ga-out">
+          <span class="ga-lb">최종 기획본</span>
+          <span class="ga-hook">[훅] 퇴근하고 야식 못 참는 분들…</span>
+          <span class="ga-line long"></span>
+          <span class="ga-line short"></span>
+        </div>
+      </div>
+
+      <h1 class="gate-title" id="gateTitle">아이디어는 <em>1초</em>에 던지고,<br>기획본은 <em>5단계</em>로</h1>
+      <p class="gate-lede">떠오른 아이디어를 던지면 유형·기한·채널이 자동으로 붙어요.<br>카드를 열면 브레인스토밍부터 최종 기획본까지 <b>5단계</b>로 이어집니다.</p>
+
+      <div class="gate-acts">
+        <button type="button" class="btn-kakao" id="gateKakaoBtn">
+          <svg viewBox="0 0 24 24" fill="#191919" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.87 1.87 5.4 4.68 6.8-.2.7-.73 2.6-.84 3-.13.51.19.5.4.37.17-.11 2.7-1.84 3.79-2.58.63.09 1.3.14 1.97.14 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>
+          <span>카카오로 1초 시작</span>
+        </button>
+        <button type="button" class="btn-google" id="gateGoogleBtn">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          <span>구글로 시작</span>
+        </button>
+        <button type="button" class="gate-email" id="gateEmailBtn">이메일로 로그인 · 회원가입</button>
+      </div>
+
+      <div class="mkt-box gate-mkt">
+        <label class="mkt-row" for="mktConsentGate">
+          <input type="checkbox" id="mktConsentGate">
+          <span class="mkt-text"><b>[선택]</b> 무료자료·콘텐츠 인사이트·강의 소식 받기 <span class="mkt-dim">(광고성 정보 수신 동의)</span></span>
+        </label>
+        <details class="mkt-more">
+          <summary>내용 보기</summary>
+          <div class="mkt-more-body">
+            <p><b>수집·이용 항목</b> 이메일, 이름(로그인한 계정 정보)</p>
+            <p><b>이용 목적</b> 신규 기능·무료자료·강의(유료 상품) 소식 안내</p>
+            <p><b>보유·이용 기간</b> 동의를 철회할 때까지 — 끄면 바로 중단되고, 철회 기록만 남습니다.</p>
+            <p>동의는 <b>선택</b>이에요. 동의하지 않아도 로그인·이용에는 아무 제한이 없습니다. (정보통신망법 제50조)</p>
+          </div>
+        </details>
+      </div>
+
+      <a class="gate-kakao" id="gateKakaoCh" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener" data-kakao="1">
+        <span class="gk-ic" aria-hidden="true">💬</span>
+        <span class="gk-tx"><b>성취자들 카톡 채널 추가하고 무료자료 받기</b><i>무료자료·새 기능·인사이트를 카톡으로 먼저 받아요</i></span>
+        <span class="gk-go" aria-hidden="true">›</span>
+      </a>
+
+      <div class="gate-local" id="gateLocal" hidden>
+        <b>이 기기에만 있던 아이디어 <span id="gateLocalN">0개</span></b> — 로그인해도 지워지지 않고 계정에 그대로 합쳐져요.
+      </div>
+
+      <p class="gate-foot">로그인하면 폰과 노트북이 같은 인박스로 이어져요 — 기존에 적어둔 아이디어도 그대로 합쳐집니다.</p>
+    </div>
+
+    <div class="gate-boot" id="gateBoot">
+      <span class="gate-spin" aria-hidden="true"></span>
+      <span>로그인 상태 확인 중…</span>
+    </div>
+  </div>
+</div>
 
 <!-- ═══════════ 헤더 ═══════════ -->
 <header class="top">
@@ -38,6 +117,9 @@
     </div>
     <div class="top-act">
       <button class="pill" id="syncPill" type="button" hidden></button>
+      <button class="icon-btn" id="tutBtn" type="button" aria-label="사용법 다시 보기" title="사용법 다시 보기 (1/5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.4"/><path d="M12 17.1h.01"/></svg>
+      </button>
       <button class="icon-btn" id="settingsBtn" type="button" aria-label="설정 · 인스타 연동" title="설정 · 인스타 연동">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
@@ -66,6 +148,51 @@
   </div>
 
   <!-- ═══════════ 입력창 ═══════════ -->
+  <!-- v25: 아이디어가 안 떠오를 때 — 접히는 6가지 가이드 (기본은 한 줄) -->
+  <details class="guide" id="ideaGuide">
+    <summary class="guide-sum">
+      <span class="guide-ic" aria-hidden="true">💡</span>
+      <span class="guide-tx"><b><span class="gt-long">콘텐츠 아이디어가 생각나지 않는다면 이렇게 해보세요</span><span class="gt-short">아이디어가 안 떠오른다면?</span></b></span>
+      <span class="guide-n">6가지</span>
+      <span class="guide-chev" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </span>
+    </summary>
+    <div class="guide-body">
+      <div class="guide-hint">항목을 누르면 입력창에 바로 담겨요 — 문장만 다듬어서 넣으면 돼요.</div>
+      <button type="button" class="guide-item" data-guide="내 떡상작 재활용 — 예전에 터진 콘텐츠 'OO'의 주제·초반 3초 후킹만 바꿔서 다시 올려보기">
+        <em aria-hidden="true">1</em>
+        <span class="gi-tx"><b>내 떡상작 재활용</b><i>과거에 터졌던 내 콘텐츠의 주제나 초반 3초 후킹을 그대로 가져오거나, 일부·구조만 바꿔서 다시 쓰기</i></span>
+        <span class="gi-go" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="guide-item" data-guide="해외 떡상 영상 번역 — 해외에서 터진 영상 원본 링크: ">
+        <em aria-hidden="true">2</em>
+        <span class="gi-tx"><b>해외 떡상 영상 번역</b><i>해외에서 이미 터진 영상을 내 주관 섞지 말고 그대로 번역해서 가져오기</i></span>
+        <span class="gi-go" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="guide-item" data-guide="초반 3초 파일럿 테스트 — 같은 주제로 훅만 바꾼 A/B 버전 3개 올려서 데이터 쌓기">
+        <em aria-hidden="true">3</em>
+        <span class="gi-tx"><b>초반 3초 파일럿 테스트</b><i>초반 3초·특정 후킹만 바꿔서 여러 번 반복 업로드하기 (어떤 훅이 터지는지 데이터 쌓기)</i></span>
+        <span class="gi-go" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="guide-item" data-guide="타 플랫폼 영상 재업로드 — 유튜브에 올린 영상 그대로 재업로드: ">
+        <em aria-hidden="true">4</em>
+        <span class="gi-tx"><b>타 플랫폼 영상 재업로드</b><i>정 시간이 없으면 유튜브나 다른 곳에 올린 영상이라도 그대로 가져와 하루 1개는 올리기</i></span>
+        <span class="gi-go" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="guide-item" data-guide="자주 받은 질문 TOP 10 — 가장 많이 받은 질문 하나 뽑아서 답변 콘텐츠로 풀기: ">
+        <em aria-hidden="true">5</em>
+        <span class="gi-tx"><b>자주 받은 질문 TOP 10</b><i>가장 많이 받은 질문 10개와 답을 추려서 하나씩 콘텐츠로 풀기</i></span>
+        <span class="gi-go" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="guide-item" data-guide="뮤즈 AI 조회수 TOP 찾기 — 동종업계에서 터진 조회수 높은 콘텐츠를 뽑아서 주제 잡기">
+        <em aria-hidden="true">6</em>
+        <span class="gi-tx"><b>뮤즈 AI 조회수 TOP 찾기</b><i>뮤즈 AI에게 내 동종업계에서 터진 조회수 높은 콘텐츠를 뽑아달라고 해서 주제 찾기</i></span>
+        <span class="gi-go" aria-hidden="true">›</span>
+      </button>
+    </div>
+  </details>
+
   <section class="composer-wrap">
     <div class="composer" id="composerBox">
       <textarea id="composerInput" rows="2" placeholder="떠오른 아이디어·레퍼런스 링크를 그냥 던지세요" aria-label="아이디어 입력"></textarea>
@@ -273,6 +400,32 @@
     <!-- 인스타그램 연결 -->
     <div class="pane ig-pane">
       <div class="pane-head"><h3>인스타그램 계정 연결</h3><span class="sub" id="igState">연결 안 됨</span></div>
+
+      <!-- v25: 연결하면 뭐가 좋은지 3초 안에 이해되는 안내 -->
+      <div class="ig-why">
+        <div class="ig-why-head">
+          <b>인스타를 연결하면 이렇게 돼요</b>
+          <span>30초면 끝나요</span>
+        </div>
+        <ol class="ig-why-list">
+          <li>
+            <em aria-hidden="true">1</em>
+            <div><b>올린 릴스·피드가 달력에 자동으로</b>
+              <span>썸네일과 업로드 날짜가 그대로 들어와서, 이번 달에 뭐를 올렸는지 달력 한 장으로 보여요.</span></div>
+          </li>
+          <li>
+            <em aria-hidden="true">2</em>
+            <div><b>콘텐츠 유형도 자동 분류</b>
+              <span>캡션 키워드로 <b>스토리찐팬형 · 정보신뢰형 · 판매 전환형</b>을 붙여 주고, 달력에서 눌러 바로 바꿀 수 있어요. 게시물 링크도 함께 남아요.</span></div>
+          </li>
+          <li>
+            <em aria-hidden="true">3</em>
+            <div><b>토큰이 없어도 똑같이 써요</b>
+              <span>업로드 완료할 때 링크·썸네일만 넣으면 달력에 그대로 기록돼요. 연결은 더 편하게 쓰는 선택 기능이에요.</span></div>
+          </li>
+        </ol>
+        <div class="ig-why-note">조회수·좋아요·저장 같은 성과 지표는 아직 가져오지 않아요 — 지금은 <b>썸네일·날짜·유형</b>까지 자동으로 채워 줍니다.</div>
+      </div>
       <div class="ig-row">
         <input class="inp" id="igHandle" type="text" placeholder="@내_인스타_핸들" aria-label="인스타그램 핸들" autocomplete="off">
         <button class="btn-line" id="igHandleSave" type="button">핸들 저장</button>
@@ -401,15 +554,49 @@
       </div>
       <!-- 1. 브레인스토밍 -->
       <section data-panel="1">
+        <!-- v25: 스레드·인스타 스토리 = 메모 전용 모드 안내 -->
+        <div class="memo-banner" id="memoBanner">
+          <b>메모 전용 채널이에요</b>
+          <span>스레드·인스타 스토리는 짧은 메모만 남기면 돼요. 채널을 <b>인스타 콘텐츠</b>로 바꾸면 1~5단계 기획 흐름이 열려요.</span>
+        </div>
+
+        <!-- v25: 스레드 전용 작성 포맷 (스레드 채널에서만 보임) -->
+        <details class="th-format" id="threadFormat" open>
+          <summary class="thf-sum">
+            <span class="thf-ic" aria-hidden="true">🧵</span>
+            <span class="thf-tx"><b>스레드 작성 포맷</b><i>첫 줄 → 본문 → 댓글 1·2·3 → 마지막 댓글(CTA)</i></span>
+            <span class="guide-chev" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </summary>
+          <div class="thf-body">
+            <ol class="thf-list">
+              <li><b>첫 줄</b><span>무조건 <b>직관적으로 느껴지는 핵심 문장</b> — <b>12가지 후킹 심리</b>를 자극해서 쓰면 스크롤이 멈춰요.</span></li>
+              <li><b>본문</b><span><b>후킹 용도</b>예요. 정보는 다 풀지 말고, 댓글을 열어보게 만드는 역할만.</span></li>
+              <li><b>댓글 1 · 2 · 3</b><span>줄 정보는 댓글에. <b>한 댓글에 몰아 쓰지 말고 숫자마다 다른 댓글</b>로 나누기 — 거기서 끊어도 돼요.</span></li>
+              <li><b>마지막 댓글</b> <em>선택</em><span>판매 전환이 있다면 <b>가장 마지막 댓글에 링크 + 어필</b>로 CTA를 걸기.</span></li>
+            </ol>
+            <div class="thf-foot">
+              <button class="btn-line thf-fill" id="thfFill" type="button">🧵 이 포맷 빈 틀 넣기</button>
+              <span>메모 칸에 순서대로 틀을 깔아 드려요</span>
+            </div>
+          </div>
+        </details>
+
+        <!-- v25: 스레드 메모 첫 줄 — 12가지 훅 심리 가벼운 실시간 체크 -->
+        <div class="fl-check" id="flCheck">
+          <span class="fl-ic" aria-hidden="true">🔍</span>
+          <span class="fl-tx" id="flText">첫 줄을 쓰면 <b>12가지 훅 심리</b> 중 몇 개가 걸리는지 바로 보여드려요.</span>
+        </div>
         <div class="panel-intro">
           <b>🧠 떠오른 대로 다 던져두는 칸이에요.</b>
           <span>왜 하고 싶은지, 어떤 장면이 떠오르는지, 쓸 말·사례·숫자를 마구 적어두세요. 여기서 다 정리 안 해도 됩니다.</span>
         </div>
-        <div class="field">
-          <div class="field-label"><span class="k">처음 던진 원문</span><span class="d">고쳐도 됩니다</span><span class="count" id="cOrig"></span></div>
+        <div class="field" data-memo-keep>
+          <div class="field-label"><span class="k" id="origLabel">처음 던진 원문</span><span class="d">고쳐도 됩니다</span><span class="count" id="cOrig"></span></div>
           <textarea class="ta" id="fOrig" placeholder="처음 던진 한 줄"></textarea>
         </div>
-        <div class="field">
+        <div class="field" data-memo-keep>
           <div class="field-label"><span class="k">레퍼런스 링크</span><span class="d">벤치마킹할 링크를 넣어주세요!</span></div>
           <input class="inp" id="fUrl" type="url" inputmode="url" placeholder="벤치마킹할 링크를 넣어주세요! (인스타·유튜브·스레드 URL)" aria-label="레퍼런스 링크">
           <div class="refkw" id="refKw">
@@ -631,6 +818,38 @@
         <button class="btn-party" id="planDoneBtn" type="button">🎉 기획 완성 — 완료 처리하고 축하받기</button>
         <div class="party-hint">완료를 누르면 폭죽이 터지고, 바로 촬영·업로드로 이어갈 수 있어요.</div>
       </section>
+
+      <!-- 6. 유튜브 미드폼 전용 4블록 (v25) — 1~5단계 대신 -->
+      <section data-panel="yt" hidden>
+        <div class="yt-banner">
+          <b>유튜브 미드폼은 이 4블록으로 잡아요</b>
+          <span>위 <b>원문·레퍼런스 링크</b>에 소재를 적고, 아래 <b>도입부 → 본문 → 후반부 → 썸네일</b>을 이어서 채우면 끝이에요.</span>
+        </div>
+
+        <div class="yt-block">
+          <div class="ytb-head"><em aria-hidden="true">1</em><b>초반 도입부</b><span>시청자를 붙잡는 오프닝 — 12가지 후킹 심리를 자극해서</span></div>
+          <textarea class="ta" id="fYtIntro" placeholder="예) 유튜브 3년 해도 조회수가 안 나오는 이유, 딱 하나입니다."></textarea>
+          <div class="fl-check fl-yt" id="flCheckYt">
+            <span class="fl-ic" aria-hidden="true">🔍</span>
+            <span class="fl-tx" id="flTextYt">도입부 첫 문장을 쓰면 <b>12가지 훅 심리</b> 중 몇 개가 걸리는지 보여드려요.</span>
+          </div>
+        </div>
+
+        <div class="yt-block">
+          <div class="ytb-head"><em aria-hidden="true">2</em><b>본문 초안</b><span>구체적인 대본 — 사례·숫자·과정을 순서대로</span></div>
+          <textarea class="ta tall" id="fYtBody" placeholder="① 왜 이 얘기를 하는지 ② 내 사례·숫자 ③ 시청자가 따라 할 순서 ④ 흔한 실수"></textarea>
+        </div>
+
+        <div class="yt-block">
+          <div class="ytb-head"><em aria-hidden="true">3</em><b>후반부 · 마무리</b><span>정리 + 다음 행동(CTA)</span></div>
+          <textarea class="ta" id="fYtOutro" placeholder="예) 오늘은 여기까지 — 다음 영상에서 OO 알려드릴게요. 궁금하면 구독·댓글 남겨주세요."></textarea>
+        </div>
+
+        <div class="yt-block">
+          <div class="ytb-head"><em aria-hidden="true">4</em><b>썸네일 후보</b><span>클릭을 부르는 문구·아이디어 후보들</span></div>
+          <textarea class="ta" id="fYtThumb" placeholder="1) 조회수 0 → 3만, 바꾼 건 딱 하나&#10;2) 3년 차 유튜버가 매번 놀치는 것&#10;3) (열굴+놀란 표정) '이거 모르면 계속 0입니다'"></textarea>
+        </div>
+      </section>
     </div>
 
     <div class="sheet-foot">
@@ -653,6 +872,12 @@
       <button class="close-x" id="setClose" type="button" aria-label="닫기">✕</button>
     </div>
     <div class="sheet-body">
+
+      <div class="set-group">
+        <h3>❓ 사용법</h3>
+        <div class="desc"><b>1/5 → 5/5</b> — 이 앱을 어떻게 쓰는지 한 장씩 다시 볼 수 있어요.</div>
+        <div class="set-row"><button class="btn-line" id="setTutBtn" type="button">사용법 다시 보기 (1/5부터)</button></div>
+      </div>
 
       <div class="set-group backup-first" id="setBackup">
         <h3>💾 백업 — 지금 아이디어를 파일로</h3>
@@ -722,7 +947,7 @@ create policy "own content update" on public.content_inbox_states
               <p>동의는 <b>선택</b>이에요. 끄거나 켜지 않아도 로그인·이용에는 아무 제한이 없습니다. (정보통신망법 제50조)</p>
             </div>
           </details>
-          <a class="mkt-kakao" id="mktKakaoSet" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener">💬 성취자들 카톡 채널 추가하고 무료자료 받기</a>
+          <a class="mkt-kakao" id="mktKakaoSet" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener" data-kakao="1">💬 성취자들 카톡 채널 추가하고 무료자료 받기</a>
         </div>
       </div>
 
@@ -889,7 +1114,7 @@ create policy "own content update" on public.content_inbox_states
               <p>동의는 <b>선택</b>이에요. 동의하지 않아도 로그인·이용에는 아무 제한이 없습니다. (정보통신망법 제50조)</p>
             </div>
           </details>
-          <a class="mkt-kakao" id="mktKakaoBtn" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener">💬 성취자들 카톡 채널 추가하고 무료자료 받기</a>
+          <a class="mkt-kakao" id="mktKakaoBtn" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener" data-kakao="1">💬 성취자들 카톡 채널 추가하고 무료자료 받기</a>
         </div>
         <button type="button" class="btn-kakao" id="kakaoBtn">
           <svg viewBox="0 0 24 24" fill="#191919" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.87 1.87 5.4 4.68 6.8-.2.7-.73 2.6-.84 3-.13.51.19.5.4.37.17-.11 2.7-1.84 3.79-2.58.63.09 1.3.14 1.97.14 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>
@@ -935,7 +1160,7 @@ create policy "own content update" on public.content_inbox_states
               <p>동의는 <b>선택</b>이에요. 동의하지 않아도 로그인·이용에는 아무 제한이 없습니다. (정보통신망법 제50조)</p>
             </div>
           </details>
-          <a class="mkt-kakao" id="mktKakaoAcct" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener">💬 성취자들 카톡 채널 추가하고 무료자료 받기</a>
+          <a class="mkt-kakao" id="mktKakaoAcct" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener" data-kakao="1">💬 성취자들 카톡 채널 추가하고 무료자료 받기</a>
         </div>
         <button class="btn-ghost" id="logoutBtn" type="button" style="width:100%; height:42px">로그아웃</button>
       </div>
@@ -988,6 +1213,127 @@ create policy "own content update" on public.content_inbox_states
   </div>
 </div>
 
+<!-- ═══════════ v25 1/5 게임 튜토리얼 — 로그인 직후·'? 사용법' 버튼 ═══════════ -->
+<div class="tut" id="tutorial" role="dialog" aria-modal="true" aria-label="콘텐츠 인박스 사용법" hidden>
+  <div class="tut-scrim"></div>
+  <div class="tut-card">
+    <div class="tut-prog-bar" aria-hidden="true"><i id="tutBar"></i></div>
+    <div class="tut-head">
+      <div class="tut-prog">
+        <span class="tut-count" id="tutCount">1 / 5</span>
+        <div class="tut-dots" id="tutDots" aria-label="단계 이동"></div>
+      </div>
+      <button class="tut-skip" id="tutSkip" type="button">건너뛰기</button>
+    </div>
+
+    <div class="tut-scroll" id="tutScroll">
+      <!-- 1/5 -->
+      <section class="tut-slide" data-tut="1">
+        <div class="tut-art ta1" aria-hidden="true">
+          <div class="ta-input"><b>릴스 훅</b> 3개월 만에 팔로워 4만, 바꾼 건 하나였다</div>
+          <div class="ta-chips"><i class="c-info">정보신뢰형</i><i class="c-due">1일 내</i><i class="c-ch">인스타 콘텐츠</i></div>
+          <div class="ta-gauges">
+            <div class="ta-g"><span>스레드</span><div class="ta-bar"><i style="width:28%"></i></div><b>2/7</b></div>
+            <div class="ta-g"><span>인스타 콘텐츠</span><div class="ta-bar"><i style="width:57%"></i></div><b>4/7</b></div>
+            <div class="ta-g"><span>유튜브</span><div class="ta-bar hot"><i style="width:100%"></i></div><b>7/7</b></div>
+          </div>
+        </div>
+        <div class="tut-kicker">1초에 던지기</div>
+        <h2 class="tut-title">던지면 알아서 정리돼요</h2>
+        <p class="tut-desc">한 줄만 던져도 <b>유형·기한·채널</b>이 자동으로 붙어요.<br>채널별 <b>7개 게이지</b>로 밀린 일도 바로 보여요.</p>
+      </section>
+
+      <!-- 2/5 -->
+      <section class="tut-slide" data-tut="2" hidden>
+        <div class="tut-art ta2" aria-hidden="true">
+          <div class="ts-row on"><em>1</em><b>브레인스토밍</b><i>떠오른 대로</i></div>
+          <div class="ts-row"><em>2</em><b>타겟 문제 인식</b><i>누가 왜 멈칫나</i></div>
+          <div class="ts-row"><em>3</em><b>해결책</b><i>무엇을 얻나</i></div>
+          <div class="ts-row"><em>4</em><b>초반 3초 점검</b><i>첫 문장·훅 심리</i></div>
+          <div class="ts-row"><em>5</em><b>최종 기획본</b><i>훅 → 본문 → CTA</i></div>
+        </div>
+        <div class="tut-kicker">카드를 열면 5단계</div>
+        <h2 class="tut-title">기획본까지 순서대로</h2>
+        <p class="tut-desc"><b>브레인스토밍 → 타겟 문제 → 해결책 → 초반 3초 → 최종 기획본</b><br>순서대로만 따라가면 기획본 한 편이 완성돼요.<br><span class="tut-desc-soft">스레드·인스타 스토리는 메모만, 유튜브는 도입부·본문·후반부·썸네일 4블록으로 열려요.</span></p>
+      </section>
+
+      <!-- 3/5 -->
+      <section class="tut-slide" data-tut="3" hidden>
+        <div class="tut-art ta3" aria-hidden="true">
+          <div class="tk-chips"><i>AI시대</i><i>릴스훅</i><i>야식</i><i class="add">+ 키워드 더</i></div>
+          <div class="tk-shorts">
+            <div class="tk-sh"><span class="tk-th"></span><b>128만</b></div>
+            <div class="tk-sh"><span class="tk-th d2"></span><b>42만</b></div>
+            <div class="tk-sh"><span class="tk-th d3"></span><b>11만</b></div>
+          </div>
+          <div class="tk-psy">
+            <span class="tk-psy-lb">훅 심리 12</span>
+            <span class="tk-dots"><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i></span>
+            <b class="tk-psy-n">4 / 12</b>
+          </div>
+        </div>
+        <div class="tut-kicker">키워드 한 번이면 벤치마크</div>
+        <h2 class="tut-title">잘 터진 영상으로 바로 가요</h2>
+        <p class="tut-desc">키워드를 누르면 <b>유튜브 Shorts</b> 레퍼런스가 바로 열려요.<br>내 첫 문장이 <b>12가지 훅 심리</b> 중 뭘 건드렸는지도 자동 체크!</p>
+      </section>
+
+      <!-- 4/5 -->
+      <section class="tut-slide" data-tut="4" hidden>
+        <div class="tut-art ta4" aria-hidden="true">
+          <div class="td-stats">
+            <div><span>✏️</span><b>3</b><i>기획</i></div>
+            <div><span>🎬</span><b>2</b><i>촬영</i></div>
+            <div><span>✂️</span><b>1</b><i>편집</i></div>
+            <div><span>🚀</span><b>4</b><i>업로드</i></div>
+          </div>
+          <div class="td-cal">
+            <i></i><i class="p"></i><i></i><i class="u"></i><i></i><i class="f"></i><i></i>
+            <i class="e"></i><i></i><i class="u"></i><i></i><i class="p"></i><i></i><i class="u"></i>
+          </div>
+        </div>
+        <div class="tut-kicker">한 달이 한눈에</div>
+        <h2 class="tut-title">뭐가 밀렸는지 바로 보여요</h2>
+        <p class="tut-desc">대시보드·달력에서 <b>기획·촬영·편집·업로드</b> 현황을 한 번에 봐요.<br>이번 달 <b>목표 대비</b> 몇 개 올렸는지도 자동으로 세요.<br><span class="tut-desc-soft">인스타를 연결하면 올린 게시물의 썸네일·날짜도 달력에 자동으로 들어와요.</span></p>
+      </section>
+
+      <!-- 5/5 -->
+      <section class="tut-slide" data-tut="5" hidden>
+        <div class="tut-art ta5" aria-hidden="true">
+          <div class="t5-emoji">🎉</div>
+          <div class="t5-burst"></div>
+        </div>
+        <div class="tut-kicker">준비 끝!</div>
+        <h2 class="tut-title">이제 바로 써보세요</h2>
+        <p class="tut-desc"><b>성취자들</b> 카톡 채널을 추가하면 <b>무료자료·새 기능</b> 소식을<br>카톡으로 먼저 받아요. 아래 버튼으로 1초면 돼요!</p>
+        <a class="tut-kakao" id="tutKakaoCh" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener" data-kakao="1">
+          <span class="tut-kakao-ic" aria-hidden="true">💬</span>
+          <span class="tut-kakao-tx"><b>성취자들 카톡 채널 추가하고 무료자료 받기</b><i>무료자료·새 기능·인사이트를 카톡으로 먼저</i></span>
+        </a>
+      </section>
+    </div>
+
+    <div class="tut-foot">
+      <button class="tut-prev" id="tutPrev" type="button">← 이전</button>
+      <button class="tut-next" id="tutNext" type="button">다음 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ v25 카톡 채널 1회 안내 카드 (튜토리얼 건너뛰기·재방문 시) ═══════════ -->
+<div class="kcard" id="kakaoCard" role="dialog" aria-modal="true" aria-labelledby="kcardTitle" hidden>
+  <div class="kcard-scrim" id="kcardScrim"></div>
+  <div class="kcard-box">
+    <div class="kcard-emoji" aria-hidden="true">💬</div>
+    <h2 class="kcard-title" id="kcardTitle">성취자들 카톡 채널 추가하고<br>무료자료 받아 가세요</h2>
+    <p class="kcard-desc">무료자료·새 기능·콘텐츠 인사이트를 카톡으로 먼저 보내드려요.<br>버튼 한 번이면 돼요.</p>
+    <a class="btn-kakao kcard-go" id="kcardGo" href="https://pf.kakao.com/_xjxcBMG" target="_blank" rel="noopener" data-kakao="1">
+      <svg viewBox="0 0 24 24" fill="#191919" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.87 1.87 5.4 4.68 6.8-.2.7-.73 2.6-.84 3-.13.51.19.5.4.37.17-.11 2.7-1.84 3.79-2.58.63.09 1.3.14 1.97.14 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>
+      <span>채널 추가하러 가기</span>
+    </a>
+    <button class="kcard-later" id="kcardLater" type="button">나중에 할게요</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- ═══════════ v17 5단계 완료 축하 — 폭죽 + 도파민 카드 ═══════════ -->
@@ -1010,6 +1356,6 @@ create policy "own content update" on public.content_inbox_states
 <noscript><p style="padding:24px; text-align:center">콘텐츠 인박스를 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=24" defer></script>
+<script src="app.js?v=25" defer></script>
 </body>
 </html>

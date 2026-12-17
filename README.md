@@ -351,6 +351,27 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 - **왜 메타데이터 저장을 없앴나**: `auth.updateUser({data:{content_inbox_state}})`는 세션 JWT에 스냅샷이 그대로 실려 **토큰이 138KB까지 커지고**, 같은 브라우저의 다른 앱(`my-finance`) 요청까지 `Failed to fetch`로 실패했습니다. 그래서 저장은 테이블 하나로만 합니다. 예전 버전이 계정에 남긴 값은 설정의 **‘계정에 남은 예전 백업 지우기(권장)’** 버튼으로 한 번만 지우면 토큰이 다시 가벼워집니다(버튼은 사용자가 직접 누를 때만 `updateUser({content_inbox_state:null})`를 호출합니다).
 - 로그인 버튼: 카카오·구글로 이동했다가 **외부 앱에서 돌아오면** `pageshow`/`visibilitychange`/`focus`에서 버튼이 자동 복구되고 `getSession()`을 다시 확인합니다(버튼이 "이동 중…"에 갇히지 않음).
 
+
+## v25 (2026-12-17) — 첫 화면 로그인 게이트 · 1/5 튜토리얼 · 채널별 화면 분기
+
+- **첫 화면 = 로그인 게이트**(`#authGate`): 로그인 전에는 인박스 대신 카카오/구글/이메일 + [선택] 광고성 정보 수신 동의 + **💬 성취자들 카톡 채널 추가**가 첫 화면에 뜹니다. 로그인하면 바로 사라지고, 이 기기에만 있던 아이디어 개수도 함께 안내합니다(데이터는 그대로 병합). 로그인에서 돌아오는 중(`sb-…-auth-token`/`#access_token=`)에는 로그인 화면이 번쩍이지 않고 로딩→앱 진입. 로그인 라이브러리(CDN)가 없는 오프라인 상태면 게이트 없이 기기 저장 모드로 엽니다(검증용 `?nogate=1`).
+- **1/5 게임 튜토리얼**(`#tutorial`): 로그인 직후 1회 — `1 / 5` 표시 · 도트 · 진행바 · 건너뛰기 · 이전/다음. 5/5에 카톡 채널 추가. 이미 로그인해 있던 사용자도 `state.tutorialDone`(기기 플래그 `ci_tutorial_v1`)이 없으면 첫 접속에 한 번 뜹니다. 헤더 **`?` 사용법** 버튼·설정 → 사용법으로 언제든 1/5부터 다시 열림. 끝내면 `state.tutorialDone=true`(계정 동기화, `mergeSnapshots`가 OR로 합침).
+- **카톡 채널 1회 카드**(`#kakaoCard`): 튜토리얼을 건너뛰면 한 번 더 보여 줍니다(`ci_kakao_card_v1`). 채널 링크를 한 번 누르면 다시 묻지 않음.
+- **인스타 연결 안내 카드**(대시보드 하단): 연결하면 ① 올린 릴스·피드 썸네일·업로드 날짜가 달력에 자동 ② 캡션 키워드로 유형 자동 분류 ③ 토큰 없이도 수동 기록으로 동일 — 그리고 **조회수·좋아요·저장 같은 성과 지표는 아직 가져오지 않는다**고 명시.
+- **업로드 달력 확대**: 데스크톱 `aspect-ratio 4/5`(≈157×196), 모바일 `1/1.5`(≈44×66). 모바일은 썸네일이 칸을 가득 채우고 날짜 칩·제작 단계 점(색 점)이 그 위에 겹쳐 표시(`object-fit: cover`).
+- **채널별 화면 분기**(상세 모달, `applyDetailMode()`):
+  | 채널 | 화면 |
+  |---|---|
+  | 인스타 콘텐츠 | 기존 1~5단계 기획 흐름 그대로 |
+  | 스레드 | 메모 전용 + **🧵 스레드 작성 포맷** 카드 + **첫 줄 12가지 훅 심리 체크** + 포맷 빈 틀 넣기 |
+  | 인스타 스토리 | 메모 전용(원문/메모 + 참고 링크) |
+  | 유튜브 미드폼 | 원문·링크 + **초반 도입부 · 본문 초안 · 후반부 · 썸네일 후보** 4블록(`stage.ytIntro`·`ytBody`·`ytOutro`·`ytThumb`) + 도입부 훅 심리 체크 |
+  - 채널 칩을 바꾸면 즉시 모드가 전환되고, 숨긴 단계의 `stage` 데이터는 **삭제하지 않습니다**. 카드 배지도 `디벨롭 n/5` / `메모` / `유튜브 틀 n/4`로 갈립니다.
+- **채널 브랜드 컬러**: 스레드 `#191F28`(블랙) · 유튜브 미드폼 `#DC2626` · 인스타 콘텐츠 `#C2255C` · 인스타 스토리 `#EA580C`. 선택 칩은 꽉 찬 색, 미선택은 옅은 틴트, 카드 배지·대시보드 게이지도 같은 색 계열.
+- **인박스 상단 6가지 가이드**(`#ideaGuide`): 기본은 한 줄로 접힘 → 펼치면 6가지, 누르면 입력창에 바로 담김.
+- 캐시 `content-inbox-v25`, `styles.css?v=25`·`app.js?v=25`·`sw.js?v=25`.
+- 검증: `verify_v25.py` — **163/163 PASS** (게이트·튜토리얼·카톡·데이터 보존·OAuth 복귀·달력·인스타 안내·채널 분기·채널 컬러·가이드·유튜브 블록), 스크린샷 `downloads/content-inbox-v25/`.
+
 ## 배포
 
 ```bash
@@ -359,13 +380,13 @@ bash deploy.sh     # main + gh-pages 푸시, Pages 확인
 ```
 GitHub Pages: Settings → Pages → Source `Deploy from a branch` → `gh-pages` / `(root)`.
 
-> 배포 전 **`sw.js`의 `CACHE` 이름**(현재 `content-inbox-v11`)과 **`index.html`의 `styles.css?v=`·`app.js?v=`**(현재 `?v=11`)를 함께 올리세요. 코드·스타일은 네트워크 우선으로 받지만, 쿼리까지 맞춰 두면 옛 서비스워커가 남아 있는 기기에서도 옛 CSS가 섞이지 않습니다.
+> 배포 전 **`sw.js`의 `CACHE` 이름**(v25 = `content-inbox-v25`)과 **`index.html`의 `styles.css?v=`·`app.js?v=`**(v25 = `?v=25`)를 함께 올리세요. 코드·스타일은 네트워크 우선으로 받지만, 쿼리까지 맞춰 두면 옛 서비스워커가 남아 있는 기기에서도 옛 CSS가 섞이지 않습니다.
 
 ## 검증
 
 ```bash
 LD_LIBRARY_PATH=/workspace/tmp/sysroot/usr/lib/x86_64-linux-gnu:/workspace/tmp/libs/usr/lib/x86_64-linux-gnu:/workspace/libs/root/usr/lib/x86_64-linux-gnu \
-python3 projects/content-inbox/verify.py                 # 로컬 124개
+python3 projects/content-inbox/verify_v25.py             # 로컬 163개
 CI_BASE=https://achiever2520.github.io/content-inbox/ python3 .../verify.py   # 배포본
 ```
 → 로컬 `124/124 PASS`, 스크린샷 `downloads/content-inbox-v2/`.
