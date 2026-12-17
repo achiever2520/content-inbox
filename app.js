@@ -7,12 +7,30 @@
 "use strict";
 
 /* ───────────────────────── 1. 기준값 ───────────────────────── */
-var TYPES = ["스토리형", "정보 전달형", "판매 전환형"];
+/* v9: 유형 이름 변경 — 스토리형 → 스토리찐팬형, 정보 전달형 → 정보신뢰형
+   (이미 저장된 "스토리형" · "정보 전달형" · "정보전달형" 값은 읽을 때 normType()이 새 이름으로 맞춰 준다.
+    판매 전환형은 그대로.) */
+var TYPES = ["스토리찐팬형", "정보신뢰형", "판매 전환형"];
+var TYPE_ALIASES = {
+  "스토리찐팬형": "스토리찐팬형", "스토리형": "스토리찐팬형", "스토리": "스토리찐팬형",
+  "정보신뢰형": "정보신뢰형", "정보 전달형": "정보신뢰형", "정보전달형": "정보신뢰형", "정보": "정보신뢰형",
+  "판매 전환형": "판매 전환형", "판매전환형": "판매 전환형", "판매": "판매 전환형"
+};
+function normType(t) {
+  var s = String(t == null ? "" : t).trim();
+  if (!s) return "정보신뢰형";
+  if (TYPE_ALIASES[s]) return TYPE_ALIASES[s];
+  var c = s.replace(/\s+/g, "");
+  if (c.indexOf("스토리") === 0) return "스토리찐팬형";
+  if (c.indexOf("정보") === 0) return "정보신뢰형";
+  if (c.indexOf("판매") === 0) return "판매 전환형";
+  return "정보신뢰형";
+}
 var DUES = ["1일 내", "3일 내", "1주일 내", "1개월 내"];
 var CHANNELS = ["스레드", "인스타 스토리", "인스타 콘텐츠", "유튜브 미드폼"];
 var DELIVERS = ["본문에서 바로", "캡션으로", "무료자료로"];
 
-var TYPE_CLASS = { "스토리형": "t-story", "정보 전달형": "t-info", "판매 전환형": "t-sell" };
+var TYPE_CLASS = { "스토리찐팬형": "t-story", "정보신뢰형": "t-info", "판매 전환형": "t-sell" };
 var DUE_CLASS = { "1일 내": "due-1", "3일 내": "due-2" };
 
 var LS = "content_inbox_v1";
@@ -91,9 +109,9 @@ function guessChannel(text, url) {
 function classify(text, url) {
   var t = String(text || "").toLowerCase() + " " + String(url || "").toLowerCase();
   var story = scoreDict(t, W_STORY), info = scoreDict(t, W_INFO), sell = scoreDict(t, W_SELL);
-  var type = "정보 전달형";
+  var type = "정보신뢰형";
   if (sell > 0 && sell >= story && sell >= info) type = "판매 전환형";
-  else if (story > 0 && story >= info) type = "스토리형";
+  else if (story > 0 && story >= info) type = "스토리찐팬형";
   var star = /(터질|대박|바이럴|중요|꼭 |반드시|무조건|🔥|!!)/.test(t);
   return { type: type, due: guessDue(t), channel: guessChannel(t, url), star: star };
 }
@@ -161,8 +179,14 @@ function shortDate(k) {
   if (!isDateKey(k)) return "";
   return Number(k.slice(5, 7)) + "." + k.slice(8, 10);
 }
-function typeKey(t) { return t === "스토리형" ? "story" : t === "판매 전환형" ? "sell" : "info"; }
-function shortType(t) { return t === "스토리형" ? "스토리" : t === "판매 전환형" ? "판매" : "정보"; }
+function typeKey(t) {
+  var n = normType(t);
+  return n === "스토리찐팬형" ? "story" : n === "판매 전환형" ? "sell" : "info";
+}
+function shortType(t) {
+  var n = normType(t);
+  return n === "스토리찐팬형" ? "스토리" : n === "판매 전환형" ? "판매" : "정보";
+}
 function normLink(u) {
   return String(u || "").split("?")[0].replace(/\/+$/, "").toLowerCase();
 }
@@ -460,6 +484,8 @@ function narrLabel(s) {
   return "🎙️ 약 " + m + "분" + (r ? " " + r + "초" : "");
 }
 function narrCounter(s) { return Array.from(String(s || "")).length + "자 · " + narrLabel(s); }
+/* 글자수만 — 캡션·CTA 메모는 읽는 글이 아니라서 나레이션 시간을 붙이지 않는다 */
+function charCounter(s) { return Array.from(String(s || "")).length + "자"; }
 
 function fmtViews(n) {
   n = Number(n) || 0;
@@ -475,7 +501,8 @@ function normItem(it) {
   it.text = typeof it.text === "string" ? it.text : "";
   it.url = typeof it.url === "string" ? it.url : "";
   it.memo = typeof it.memo === "string" ? it.memo : "";
-  it.type = TYPES.indexOf(it.type) === -1 ? "정보 전달형" : it.type;
+  /* v9: 옛 이름(스토리형 · 정보 전달형)은 새 이름으로 맞춰 읽는다 — 내용·나머지 필드는 그대로 */
+  it.type = normType(it.type);
   it.due = DUES.indexOf(it.due) === -1 ? "1주일 내" : it.due;
   it.channel = CHANNELS.indexOf(it.channel) === -1 ? "스레드" : it.channel;
   it.star = !!it.star;
@@ -498,8 +525,7 @@ function normItem(it) {
     plan: typeof st.plan === "string" ? st.plan : "",
     hook: typeof st.hook === "string" ? st.hook : ""
   };
-  /* 단계 수 변경(6→5) 대비 — 남아 있는 단계 값이 있으면 1~5로 보정 */
-  if (it.step != null || it.developStep != null) {
+  /* 단계 수 변경(6→5) 대비 — 남아 있는 단계 값이 있으면 1~5로 보정 */  if (it.step != null || it.developStep != null) {
     var stp = Number(it.step != null ? it.step : it.developStep);
     if (isFinite(stp)) it.step = Math.max(1, Math.min(5, Math.round(stp)));
     delete it.developStep;
@@ -516,6 +542,13 @@ function normItem(it) {
   it.uploadDate = isDateKey(it.uploadDate) ? it.uploadDate : "";
   it.uploadUrl = typeof it.uploadUrl === "string" ? it.uploadUrl : "";
   it.thumb = typeof it.thumb === "string" ? it.thumb : "";
+  /* ── v9: 제작 트래킹 — 기획 · 촬영 · 업로드 날짜 (모두 선택, "YYYY-MM-DD") ──
+     에이전트·아이폰 단축어가 ISO 문자열("2026-12-17T09:00:00+09:00")로 넣어도 앞 10자만 쓴다.
+     기존 done · uploadDate · doneAt은 손대지 않고, 없을 때만 아래 계산에서 대신 쓴다. */
+  it.plannedAt = isoDay(it.plannedAt);
+  it.filmedAt = isoDay(it.filmedAt);
+  it.editedAt = isoDay(it.editedAt);
+  it.uploadedAt = isoDay(it.uploadedAt);
   if (it.thumb.length > 120000) it.thumb = "";
   it.deliver = DELIVERS.indexOf(it.deliver) === -1 ? "본문에서 바로" : it.deliver;
   if (it.done) {
@@ -524,6 +557,9 @@ function normItem(it) {
   }
   it.createdAt = it.createdAt || it.upd || Date.now();
   it.upd = it.upd || it.createdAt;
+  /* 기획 완료 = 3단계 해결책을 처음 쓴 순간. 이미 해결책이 차 있는 예전 항목은
+     한 번만 그 날짜(수정일 → 담은 날)로 박아 두어 집계 날짜가 흔들리지 않게 한다. */
+  if (!it.plannedAt && hasPlan(it)) it.plannedAt = planFallbackDate(it);
   return it;
 }
 
@@ -662,7 +698,7 @@ function normIgPost(p) {
   var mt = String(p.mediaType || p.media_type || "").toUpperCase();
   var media = String(p.mediaUrl || p.media_url || "");
   var thumb = String(p.thumb || p.thumbnail_url || (mt === "VIDEO" ? "" : media) || media || "");
-  var type = TYPES.indexOf(p.type) !== -1 ? p.type : "정보 전달형";
+  var type = normType(p.type);
   return {
     id: id.slice(0, 80),
     caption: cut(cap, 600),
@@ -713,7 +749,7 @@ function mergeIg(x, y) {
       id: pick.id, caption: pick.caption || prev.caption || "", mediaType: pick.mediaType || prev.mediaType || "",
       mediaUrl: pick.mediaUrl || prev.mediaUrl || "", thumb: pick.thumb || prev.thumb || "",
       permalink: pick.permalink || prev.permalink || "", ts: pick.ts || prev.ts || 0,
-      type: pick.type || prev.type || "정보 전달형", manual: !!(prev.manual || p.manual),
+      type: normType(pick.type || prev.type), manual: !!(prev.manual || p.manual),
       at: Math.max(prev.at || 0, p.at || 0)
     };
     if (prev.manual && p.manual) merged.type = (p.at || 0) >= (prev.at || 0) ? p.type : prev.type;
@@ -1222,6 +1258,7 @@ function fillDetail(it) {
   updateCounts();
   renderHook();
   renderKw();
+  renderRefKw();
   renderBench();
   renderBrief();
   renderDetailMeta();
@@ -1245,6 +1282,22 @@ function renderDoneHead(it) {
   $("dtDoneBtn").title = on ? "완료 취소 (촬영·편집 완료 표시)" : "촬영·편집 완료로 표시 — 카드에 빨간 줄이 그어집니다";
 }
 
+/* 상세 모달 — 제작 단계(기획 · 촬영 · 편집 · 업로드) 원탭 토글 */
+function renderDetailTrack(it) {
+  var box = $("dtTrack");
+  if (!box) return;
+  it = it || findItem(currentId);
+  if (!it) { box.innerHTML = ""; return; }
+  box.innerHTML = '<span class="dt-track-lb">제작 단계</span>' + TK_KINDS.map(function (kind) {
+    var d = stageDateOf(it, kind);
+    var tip = kind === "plan"
+      ? (d ? "3단계 해결책을 처음 쓴 날 " + d : "3단계 해결책을 쓰면 자동으로 기록돼요 (누르면 3단계로)")
+      : (d ? TK_LB[kind] + " " + d + " — 누르면 해제" : "누르면 오늘로 기록");
+    return '<button class="tk-pill ' + kind + (d ? " on" : " off") + '" type="button" data-dtk="' + kind + '" data-id="' + esc(it.id) + '" aria-pressed="' + (d ? "true" : "false") + '" title="' + esc(tip) + '">'
+      + TK_LB[kind] + (d ? " " + esc(shortDate(d)) : "") + "</button>";
+  }).join("");
+}
+
 function renderDetailMeta() {
   var it = findItem(currentId);
   if (!it) return;
@@ -1255,6 +1308,7 @@ function renderDetailMeta() {
   $("dtStar").style.color = it.star ? "var(--star)" : "var(--sub)";
   $("dtStar").setAttribute("aria-pressed", it.star ? "true" : "false");
   renderDoneHead(it);
+  renderDetailTrack(it);
   syncChipRows(["dtType", "dtDue", "dtChannel"]);
   document.querySelectorAll("#dtSteps button").forEach(function (b) {
     var k = b.dataset.step;
@@ -1281,9 +1335,11 @@ function autosizeOrig() { autosizeTa($("fOrig")); }
 
 function updateCounts() {
   var map = { cOrig: "fOrig", cCaption: "fCaption", cCta: "fCta", cProblem: "fProblem", cSolution: "fSolution", cDraft: "fDraftNote", cPlan: "fPlan", cHook: "fHook" };
+  /* 캡션·CTA 메모는 릴스로 읽는 글이 아니라서 글자수만 (🎙️ 나레이션 없음 — 사은 님 요청) */
+  var charsOnly = { cCaption: 1, cCta: 1 };
   for (var k in map) {
     var el = $(k), src = $(map[k]);
-    if (el && src) el.textContent = narrCounter(src.value);
+    if (el && src) el.textContent = charsOnly[k] ? charCounter(src.value) : narrCounter(src.value);
   }
 }
 
@@ -1357,6 +1413,12 @@ function applyField(id, val) {
   else if (path.indexOf("stage.") === 0) it.stage[path.slice(6)] = val;
   else it[path] = val;
   it.upd = Date.now();
+  /* v9: 3단계 '해결책'을 처음 쓴 순간을 기획 완료로 기록한다 (한 번만) */
+  if (id === "fSolution" && !isoDay(it.plannedAt) && String(val || "").trim()) {
+    it.plannedAt = todayKey();
+    toast("기획 완료로 기록했어요 · " + shortDate(it.plannedAt) + " (3단계 해결책)");
+    if (view === "dash") renderTrack();
+  }
   if (id === "fOrig") {
     $("dtTitle").textContent = titleOf(val) || "아이디어";
     $("dtTitle").title = firstSentenceOf(val) || "";
@@ -1370,6 +1432,7 @@ function applyField(id, val) {
   updateCounts();
   renderHook();
   if (currentStep === "5") renderBrief();
+  renderRefKw();
   renderDetailMeta();
   renderList(); renderSummary(); renderHead();
   clearTimeout(saveTimer);
@@ -1464,6 +1527,55 @@ function selectedKeywords() {
   if (picked.length) return picked;
   var list = it.kw.length ? it.kw : it.kwAuto;
   return list.slice(0, 2);
+}
+
+/* ── 1단계: 레퍼런스 링크 + 내 키워드로 바로 벤치마크 찾기 (v9) ──
+   원문·캡션·CTA에서 뽑은 키워드를 칩으로 보여 주고, 누르면 그 키워드의
+   유튜브 '조회수 많은 순' (또는 Shorts 조회수순) 검색을 새 창으로 연다. */
+var refKwOrder = "views";
+function refKeywords(it) {
+  it = it || findItem(currentId);
+  if (!it) return [];
+  var list = (it.kw && it.kw.length) ? it.kw.slice() : (it.kwAuto || []).slice();
+  if (!list.length) {
+    list = extractKeywords([it.text, it.stage.caption, it.stage.cta, it.stage.problem, it.stage.solution, it.stage.plan].join("\n"), 7);
+  }
+  return list.slice(0, 7);
+}
+function renderRefKw() {
+  var box = $("refKwChips");
+  if (!box) return;
+  var it = findItem(currentId);
+  var list = refKeywords(it);
+  document.querySelectorAll("#refKwOrder button").forEach(function (b) {
+    var on = b.dataset.reforder === refKwOrder;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  if (!list.length) {
+    box.innerHTML = '<div class="refkw-empty">원문에 한 줄만 써도 키워드가 자동으로 뽑혀요</div>';
+    if ($("refKwNote")) $("refKwNote").textContent = "키워드가 생기면 눌러서 바로 유튜브 조회수순으로 찾아볼 수 있어요.";
+    return;
+  }
+  box.innerHTML = list.map(function (k) {
+    return '<button class="refkw-chip" type="button" data-refkw="' + esc(k) + '" title="' + esc("'" + k + "' 유튜브 " + (refKwOrder === "shorts" ? "Shorts " : "") + "조회수순으로 열기") + '">'
+      + esc(k)
+      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>';
+  }).join("");
+  if ($("refKwNote")) {
+    $("refKwNote").innerHTML = "키워드를 누르면 유튜브 <b>" + (refKwOrder === "shorts" ? "Shorts 조회수순" : "조회수 많은 순") + "</b>으로 바로 열려요 — 잘 터진 벤치마크를 담아 두는 습관을 만들어요.";
+  }
+}
+function openRefKw(k) {
+  k = String(k || "").trim();
+  if (!k) return;
+  var url = ytSearchUrl(k, refKwOrder === "shorts" ? "shorts" : "views");
+  window.open(url, "_blank", "noopener");
+  toast("'" + k + "' 유튜브 " + (refKwOrder === "shorts" ? "Shorts " : "") + "조회수순으로 열었어요");
+}
+function setRefKwOrder(v) {
+  refKwOrder = v === "shorts" ? "shorts" : "views";
+  renderRefKw();
 }
 
 /* ── 벤치마크 ── */
@@ -1643,6 +1755,7 @@ function renderAuth() {
   }
   renderHead();
   syncSettingsState();
+  renderBackupBar();   // 세션이 늦게 복원돼도 '이 기기에만 있는 아이디어' 안내가 바로 사라지게
 }
 function openAuth(mode) {
   recoverOAuthButtons();
@@ -1853,6 +1966,8 @@ var view = "inbox";
 var dashYm = { y: new Date().getFullYear(), m: new Date().getMonth() };
 var dayOpenKey = "";
 var upId = null;
+/* 제작 트래킹(v9) — 기록 날짜 · 목록 범위 · 펼친 날짜 */
+var tkDate = "", tkScope = "todo", tkOpenDay = "";
 
 function setView(v) {
   view = v === "dash" ? "dash" : "inbox";
@@ -1939,11 +2054,13 @@ function setDone(id, done) {
     if (!isDateKey(it.uploadDate)) {
       it.uploadDate = post && post.ts ? dateKey(new Date(post.ts)) : todayKey();
     }
+    if (!isDateKey(it.uploadedAt)) it.uploadedAt = it.uploadDate;   // v9: 대시보드 트래킹과 같은 값
     if (!it.thumb && post && post.thumb) it.thumb = post.thumb;
     if (!it.uploadUrl && post && post.permalink) it.uploadUrl = post.permalink;
   } else {
     it.done = false;
     it.doneAt = 0;
+    it.uploadedAt = "";                                            // 완료 취소 = 업로드 기록도 해제
   }
   /* 완료 토글은 '내용 수정'이 아니므로 카드 순서를 바꾸지 않는다 (그 자리에 그대로) */
   it.sortAt = it.sortAt || it.upd || it.createdAt || Date.now();
@@ -2011,6 +2128,7 @@ function updateUpload(patch) {
   patch = patch || {};
   if (patch.date !== undefined) {
     it.uploadDate = isDateKey(patch.date) ? patch.date : todayKey();
+    it.uploadedAt = it.uploadDate;                                 // v9: 날짜를 바꾸면 트래킹 날짜도 같이
     if (!it.done) { it.done = true; it.doneAt = Date.now(); }
   }
   if (patch.type) it.type = patch.type;
@@ -2021,7 +2139,7 @@ function updateUpload(patch) {
     var post = igFindByLink(it.uploadUrl);
     if (post) {
       if (!it.thumb && post.thumb) it.thumb = post.thumb;
-      if (!patch.date && post.ts) it.uploadDate = dateKey(new Date(post.ts));
+      if (!patch.date && post.ts) { it.uploadDate = dateKey(new Date(post.ts)); it.uploadedAt = it.uploadDate; }
     }
   }
   it.upd = Date.now();
@@ -2127,6 +2245,326 @@ function paintRatio(prefix, list) {
   $(prefix + "Ratio").innerHTML = rows + (total ? "" : '<div class="pane-note" style="margin-top:2px">아직 기록이 없어요</div>');
 }
 
+/* ═══════════ 제작 트래킹 — 기획 · 촬영 · 편집 · 업로드 (v9) ═══════════
+   저장 필드(모두 선택, "YYYY-MM-DD", ISO 문자열도 앞 10자만 사용):
+     plannedAt  기획 완료한 날 — 3단계 '해결책'을 처음 쓴 순간 자동 기록(한 번만)
+     filmedAt   촬영한 날
+     editedAt   편집한 날
+     uploadedAt 업로드한 날 — 기존 uploadDate → doneAt 순서로 대신 쓴다 (done:true일 때만)
+   업로드 완료는 인박스의 '완료'(done:true · 빨간 줄)와 같은 값이다. */
+var TK_KINDS = ["plan", "film", "edit", "up"];
+var TK_LB = { plan: "기획", film: "촬영", edit: "편집", up: "업로드" };
+var TK_SHORT = { plan: "기", film: "촬", edit: "편", up: "업" };
+
+function isoDay(v) {
+  var s = String(v == null ? "" : v).trim();
+  if (!s) return "";
+  var k = s.slice(0, 10);
+  return isDateKey(k) ? k : "";
+}
+/* 기획 완료 판정 — 1단계 원문만 던진 것은 기획 완료가 아니다.
+   3단계 '해결책'(stage.solution)이 비어 있지 않으면 기획 완료. */
+function hasPlan(it) {
+  return !!String((it && it.stage && it.stage.solution) || "").trim();
+}
+function planFallbackDate(it) {
+  var u = Number(it.upd) || Number(it.createdAt) || 0;
+  return u > 0 ? dateKey(new Date(u)) : "";
+}
+function planDateOf(it) {
+  if (!hasPlan(it)) return "";
+  return isoDay(it.plannedAt) || planFallbackDate(it);
+}
+function filmDateOf(it) { return isoDay(it.filmedAt); }
+function editDateOf(it) { return isoDay(it.editedAt); }
+function upDoneDateOf(it) {
+  if (!it || !it.done) return "";
+  return isoDay(it.uploadedAt) || isoDay(it.uploadDate) || ((Number(it.doneAt) || 0) > 0 ? dateKey(new Date(it.doneAt)) : "");
+}
+function stageDateOf(it, kind) {
+  return kind === "plan" ? planDateOf(it) : kind === "film" ? filmDateOf(it) : kind === "edit" ? editDateOf(it) : upDoneDateOf(it);
+}
+
+/* 하루치 기록 — { "2026-12-17": { plan:[…], film:[…], edit:[…], up:[…] } }
+   인스타에서 긁어온 게시물도 업로드로 합산한다(카드에 링크가 연결돼 있으면 두 번 세지 않음). */
+function trackData() {
+  var byDay = {};
+  function slot(k) {
+    if (!byDay[k]) byDay[k] = { plan: [], film: [], edit: [], up: [] };
+    return byDay[k];
+  }
+  var linked = {};
+  state.items.forEach(function (it) {
+    TK_KINDS.forEach(function (kind) {
+      var d = stageDateOf(it, kind);
+      if (d) slot(d)[kind].push({ kind: "item", it: it });
+    });
+    var u = upDoneDateOf(it);
+    if (u && it.uploadUrl) linked[normLink(it.uploadUrl)] = 1;
+  });
+  ((state.ig && state.ig.posts) || []).forEach(function (p) {
+    if (!p || !(Number(p.ts) > 0)) return;
+    if (p.permalink && linked[normLink(p.permalink)]) return;
+    slot(dateKey(new Date(p.ts))).up.push({ kind: "ig", post: p });
+  });
+  return byDay;
+}
+/* 이번 주 월~일 */
+function weekKeys(base) {
+  var d = base ? new Date(base + "T00:00:00") : new Date();
+  d.setHours(0, 0, 0, 0);
+  var off = (d.getDay() + 6) % 7;
+  var mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - off);
+  var out = [];
+  for (var i = 0; i < 7; i++) out.push(dateKey(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+  return out;
+}
+function monthKeys(y, m) {
+  var n = new Date(y, m + 1, 0).getDate(), out = [];
+  for (var d = 1; d <= n; d++) out.push(ymKey(y, m) + "-" + pad2(d));
+  return out;
+}
+function sumKeys(byDay, keys, kind) {
+  var n = 0;
+  keys.forEach(function (k) { var d = byDay[k]; if (d) n += d[kind].length; });
+  return n;
+}
+function dayCount(byDay, k, kind) { var d = byDay[k]; return d ? d[kind].length : 0; }
+
+function tkDayLabel(k) {
+  var d = new Date(k + "T00:00:00");
+  return (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + "일월화수목금토".charAt(d.getDay()) + ")";
+}
+
+function renderTrack() {
+  if (!$("tkSum")) return;
+  var byDay = trackData();
+  var today = todayKey();
+  var wk = weekKeys(today);
+  var mk = monthKeys(dashYm.y, dashYm.m);
+  var KINDS = [
+    { k: "plan", today: "tkTodayPlan", sub: "tkSubPlan" },
+    { k: "film", today: "tkTodayFilm", sub: "tkSubFilm" },
+    { k: "edit", today: "tkTodayEdit", sub: "tkSubEdit" },
+    { k: "up", today: "tkTodayUp", sub: "tkSubUp" }
+  ];
+  $("tkSumDate").textContent = tkDayLabel(today);
+  KINDS.forEach(function (o) {
+    var t = dayCount(byDay, today, o.k), w = sumKeys(byDay, wk, o.k), mo = sumKeys(byDay, mk, o.k);
+    $(o.today).textContent = t;
+    $(o.sub).innerHTML = "이번 주 <i>" + w + "</i> · " + (dashYm.m + 1) + "월 <i>" + mo + "</i>";
+  });
+
+  /* 이번 주 흐름 — 하루에 4칸 막대 */
+  var max = 1;
+  wk.forEach(function (k) {
+    TK_KINDS.forEach(function (kind) { max = Math.max(max, dayCount(byDay, k, kind)); });
+  });
+  $("tkWeek").innerHTML = wk.map(function (k) {
+    var d = new Date(k + "T00:00:00");
+    var cls = (k === today ? " today" : "") + (k > today ? " future" : "");
+    var bars = TK_KINDS.map(function (kind) {
+      var n = dayCount(byDay, k, kind);
+      var h = n ? Math.max(10, Math.round(n / max * 100)) : 4;
+      return '<i class="b-' + kind + (n ? "" : " zero") + '" style="height:' + h + '%" title="' + esc(
+        "기획 " + dayCount(byDay, k, "plan") + " · 촬영 " + dayCount(byDay, k, "film")
+        + " · 편집 " + dayCount(byDay, k, "edit") + " · 업로드 " + dayCount(byDay, k, "up")
+      ) + '"></i>';
+    }).join("");
+    var sum = TK_KINDS.reduce(function (a, kind) { return a + dayCount(byDay, k, kind); }, 0);
+    return '<button class="tk-col' + cls + '" type="button" data-tkweek="' + k + '" aria-label="' + esc(tkDayLabel(k) + " · 기록 " + sum + "개") + '">'
+      + '<span class="tk-bars">' + bars + "</span>"
+      + '<span class="tk-d">' + "일월화수목금토".charAt(d.getDay()) + " <em>" + d.getDate() + "</em></span>"
+      + '<span class="tk-n">' + TK_KINDS.map(function (kind) { return dayCount(byDay, k, kind); }).join("·") + "</span>"
+      + "</button>";
+  }).join("");
+
+  var wp = sumKeys(byDay, wk, "plan"), wf = sumKeys(byDay, wk, "film");
+  var we = sumKeys(byDay, wk, "edit"), wu = sumKeys(byDay, wk, "up");
+  $("tkSumFoot").innerHTML = (wp || wf || we || wu)
+    ? "이번 주 기획 <b>" + wp + "</b> → 촬영 <b>" + wf + "</b> → 편집 <b>" + we + "</b> → 업로드 <b>" + wu
+      + "</b> · 업로드 전환 <b>" + (wp ? Math.round(wu / wp * 100) : 0) + "%</b>"
+    : "이번 주 기록이 아직 없어요 — 아래 <b>기획본에서 바로 체크</b>에서 한 번 누르면 바로 쌓입니다";
+
+  renderTkCheck();
+  renderTkDays(byDay, today);
+}
+
+/* ── 기획본에서 바로 체크 ── */
+function tkScopeList() {
+  var list = state.items.slice();
+  if (tkScope !== "all") list = list.filter(function (it) { return !it.done; });
+  list.sort(function (a, b) {
+    if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+    var af = filmDateOf(a) && editDateOf(a) ? 2 : filmDateOf(a) || editDateOf(a) ? 1 : 0;
+    var bf = filmDateOf(b) && editDateOf(b) ? 2 : filmDateOf(b) || editDateOf(b) ? 1 : 0;
+    if (af !== bf) return af - bf;
+    return (b.upd || b.createdAt || 0) - (a.upd || a.createdAt || 0);
+  });
+  return list;
+}
+function tkPillHtml(kind, it) {
+  var lb = TK_LB[kind];
+  var d = stageDateOf(it, kind);
+  var on = !!d;
+  var tip;
+  if (kind === "plan") {
+    tip = on ? ("기획 완료 " + d + " — 3단계 해결책을 처음 쓴 날") : "3단계 해결책을 쓰면 자동으로 기획 완료로 기록돼요 (눌러서 이동)";
+  } else {
+    tip = on ? (lb + " " + d + " — 누르면 해제") : "누르면 " + (tkDate || todayKey()) + "로 기록";
+  }
+  return '<button class="tk-pill ' + kind + (on ? " on" : " off") + '" type="button" data-tkset="' + kind + '" data-id="' + esc(it.id) + '"'
+    + ' aria-pressed="' + (on ? "true" : "false") + '" title="' + esc(tip) + '">'
+    + (on ? lb + " " + esc(shortDate(d)) : (kind === "plan" ? "기획 전" : lb)) + "</button>";
+}
+function renderTkCheck() {
+  var box = $("tkList");
+  if (!box) return;
+  if ($("tkDateInput") && document.activeElement !== $("tkDateInput")) $("tkDateInput").value = tkDate || todayKey();
+  if ($("tkDateToday")) {
+    var isToday = (tkDate || todayKey()) === todayKey();
+    $("tkDateToday").classList.toggle("on", isToday);
+    $("tkDateToday").textContent = isToday ? "오늘" : "오늘로";
+  }
+  document.querySelectorAll("#tkScope button").forEach(function (b) {
+    var on = b.dataset.tkscope === tkScope;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  var list = tkScopeList();
+  var todo = state.items.filter(function (it) { return !it.done; }).length;
+  $("tkCheckSub").textContent = tkScope === "all" ? "전체 " + state.items.length + "개" : "미완료 " + todo + "개";
+  if (!state.items.length) {
+    box.innerHTML = '<div class="tk-empty">아직 담아 둔 기획본이 없어요.<br><button class="btn-line" type="button" data-tkgo="inbox">인박스에서 아이디어 담기</button></div>';
+    return;
+  }
+  if (!list.length) {
+    box.innerHTML = '<div class="tk-empty">미완료 기획본이 없어요 🎉 <button class="btn-line" type="button" data-tkscope="all">전체 보기</button></div>';
+    return;
+  }
+  var CAP = 40;
+  var shown = list.slice(0, CAP);
+  box.innerHTML = shown.map(function (it) {
+    var title = titleOf(it.text) || "(빈 아이디어)";
+    var sub = [it.type, it.channel, hasPlan(it) ? "해결책 있음" : "3단계 해결책 전", "디벨롭 " + devCount(it) + "/5"].join(" · ");
+    return '<div class="tk-item' + (it.done ? " done" : "") + '" data-id="' + esc(it.id) + '">'
+      + '<button class="tk-item-main" type="button" data-tkopen="' + esc(it.id) + '" title="카드 열어서 기획하기">'
+      + '<span class="tk-item-title">' + esc(title) + "</span>"
+      + '<span class="tk-item-sub">' + esc(sub) + "</span></button>"
+      + '<div class="tk-pills">' + TK_KINDS.map(function (kind) { return tkPillHtml(kind, it); }).join("") + "</div></div>";
+  }).join("") + (list.length > CAP ? '<div class="pane-note">최근 ' + CAP + '개만 보여요 — ' + (list.length - CAP) + '개 더 있어요</div>' : "");
+}
+
+/* ── 일별 기록 ── */
+function tkCountChip(kind, n) {
+  return '<span class="tk-c ' + kind + (n ? " on" : "") + '">' + TK_LB[kind] + " <b>" + (n || "–") + "</b></span>";
+}
+function tkTagHtml(x) {
+  if (x.kind === "ig") return '<span class="tk-tag ig">' + esc(cut(x.post.caption || "인스타 게시물", 40)) + " · 인스타</span>";
+  var it = x.it;
+  return '<button class="tk-tag" type="button" data-tkopen="' + esc(it.id) + '">' + esc(titleOf(it.text) || "(빈 아이디어)") + "</button>";
+}
+function tkGroupHtml(kind, list) {
+  var shown = list.slice(0, 6).map(tkTagHtml).join("");
+  return '<div class="tk-group"><span class="tk-group-lb ' + kind + '">' + TK_LB[kind] + " " + list.length + "</span><div class='tk-tags'>" + shown
+    + (list.length > 6 ? '<span class="tk-tag more">+' + (list.length - 6) + "</span>" : "") + "</div></div>";
+}
+function renderTkDays(byDay, today) {
+  var box = $("tkDays");
+  if (!box) return;
+  var keys = monthKeys(dashYm.y, dashYm.m).filter(function (k) {
+    var d = byDay[k];
+    return (d && (d.plan.length || d.film.length || d.edit.length || d.up.length)) || k === today;
+  }).reverse();
+  $("tkDaysSub").textContent = (dashYm.m + 1) + "월 · 기록 " + keys.filter(function (k) { return byDay[k]; }).length + "일";
+  if (!keys.length) {
+    box.innerHTML = '<div class="tk-empty">이 달 기록이 아직 없어요. 위에서 기획본을 눌러 기록해 보세요.</div>';
+    return;
+  }
+  box.innerHTML = keys.map(function (k) {
+    var d = byDay[k] || { plan: [], film: [], edit: [], up: [] };
+    var dd = new Date(k + "T00:00:00");
+    var open = tkOpenDay === k;
+    var any = d.plan.length || d.film.length || d.edit.length || d.up.length;
+    return '<div class="tk-dayrow' + (k === today ? " today" : "") + (open ? " open" : "") + '" data-day="' + k + '">'
+      + '<button class="tk-dayhead" type="button" data-tkday="' + k + '" aria-expanded="' + (open ? "true" : "false") + '">'
+      + '<span class="tk-daydate"><b>' + dd.getDate() + "</b><i>" + "일월화수목금토".charAt(dd.getDay()) + (k === today ? " · 오늘" : "") + "</i></span>"
+      + '<span class="tk-daycounts">' + TK_KINDS.map(function (kind) { return tkCountChip(kind, d[kind].length); }).join("") + "</span>"
+      + '<span class="tk-chev" aria-hidden="true">' + (open ? "⌄" : "›") + "</span></button>"
+      + (open
+        ? '<div class="tk-daybody">'
+          + (any
+            ? TK_KINDS.map(function (kind) { return d[kind].length ? tkGroupHtml(kind, d[kind]) : ""; }).join("")
+            : '<div class="tk-empty" style="padding:2px 0 6px">이 날은 기록이 없어요.</div>')
+          + '<button class="btn-line tk-addday" type="button" data-tkpickday="' + k + '">이 날짜로 기획본 체크하기</button></div>'
+        : "")
+      + "</div>";
+  }).join("");
+}
+
+/* ── 기록하기(원탭) ── */
+function tkSetRecordDate(v) {
+  if (!isDateKey(v)) return;
+  tkDate = v;
+  renderTkCheck();
+}
+/* 날짜 있는 단계(촬영·편집·업로드)를 그 날짜로 켜고 끈다. 어디서든(대시보드 체크 · 달력 시트 · 상세) 같은 함수 */
+function toggleStage(id, kind, dateStr) {
+  var it = findItem(id);
+  if (!it || kind === "plan") return null;
+  var d = isDateKey(dateStr) ? dateStr : (tkDate || todayKey());
+  var msg;
+  if (kind === "film") {
+    if (filmDateOf(it) === d) { it.filmedAt = ""; msg = "촬영 기록을 해제했어요"; }
+    else { it.filmedAt = d; msg = "촬영 완료 · " + shortDate(d) + "로 기록했어요"; }
+  } else if (kind === "edit") {
+    if (editDateOf(it) === d) { it.editedAt = ""; msg = "편집 기록을 해제했어요"; }
+    else { it.editedAt = d; msg = "편집 완료 · " + shortDate(d) + "로 기록했어요"; }
+  } else {
+    if (it.done && upDoneDateOf(it) === d && isoDay(it.uploadedAt) === d) {
+      it.done = false; it.doneAt = 0; it.uploadedAt = "";
+      msg = "업로드 기록을 해제했어요";
+    } else {
+      it.done = true;
+      it.doneAt = Date.now();
+      it.uploadedAt = d;
+      it.uploadDate = d;
+      var extra = [];
+      if (!filmDateOf(it)) { it.filmedAt = d; extra.push("촬영"); }
+      if (!editDateOf(it)) { it.editedAt = d; extra.push("편집"); }
+      msg = "업로드 완료 · " + shortDate(d) + (extra.length ? " (" + extra.join("·") + "도 함께 기록)" : "");
+    }
+  }
+  it.upd = Date.now();
+  maybeSync();
+  render();
+  toast(msg);
+  return it;
+}
+function tkPillTap(id, kind) {
+  if (kind === "plan") {
+    var it = findItem(id);
+    if (!it) return;
+    if (!hasPlan(it)) {
+      openAtStep(id, "3");
+      toast("3단계 해결책을 쓰면 기획 완료로 기록돼요");
+    } else {
+      toast("기획 완료 · " + shortDate(planDateOf(it)) + " — 3단계 해결책을 처음 쓴 날이에요");
+    }
+    return;
+  }
+  toggleStage(id, kind);
+}
+function tkJumpDay(k) {
+  if (!isDateKey(k)) return;
+  var y = Number(k.slice(0, 4)), m = Number(k.slice(5, 7)) - 1;
+  if (y !== dashYm.y || m !== dashYm.m) dashYm = { y: y, m: m };
+  tkOpenDay = tkOpenDay === k ? "" : k;
+  renderDash();
+  var el = document.querySelector('.tk-dayrow[data-day="' + k + '"]');
+  if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }
+}
+
 function renderDash() {
   var y = dashYm.y, m = dashYm.m, key = ymKey(y, m);
   $("monthLabel").textContent = y + "년 " + (m + 1) + "월";
@@ -2137,45 +2575,50 @@ function renderDash() {
   paintRatio("plan", plan);
   paintRatio("up", ups);
   renderCal(y, m, ups, igP);
+  renderTrack();
   $("calSub").textContent = (ups.length || igP.length)
     ? ("업로드 " + ups.length + "개 · 인스타 " + igP.length + "개")
     : "이 달 기록 없음";
 }
 
 function dayEntries(k) {
-  var out = [], linked = {};
-  state.items.forEach(function (it) {
-    if (!it.done || it.uploadDate !== k) return;
-    var post = igFindByLink(it.uploadUrl || it.url);
-    out.push({
-      kind: "item", id: it.id, title: cut(firstSentenceOf(it.text), 60) || "(빈 아이디어)",
-      type: it.type, thumb: it.thumb || (post && post.thumb) || "",
-      url: it.uploadUrl || it.url || "", channel: it.channel
-    });
-    if (it.uploadUrl) linked[normLink(it.uploadUrl)] = 1;
-  });
-  ((state.ig && state.ig.posts) || []).forEach(function (p) {
-    if (dateKey(new Date(p.ts || 0)) !== k) return;
-    if (p.permalink && linked[normLink(p.permalink)]) return;
-    out.push({ kind: "ig", id: p.id, title: p.caption || "인스타 게시물", type: p.type, thumb: p.thumb || "", url: p.permalink || "", post: p });
+  var b = trackData()[k] || { plan: [], film: [], edit: [], up: [] };
+  var out = [], seen = {};
+  function put(kind, x) {
+    if (x.kind === "ig") {
+      var key = "ig:" + x.post.id;
+      if (!seen[key]) {
+        seen[key] = {
+          kind: "ig", id: x.post.id, post: x.post, stages: [],
+          title: cut(x.post.caption || "인스타 게시물", 60), type: x.post.type,
+          thumb: x.post.thumb || "", url: x.post.permalink || "", channel: ""
+        };
+        out.push(seen[key]);
+      }
+      if (seen[key].stages.indexOf(kind) === -1) seen[key].stages.push(kind);
+      return;
+    }
+    var it = x.it, key2 = "it:" + it.id;
+    if (!seen[key2]) {
+      var post = igFindByLink(it.uploadUrl || it.url);
+      seen[key2] = {
+        kind: "item", id: it.id, it: it, stages: [],
+        title: cut(firstSentenceOf(it.text), 60) || "(빈 아이디어)",
+        type: it.type, thumb: it.thumb || (post && post.thumb) || "",
+        url: it.uploadUrl || it.url || "", channel: it.channel
+      };
+      out.push(seen[key2]);
+    }
+    if (seen[key2].stages.indexOf(kind) === -1) seen[key2].stages.push(kind);
+  }
+  TK_KINDS.forEach(function (kind) {
+    (b[kind] || []).forEach(function (x) { put(kind, x); });
   });
   return out;
 }
 
 function renderCal(y, m, ups, igP) {
-  var byDay = {};
-  function push(k, o) { (byDay[k] = byDay[k] || []).push(o); }
-  var linked = {};
-  ups.forEach(function (it) {
-    var post = igFindByLink(it.uploadUrl || it.url);
-    push(it.uploadDate, { kind: "item", id: it.id, type: it.type, thumb: it.thumb || (post && post.thumb) || "" });
-    if (it.uploadUrl) linked[normLink(it.uploadUrl)] = 1;
-  });
-  igP.forEach(function (p) {
-    if (p.permalink && linked[normLink(p.permalink)]) return;
-    push(dateKey(new Date(p.ts || 0)), { kind: "ig", id: p.id, type: p.type, thumb: p.thumb || "" });
-  });
-
+  var byDay = trackData();
   var startDow = new Date(y, m, 1).getDay();
   var days = new Date(y, m + 1, 0).getDate();
   var today = todayKey();
@@ -2183,20 +2626,34 @@ function renderCal(y, m, ups, igP) {
   for (var i = 0; i < startDow; i++) cells.push('<div class="cal-cell blank"></div>');
   for (var d = 1; d <= days; d++) {
     var k = ymKey(y, m) + "-" + pad2(d);
-    var evs = byDay[k] || [];
-    var first = evs[0];
+    var evs = byDay[k] || { plan: [], film: [], edit: [], up: [] };
+    var upList = evs.up || [];
+    var first = upList[0];
     var evHtml = "";
     if (first) {
-      evHtml = '<div class="cal-ev bg-' + typeKey(first.type) + '">'
-        + (first.thumb
-          ? '<img src="' + esc(first.thumb) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'
-          : '<span class="cal-badge bg-' + typeKey(first.type) + '">' + esc(shortType(first.type)) + "</span>")
+      var fIt = first.kind === "ig" ? null : first.it;
+      var fPost = first.kind === "ig" ? first.post : null;
+      var fType = fIt ? fIt.type : fPost.type;
+      var fThumb = fIt ? fIt.thumb : (fPost.thumb || "");
+      evHtml = '<div class="cal-ev bg-' + typeKey(fType) + '">'
+        + (fThumb
+          ? '<img src="' + esc(fThumb) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'
+          : '<span class="cal-badge bg-' + typeKey(fType) + '">' + esc(shortType(fType)) + "</span>")
         + "</div>";
     }
-    cells.push('<div class="cal-cell' + (k === today ? " today" : "") + (evs.length ? " has-ev" : "") + '" data-day="' + k + '" role="button" tabindex="0" aria-label="'
-      + (m + 1) + "월 " + d + "일" + (evs.length ? " · 기록 " + evs.length + "개" : "") + '">'
-      + '<div class="cal-day">' + d + "</div>" + evHtml
-      + (evs.length > 1 ? '<div class="cal-more">+' + (evs.length - 1) + "</div>" : "")
+    /* v9: 그 날 기획 완료 · 촬영 · 편집 · 업로드 개수 배지 */
+    var badges = TK_KINDS.map(function (kind) {
+      var n = (evs[kind] || []).length;
+      if (!n) return "";
+      return '<b class="tkb ' + kind + '" title="' + esc(TK_LB[kind] + " " + n + "개") + '">' + TK_SHORT[kind] + n + "</b>";
+    }).join("");
+    var total = TK_KINDS.reduce(function (a, kind) { return a + (evs[kind] || []).length; }, 0);
+    cells.push('<div class="cal-cell' + (k === today ? " today" : "") + (total ? " has-ev" : "") + '" data-day="' + k + '" role="button" tabindex="0" aria-label="'
+      + (m + 1) + "월 " + d + "일" + (total ? " · 기록 " + total + "개" : "") + '">'
+      + '<div class="cal-dayrow"><span class="cal-day">' + d + "</span>"
+      + (badges ? '<span class="cal-tk">' + badges + "</span>" : "")
+      + "</div>" + evHtml
+      + (upList.length > 1 ? '<div class="cal-more">+' + (upList.length - 1) + "</div>" : "")
       + "</div>");
   }
   while (cells.length % 7) cells.push('<div class="cal-cell blank"></div>');
@@ -2207,10 +2664,22 @@ function dayItemHtml(e) {
   var th = e.thumb
     ? '<img src="' + esc(e.thumb) + '" alt="" onerror="this.style.visibility=\'hidden\'">'
     : '<span class="cal-badge bg-' + typeKey(e.type) + '">' + esc(shortType(e.type)) + "</span>";
+  var tags = e.stages.map(function (k) {
+    return '<span class="tk-stg ' + k + '">' + TK_LB[k] + "</span>";
+  }).join("");
+  var mini = e.kind === "item"
+    ? '<div class="tk-mini">' + ["film", "edit", "up"].map(function (kind) {
+      var d = stageDateOf(e.it, kind);
+      return '<button class="tk-pill ' + kind + (d ? " on" : " off") + '" type="button" data-tkstg="' + kind + '" data-id="' + esc(e.id) + '" aria-pressed="' + (d ? "true" : "false") + '">'
+        + TK_LB[kind] + (d ? " " + shortDate(d) : "") + "</button>";
+    }).join("") + "</div>"
+    : "";
   return '<div class="day-item' + (e.kind === "ig" ? " ig" : "") + '" data-day-item="' + esc(e.id) + '" data-kind="' + e.kind + '">'
     + '<div class="th bg-' + typeKey(e.type) + '">' + th + "</div>"
-    + '<div class="m"><div class="t">' + esc(e.title) + "</div>"
-    + '<div class="s">' + esc(e.type) + (e.channel ? " · " + esc(e.channel) : "") + (e.kind === "ig" ? " · 인스타 연동" : " · 업로드 기록") + "</div>"
+    + '<div class="m"><button class="t" type="button" data-open-item="' + esc(e.id) + '">' + esc(e.title) + "</button>"
+    + '<div class="s">' + esc(e.type) + (e.channel ? " · " + esc(e.channel) : "") + (e.kind === "ig" ? " · 인스타 연동" : "") + "</div>"
+    + (tags ? '<div class="tk-stgs">' + tags + "</div>" : "")
+    + mini
     + '<div class="row">'
     + (e.url ? '<a class="btn-line" href="' + esc(e.url) + '" target="_blank" rel="noopener">게시물 열기</a>' : "")
     + (e.kind === "item" ? '<button class="btn-line" type="button" data-open-item="' + esc(e.id) + '">카드 열기</button>' : "")
@@ -2225,17 +2694,30 @@ function openDay(k) {
   dayOpenKey = k;
   var d = new Date(k + "T00:00:00");
   var entries = dayEntries(k);
+  var b = trackData()[k] || { plan: [], film: [], edit: [], up: [] };
+  var cnt = TK_KINDS.map(function (kind) { return TK_LB[kind] + " " + (b[kind] || []).length; }).join(" · ");
   $("dayTitle").textContent = (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + "일월화수목금토".charAt(d.getDay()) + ")";
-  $("daySub").textContent = entries.length ? entries.length + "개 기록 · 눌러서 열 수 있어요" : "아직 기록이 없어요";
+  $("daySub").textContent = entries.length ? cnt + " · 눌러서 바로 수정" : "아직 기록이 없어요";
   var html = entries.length
     ? entries.map(dayItemHtml).join("")
-    : '<div class="day-empty">이 날 업로드 기록이 없어요. 카드의 <b>완료</b>를 누르고 <b>업로드 기록</b>에서 날짜를 넣으면 여기에 표시됩니다.</div>';
-  html += '<div class="day-add"><div class="hint">업로드한 카드의 <b>업로드 기록</b>에서 날짜·썸네일을 바꾸면 이 달력에 그대로 반영돼요.</div>'
+    : '<div class="day-empty">이 날 기록이 없어요. 아래에서 기획본을 골라 <b>촬영 · 편집 · 업로드</b>를 바로 체크할 수 있어요.</div>';
+  /* 이 날짜에 아직 단계를 안 찍은 기획본을 바로 체크할 수 있게 */
+  var pick = state.items.slice().sort(function (a, b2) { return (b2.upd || 0) - (a.upd || 0); }).slice(0, 6);
+  html += '<div class="day-add"><div class="hint">이 날짜로 <b>촬영 · 편집 · 업로드</b>를 바로 체크할 기획본</div>'
+    + '<div class="day-pick">' + pick.map(function (it) {
+      return '<div class="day-pick-row"><button class="dp-title" type="button" data-open-item="' + esc(it.id) + '">' + esc(titleOf(it.text) || "(빈 아이디어)") + "</button>"
+        + '<div class="tk-mini">' + ["film", "edit", "up"].map(function (kind) {
+          var dd = stageDateOf(it, kind);
+          return '<button class="tk-pill ' + kind + (dd === k ? " on" : " off") + '" type="button" data-tkstg="' + kind + '" data-id="' + esc(it.id) + '" data-day="' + k + '" aria-pressed="' + (dd === k ? "true" : "false") + '">'
+            + TK_LB[kind] + (dd === k ? " ✓" : "") + "</button>";
+        }).join("") + "</div></div>";
+    }).join("") + "</div>"
     + '<button class="btn-line" type="button" id="dayToInbox">인박스로 가기</button></div>';
   $("dayBody").innerHTML = html;
   $("dayModal").classList.add("open");
   lockScroll(true);
 }
+
 function closeDay() {
   $("dayModal").classList.remove("open");
   dayOpenKey = "";
@@ -2585,7 +3067,7 @@ function submitQuick() {
 }
 
 function initQuick() {
-  fillSelect($("quickType"), TYPES, "정보 전달형");
+  fillSelect($("quickType"), TYPES, "정보신뢰형");
   fillSelect($("quickDue"), DUES, "1주일 내");
   fillSelect($("quickChannel"), CHANNELS, "스레드");
   $("quickType").classList.add("type");
@@ -2642,7 +3124,7 @@ function renderBackupBar() {
 
 /* ───────────────────────── 15. 이벤트 연결 ───────────────────────── */
 function initComposer() {
-  fillSelect($("pvType"), TYPES, "정보 전달형");
+  fillSelect($("pvType"), TYPES, "정보신뢰형");
   fillSelect($("pvDue"), DUES, "1주일 내");
   fillSelect($("pvChannel"), CHANNELS, "스레드");
   $("pvType").classList.add("type");
@@ -2759,6 +3241,30 @@ function initDetail() {
   });
   document.querySelectorAll("#dtSteps button").forEach(function (b) {
     b.addEventListener("click", function () { showStep(b.dataset.step); });
+  });
+  /* 상세 모달 — 제작 단계 원탭 */
+  if ($("dtTrack")) $("dtTrack").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-dtk]");
+    if (!b) return;
+    var kind = b.dataset.dtk;
+    var it = findItem(currentId);
+    if (!it) return;
+    if (kind === "plan") {
+      if (!hasPlan(it)) { showStep("3"); toast("3단계 해결책을 쓰면 기획 완료로 기록돼요"); }
+      else toast("기획 완료 · " + shortDate(planDateOf(it)) + " — 3단계 해결책을 처음 쓴 날이에요");
+      return;
+    }
+    toggleStage(it.id, kind, todayKey());
+    renderDetailTrack(findItem(currentId));
+  });
+  /* 1단계 레퍼런스 링크 키워드 칩 → 유튜브 조회수순 */
+  if ($("refKwChips")) $("refKwChips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-refkw]");
+    if (b) openRefKw(b.dataset.refkw);
+  });
+  if ($("refKwOrder")) $("refKwOrder").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-reforder]");
+    if (b) setRefKwOrder(b.dataset.reforder);
   });
   Object.keys(FIELD_MAP).forEach(function (id) {
     var el = $(id);
@@ -3048,8 +3554,19 @@ function initDash() {
   });
   $("dayClose").addEventListener("click", closeDay);
   $("dayBody").addEventListener("click", function (e) {
+    var stg = e.target.closest("[data-tkstg]");
+    if (stg) {
+      var dk = stg.dataset.day || dayOpenKey;
+      toggleStage(stg.dataset.id, stg.dataset.tkstg, dk);
+      if (dayOpenKey) openDay(dayOpenKey);
+      return;
+    }
     var open = e.target.closest("[data-open-item]");
-    if (open) { closeDay(); openDetail(open.dataset.openItem); return; }
+    if (open) {
+      var row = open.closest(".day-item");
+      if (row && row.dataset.kind === "ig") return;   // 인스타 게시물은 카드가 따로 없다
+      closeDay(); openDetail(open.dataset.openItem); return;
+    }
     if (e.target.id === "dayToInbox") { closeDay(); setView("inbox"); }
   });
   $("dayBody").addEventListener("change", function (e) {
@@ -3092,6 +3609,47 @@ function initDash() {
     toast("인스타 연결을 해제했어요 — 이미 불러온 게시물은 그대로 남습니다");
   });
   $("igJsonImport").addEventListener("click", igJsonImport);
+
+  /* ── 제작 트래킹(v9) ── */
+  if ($("tkDateInput")) {
+    var onTkDate = function () { tkSetRecordDate(this.value); };
+    $("tkDateInput").addEventListener("change", onTkDate);
+    $("tkDateInput").addEventListener("input", onTkDate);
+  }
+  if ($("tkDateToday")) $("tkDateToday").addEventListener("click", function () { tkSetRecordDate(todayKey()); });
+  if ($("tkScope")) $("tkScope").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tkscope]");
+    if (!b) return;
+    tkScope = b.dataset.tkscope === "all" ? "all" : "todo";
+    renderTkCheck();
+  });
+  if ($("tkList")) $("tkList").addEventListener("click", function (e) {
+    var pill = e.target.closest("[data-tkset]");
+    if (pill) { tkPillTap(pill.dataset.id, pill.dataset.tkset); return; }
+    var open = e.target.closest("[data-tkopen]");
+    if (open) { openDetail(open.dataset.tkopen); return; }
+    var sc = e.target.closest("[data-tkscope]");
+    if (sc) { tkScope = sc.dataset.tkscope === "all" ? "all" : "todo"; renderTkCheck(); return; }
+    if (e.target.closest("[data-tkgo]")) setView("inbox");
+  });
+  if ($("tkWeek")) $("tkWeek").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tkweek]");
+    if (b) tkJumpDay(b.dataset.tkweek);
+  });
+  if ($("tkDays")) $("tkDays").addEventListener("click", function (e) {
+    var open = e.target.closest("[data-tkopen]");
+    if (open) { openDetail(open.dataset.tkopen); return; }
+    var pick = e.target.closest("[data-tkpickday]");
+    if (pick) {
+      tkSetRecordDate(pick.dataset.tkpickday);
+      var pane = document.querySelector(".tk-check-pane");
+      if (pane && pane.scrollIntoView) { try { pane.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e2) {} }
+      toast(shortDate(pick.dataset.tkpickday) + "로 기록할 기획본을 눌러 주세요");
+      return;
+    }
+    var head = e.target.closest("[data-tkday]");
+    if (head) tkJumpDay(head.dataset.tkday);
+  });
 }
 
 function initUpload() {
@@ -3240,11 +3798,35 @@ function init() {
       };
     },
     setMonth: function (y, m) { dashYm = { y: y, m: m - 1 }; renderDash(); },
+    /* 제작 트래킹(v9) */
+    track: function () {
+      var b = trackData(), t = todayKey(), wk = weekKeys(t);
+      return {
+        today: t, date: tkDate || t, week: wk, scope: tkScope,
+        plan: dayCount(b, t, "plan"), film: dayCount(b, t, "film"), edit: dayCount(b, t, "edit"), up: dayCount(b, t, "up"),
+        weekPlan: sumKeys(b, wk, "plan"), weekFilm: sumKeys(b, wk, "film"), weekEdit: sumKeys(b, wk, "edit"), weekUp: sumKeys(b, wk, "up"),
+        monthPlan: sumKeys(b, monthKeys(dashYm.y, dashYm.m), "plan"),
+        monthFilm: sumKeys(b, monthKeys(dashYm.y, dashYm.m), "film"),
+        monthEdit: sumKeys(b, monthKeys(dashYm.y, dashYm.m), "edit"),
+        monthUp: sumKeys(b, monthKeys(dashYm.y, dashYm.m), "up"),
+        byDay: b
+      };
+    },
+    trackOf: function (id) {
+      var it = findItem(id);
+      if (!it) return null;
+      return { plan: planDateOf(it), film: filmDateOf(it), edit: editDateOf(it), up: upDoneDateOf(it), hasPlan: hasPlan(it), done: !!it.done, uploadDate: it.uploadDate || "" };
+    },
+    toggleStage: toggleStage,
+    stageDateOf: function (id, kind) { var it = findItem(id); return it ? stageDateOf(it, kind) : ""; },
+    tkSet: tkPillTap,
+    tkDate: function (v) { if (v) tkSetRecordDate(v); return tkDate || todayKey(); },
+    tkScope: function (v) { if (v) tkScope = v === "all" ? "all" : "todo"; renderTkCheck(); return tkScope; },
     view: function () { return view; },
     setView: setView,
     titleOf: titleOf,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v8"
+    version: "content-inbox-v9"
   };
 }
 

@@ -49,6 +49,11 @@ def narr(s):
 def counter(s):
     return "%d자 · %s" % (len(s), narr(s))
 
+
+def chars(s):
+    """v9 — 캡션·CTA 메모 카운터는 글자수만 (🎙️ 없음)"""
+    return "%d자" % len(s)
+
 LEGACY = "예전 브레인스토밍 메모 — 릴스 3초에 숫자로 손실 경고 넣고, 사례는 지하방 시절로.\n저장 수치도 같이."
 
 NEW_CAPTION = "릴스에 다 못 담은 3가지 방법은 캡션에 번호로 정리. 첫 문장은 '조회수 안 나오는 이유 3개'."
@@ -217,9 +222,10 @@ def main():
             page.click("#fCta")
             page.type("#fCta", NEW_CTA, delay=2)
             page.wait_for_timeout(900)
-            check("모바일: 캡션 글자수+나레이션 카운터", page.inner_text("#cCaption") == counter(NEW_CAPTION),
+            # v9: 캡션·CTA 메모는 글자수만 (🎙️ 나레이션 없음)
+            check("모바일: 캡션 글자수 카운터(나레이션 없음)", page.inner_text("#cCaption") == chars(NEW_CAPTION),
                   page.inner_text("#cCaption"))
-            check("모바일: CTA 글자수+나레이션 카운터", page.inner_text("#cCta") == counter(NEW_CTA),
+            check("모바일: CTA 글자수 카운터(나레이션 없음)", page.inner_text("#cCta") == chars(NEW_CTA),
                   page.inner_text("#cCta"))
 
             it1 = find(page, "릴스 조회수가 안 나오는 이유")

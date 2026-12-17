@@ -147,7 +147,7 @@ def run():
         page.fill("#quickInput", "릴스 초반 3초에 손실 경고 넣는 구조 — 스토리형으로 써보기")
         page.wait_for_timeout(150)
         pv = page.evaluate("() => ({t: document.getElementById('quickType').value, d: document.getElementById('quickDue').value, c: document.getElementById('quickChannel').value})")
-        check("모바일: 퀵 모달에서도 자동 분류 미리보기", pv["t"] in ("스토리형", "정보 전달형", "판매 전환형"), pv)
+        check("모바일: 퀵 모달에서도 자동 분류 미리보기", pv["t"] in ("스토리찐팬형", "정보신뢰형", "판매 전환형"), pv)
         page.press("#quickInput", "Enter")
         page.wait_for_timeout(400)
         check("모바일: Enter로 저장되어 모달 닫힘", page.evaluate("() => !document.getElementById('quickModal').classList.contains('open')"), True)
@@ -211,12 +211,12 @@ def run():
             return { has: !!r, keys: keys };
         }""")
         check("서비스워커 등록됨", sw["has"], sw)
-        check("SW 캐시 버전 v8", any("content-inbox-v8" in k for k in sw["keys"]), sw["keys"])
+        check("SW 캐시 버전 v9", any("content-inbox-v9" in k for k in sw["keys"]), sw["keys"])
         page.evaluate("""async () => {
             const r = await navigator.serviceWorker.getRegistration();
             if (r) { try { await r.update(); } catch (e) {} }
             const keys = await caches.keys();
-            for (const k of keys) { if (k !== 'content-inbox-v8') { await caches.delete(k); } }
+            for (const k of keys) { if (k !== 'content-inbox-v9') { await caches.delete(k); } }
         }""")
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector("#grid")

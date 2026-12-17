@@ -212,8 +212,8 @@ def real_errors(page):
 
 SEEDS = [
     ("전자책 1:1 코칭 신청 마감 오늘 자정! 얼리버드 할인 쿠폰 코드 — 인스타 스토리 3장", "판매 전환형", "1일 내", "인스타 스토리"),
-    ("유튜브 미드폼 기획: 초보 직장인 3가지 습관 루틴 정리", "정보 전달형", "1주일 내", "유튜브 미드폼"),
-    ("내가 작년에 실패했던 경험 이야기 — 스레드에 쓸 글, 반응 좋았던 그 구조", "스토리형", "1주일 내", "스레드"),
+    ("유튜브 미드폼 기획: 초보 직장인 3가지 습관 루틴 정리", "정보신뢰형", "1주일 내", "유튜브 미드폼"),
+    ("내가 작년에 실패했던 경험 이야기 — 스레드에 쓸 글, 반응 좋았던 그 구조", "스토리찐팬형", "1주일 내", "스레드"),
 ]
 
 FILLER = ["하씨", "제발", "버려", "생각", "릴스", "진짜", "우리", "영상", "그냥", "너무"]
@@ -496,7 +496,7 @@ def run():
         check("목표 진행 바 50%", "50%" in page.get_attribute("#goalBar", "style"), page.get_attribute("#goalBar", "style"))
         check("기획본 비율 3행", page.locator("#planRatio .r-row").count() == 3)
         plan_txt = page.inner_text("#planRatio")
-        check("기획본 비율에 3유형 모두", all(t in plan_txt for t in ["스토리형", "정보 전달형", "판매 전환형"]), plan_txt[:80])
+        check("기획본 비율에 3유형 모두", all(t in plan_txt for t in ["스토리찐팬형", "정보신뢰형", "판매 전환형"]), plan_txt[:80])
         check("업로드 비율 3행", page.locator("#upRatio .r-row").count() == 3)
         check("업로드 비율 개수 2개", page.inner_text("#upCount") == "2개", page.inner_text("#upCount"))
         check("달력 칸 수(7의 배수)", page.locator("#cal .cal-cell").count() % 7 == 0, page.locator("#cal .cal-cell").count())
@@ -523,15 +523,15 @@ def run():
         check("인스타 상태 표시", "게시물 2개" in page.inner_text("#igState"), page.inner_text("#igState"))
         check("D12 칸에 인스타 썸네일", page.locator('#cal .cal-cell[data-day="%s"] .cal-ev' % D12).count() == 1)
         ig_types = page.evaluate("() => (CI.state().ig.posts || []).map(p => p.type)")
-        check("캡션 키워드로 자동 분류", len(ig_types) == 2 and all(t in ["스토리형", "정보 전달형", "판매 전환형"] for t in ig_types), str(ig_types))
+        check("캡션 키워드로 자동 분류", len(ig_types) == 2 and all(t in ["스토리찐팬형", "정보신뢰형", "판매 전환형"] for t in ig_types), str(ig_types))
 
         page.click('#cal .cal-cell[data-day="%s"]' % D12)
         page.wait_for_selector("#dayModal.open")
         check("인스타 게시물 시트에 유형 셀렉트", page.locator("#dayBody [data-igtype]").count() == 1)
-        page.select_option("#dayBody [data-igtype]", "스토리형")
+        page.select_option("#dayBody [data-igtype]", "스토리찐팬형")
         page.wait_for_timeout(400)
         igman = page.evaluate("() => ((CI.state().ig.posts || []).filter(p => p.manual)[0] || {})")
-        check("인스타 게시물 유형 수동 변경", igman.get("type") == "스토리형" and igman.get("manual") is True, str(igman))
+        check("인스타 게시물 유형 수동 변경", igman.get("type") == "스토리찐팬형" and igman.get("manual") is True, str(igman))
         page.click("#dayClose")
 
         # JSON 가져오기

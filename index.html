@@ -144,6 +144,83 @@
       <button class="btn-line" id="mNow" type="button">이번 달</button>
     </div>
 
+    <!-- ═══════════ 제작 트래킹 (v9) — 오늘 · 이번 주 · 이번 달 ═══════════ -->
+    <div class="tk-sum" id="tkSum" aria-label="오늘의 제작 현황">
+      <div class="tk-sum-head">
+        <h3>오늘의 제작 현황</h3>
+        <span class="tk-sum-date" id="tkSumDate"></span>
+      </div>
+      <div class="tk-sum-grid">
+        <div class="tk-stat plan">
+          <span class="tk-ic" aria-hidden="true">✏️</span>
+          <div class="tk-stat-body">
+            <span class="tk-stat-lb">기획</span>
+            <b id="tkTodayPlan">0</b>
+            <span class="tk-stat-sub" id="tkSubPlan"></span>
+          </div>
+        </div>
+        <div class="tk-stat film">
+          <span class="tk-ic" aria-hidden="true">🎬</span>
+          <div class="tk-stat-body">
+            <span class="tk-stat-lb">촬영</span>
+            <b id="tkTodayFilm">0</b>
+            <span class="tk-stat-sub" id="tkSubFilm"></span>
+          </div>
+        </div>
+        <div class="tk-stat edit">
+          <span class="tk-ic" aria-hidden="true">✂️</span>
+          <div class="tk-stat-body">
+            <span class="tk-stat-lb">편집</span>
+            <b id="tkTodayEdit">0</b>
+            <span class="tk-stat-sub" id="tkSubEdit"></span>
+          </div>
+        </div>
+        <div class="tk-stat up">
+          <span class="tk-ic" aria-hidden="true">🚀</span>
+          <div class="tk-stat-body">
+            <span class="tk-stat-lb">업로드</span>
+            <b id="tkTodayUp">0</b>
+            <span class="tk-stat-sub" id="tkSubUp"></span>
+          </div>
+        </div>
+      </div>
+      <div class="tk-week" id="tkWeek" aria-label="이번 주 흐름"></div>
+      <div class="tk-legend">
+        <span class="lg lg-plan">기획</span>
+        <span class="lg lg-film">촬영</span>
+        <span class="lg lg-edit">편집</span>
+        <span class="lg lg-up">업로드</span>
+        <span class="lg-note">막대를 누르면 그 날 기록이 펼쳐져요</span>
+      </div>
+      <div class="tk-sum-foot" id="tkSumFoot"></div>
+    </div>
+
+    <!-- ═══════════ 기획본에서 바로 체크 ═══════════ -->
+    <div class="pane tk-check-pane">
+      <div class="pane-head">
+        <h3>기획본에서 바로 체크</h3>
+        <span class="sub" id="tkCheckSub">미완료 0개</span>
+      </div>
+      <div class="tk-check-bar">
+        <label class="tk-date-lb" for="tkDateInput">기록 날짜</label>
+        <input class="inp tk-date" id="tkDateInput" type="date" aria-label="기록 날짜">
+        <button class="btn-line tk-today" id="tkDateToday" type="button">오늘</button>
+        <div class="seg tk-seg" id="tkScope" role="tablist" aria-label="기획본 보기">
+          <button type="button" data-tkscope="todo" class="on" role="tab" aria-selected="true">미완료</button>
+          <button type="button" data-tkscope="all" role="tab" aria-selected="false">전체</button>
+        </div>
+      </div>
+      <div class="tk-list" id="tkList"></div>
+      <div class="pane-note">한 번 누르면 그 날짜로 기록, 한 번 더 누르면 해제돼요 · <b>업로드</b>는 인박스의 <b>완료</b>(빨간 줄)와 같은 값이에요</div>
+    </div>
+
+    <!-- ═══════════ 일별 기록 ═══════════ -->
+    <div class="pane tk-days-pane">
+      <div class="pane-head"><h3>일별 기록</h3><span class="sub" id="tkDaysSub"></span></div>
+      <div class="tk-days" id="tkDays"></div>
+      <div class="pane-note">기획 → 촬영 → 업로드가 날짜별로 몇 개씩 움직였는지 보여요 · 날짜를 누르면 펼쳐집니다</div>
+    </div>
+
     <div class="dash-grid">
       <!-- 목표 vs 실제 -->
       <div class="pane goal-pane">
@@ -184,11 +261,11 @@
       <div class="cal-dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
       <div class="cal" id="cal"></div>
       <div class="cal-legend">
-        <span class="lg lg-story">스토리형</span>
-        <span class="lg lg-info">정보 전달형</span>
+        <span class="lg lg-story">스토리찐팬형</span>
+        <span class="lg lg-info">정보신뢰형</span>
         <span class="lg lg-sell">판매 전환형</span>
         <span class="lg lg-ig">인스타 연동</span>
-        <span class="lg-note">날짜를 누르면 그날 기록을 볼 수 있어요</span>
+        <span class="lg-note">날짜를 누르면 그날 기록을 볼 수 있어요 · <b>기</b>획 <b>촬</b>영 <b>편</b>집 <b>업</b>로드</span>
       </div>
     </div>
 
@@ -216,7 +293,7 @@
             <li>Instagram → <b>API 설정</b>에서 내 계정 연결 → <b>액세스 토큰 생성</b> 후 복사</li>
             <li>위 칸에 붙여넣고 <b>연결 · 불러오기</b> — 이번 달 게시물과 썸네일이 달력에 뜹니다</li>
           </ol>
-          <p>토큰은 <b>60일</b>쯤 뒤 만료돼요. 그때는 새 토큰을 다시 넣으면 됩니다. 게시물은 캡션 키워드로 <b>스토리형 / 정보 전달형 / 판매 전환형</b>이 자동 분류되고, 달력에서 눌러 직접 바꿀 수 있어요.</p>
+          <p>토큰은 <b>60일</b>쯤 뒤 만료돼요. 그때는 새 토큰을 다시 넣으면 됩니다. 게시물은 캡션 키워드로 <b>스토리찐팬형 / 정보신뢰형 / 판매 전환형</b>이 자동 분류되고, 달력에서 눌러 직접 바꿀 수 있어요.</p>
           <p><b>토큰 없이 쓰는 3가지</b> — ① 업로드 완료할 때 썸네일 이미지·게시물 링크 직접 넣기(가장 빠름) ② 아이폰 단축어로 게시물 링크를 인박스에 담고 업로드 날짜만 넣기 ③ 아래 <b>JSON 붙여넣기</b>로 한 달 피드를 통째로 가져오기</p>
         </div>
       </details>
@@ -279,6 +356,7 @@
       <button type="button" data-step="4"><span class="n">4</span>초반 3초·벤치마크</button>
       <button type="button" data-step="5"><span class="n">5</span>최종 기획본</button>
     </nav>
+    <div class="dt-track" id="dtTrack" aria-label="제작 단계"></div>
     </div><!-- /sheet-fixed -->
 
     <div class="sheet-body" id="dtBody">
@@ -293,8 +371,20 @@
           <textarea class="ta" id="fOrig" placeholder="처음 던진 한 줄"></textarea>
         </div>
         <div class="field">
-          <div class="field-label"><span class="k">링크</span><span class="d">레퍼런스·벤치마크 URL</span></div>
-          <input class="inp" id="fUrl" type="url" inputmode="url" placeholder="https://">
+          <div class="field-label"><span class="k">레퍼런스 링크</span><span class="d">벤치마킹할 링크를 넣어주세요!</span></div>
+          <input class="inp" id="fUrl" type="url" inputmode="url" placeholder="벤치마킹할 링크를 넣어주세요! (인스타·유튜브·스레드 URL)" aria-label="레퍼런스 링크">
+          <div class="refkw" id="refKw">
+            <div class="refkw-head">
+              <b>이런 키워드들로 유튜브에서 검색해 보세요</b>
+              <span id="refKwHint">내 원문·캡션·CTA에서 뽑은 키워드</span>
+              <div class="refkw-order" id="refKwOrder" role="group" aria-label="검색 정렬">
+                <button type="button" data-reforder="views" class="on" aria-pressed="true">조회수순</button>
+                <button type="button" data-reforder="shorts" aria-pressed="false">Shorts순</button>
+              </div>
+            </div>
+            <div class="refkw-chips" id="refKwChips"></div>
+            <div class="refkw-note" id="refKwNote">키워드를 누르면 유튜브에서 바로 검색돼요 — 잘 터진 벤치마크를 담아 두는 습관을 만들어요.</div>
+          </div>
         </div>
         <div class="field">
           <div class="field-label"><span class="k">캡션 추가 메모</span><span class="d">캡션에 넣을 말 초안</span><span class="count" id="cCaption"></span></div>

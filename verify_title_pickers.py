@@ -168,7 +168,7 @@ def main():
                         labels: [...box.children].map(b => b.textContent),
                         on: [...box.children].filter(b => b.classList.contains('on')).map(b => b.textContent)};
             })""")
-            check("상단 쓰기: 유형 칩 3개 펼침", chips[0]["n"] == 3 and chips[0]["labels"] == ["스토리형", "정보 전달형", "판매 전환형"], chips[0])
+            check("상단 쓰기: 유형 칩 3개 펼침", chips[0]["n"] == 3 and chips[0]["labels"] == ["스토리찐팬형", "정보신뢰형", "판매 전환형"], chips[0])
             check("상단 쓰기: 기한 칩 4개 펼침", chips[1]["n"] == 4 and chips[1]["labels"] == ["1일 내", "3일 내", "1주일 내", "1개월 내"], chips[1])
             check("상단 쓰기: 채널 칩 4개 펼침", chips[2]["n"] == 4 and chips[2]["labels"] == ["스레드", "인스타 스토리", "인스타 콘텐츠", "유튜브 미드폼"], chips[2])
             check("상단 쓰기: 각 줄에 선택된 칩 1개", all(len(c["on"]) == 1 for c in chips), chips)
