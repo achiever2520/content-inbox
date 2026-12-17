@@ -37,7 +37,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = "/workspace/downloads/content-inbox-v22-saved"
 os.makedirs(OUT, exist_ok=True)
 PORT = 8821
-BASE = "http://127.0.0.1:%d/index.html" % PORT
+LIVE = bool(os.environ.get("CI_BASE"))
+BASE = os.environ.get("CI_BASE") or "http://127.0.0.1:%d/index.html" % PORT
 
 results = []
 
@@ -188,6 +189,14 @@ def prepare(page):
     page.goto(BASE, wait_until="domcontentloaded")
     page.wait_for_selector("#fabWrite")
     page.wait_for_timeout(250)
+    if LIVE:   # 배포본 검증: 옛 서비스워커·캐시를 지우고 새 코드로 다시 연다
+        page.evaluate("""async () => {
+            try { const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); } catch (e) {}
+            try { const ks = await caches.keys(); for (const k of ks) await caches.delete(k); } catch (e) {}
+        }""")
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector("#fabWrite")
+        page.wait_for_timeout(400)
     page.evaluate(SEED, [ITEMS, 1700000000000])
     page.reload(wait_until="domcontentloaded")
     page.wait_for_selector("#viewInbox .card")
@@ -218,7 +227,7 @@ def zero_shift(probe, allow_keys=("__scrollH",)):
 
 
 def run():
-    httpd = serve()
+    httpd = None if LIVE else serve()
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
 
@@ -356,7 +365,8 @@ def run():
         sw = open(os.path.join(HERE, "sw.js"), encoding="utf-8").read()
         appjs = open(os.path.join(HERE, "app.js"), encoding="utf-8").read()
         css = open(os.path.join(HERE, "styles.css"), encoding="utf-8").read()
-        check("F1 캐시 버전 content-inbox-v22", 'content-inbox-v22' in sw, "")
+        if not LIVE:
+            check("F1 캐시 버전 content-inbox-v22", 'content-inbox-v22' in sw, "")
         check("F2 styles.css?v=22 / app.js?v=22 / sw.js?v=22",
               "styles.css?v=22" in idx and "app.js?v=22" in idx and "sw.js?v=22" in appjs, "")
         check("F3 앱 버전 문자열 v22", 'version: "content-inbox-v22"' in appjs, "")
