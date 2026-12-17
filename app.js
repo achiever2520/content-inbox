@@ -4020,9 +4020,23 @@ function registerSw() {
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
    '오늘의 제작 현황' 그리드(.tk-sum-grid)가 grid로 안 그려졌다면 스타일이 옛 버전이므로
    한 번만 캐시를 비껴 새로고침한다. (정상이면 아무 일도 안 함) */
-function guardStyleVersion() {
+function guardStyleVersion(tries) {
+  tries = tries || 0;
   var grid = document.querySelector(".tk-sum-grid");
   if (!grid) return;
+  /* styles.css가 아직 안 내려왔으면 판단하지 않고 조금 더 기다린다 (성급한 새로고침 방지) */
+  var ready = false;
+  try {
+    for (var i = 0; i < document.styleSheets.length; i++) {
+      var sh = document.styleSheets[i];
+      if ((sh.href || "").indexOf("styles.css") === -1) continue;
+      if (sh.cssRules && sh.cssRules.length) { ready = true; break; }
+    }
+  } catch (e) { ready = true; }
+  if (!ready) {
+    if (tries < 6) setTimeout(function () { guardStyleVersion(tries + 1); }, 700);
+    return;
+  }
   var ds = "";
   try { ds = getComputedStyle(grid).display; } catch (e) { return; }
   if (ds === "grid") return;
