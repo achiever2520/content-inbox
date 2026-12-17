@@ -285,6 +285,7 @@ a{color:var(--accent); text-underline-offset:2px}
 .bar{flex:1; height:3px; border-radius:2px; background:var(--surface2); overflow:hidden; min-width:24px}
 .bar i{display:block; height:100%; border-radius:2px; background:var(--accent); transition:width .2s}
 .card-foot .when{font-size:11.5px; color:#A6AEBA; font-weight:600; white-space:nowrap}
+.card-foot .card-plan{font-size:11.5px; font-weight:800; color:var(--accent); white-space:nowrap; font-variant-numeric:tabular-nums}
 .kw-peek{
   font-size:11.5px; color:var(--sub); font-weight:600;
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
@@ -360,6 +361,39 @@ a{color:var(--accent); text-underline-offset:2px}
 .dt-tags{display:flex; flex-direction:column; align-items:stretch; gap:5px; padding:11px 22px 4px; position:relative}
 .dt-tags .sel{height:32px; font-size:13px; padding-left:11px; padding-right:26px; max-width:170px}
 .dt-tags .ghost-spacer{flex:1}
+
+
+/* ───────────── v12: 기획 소요 시간 타이머 (상세 상단) ───────────── */
+.dt-plan{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  margin:2px 22px 0; padding:9px 12px;
+  border:1px solid var(--line); border-radius:12px; background:var(--surface2);
+}
+.dt-plan-ic{font-size:15px; line-height:1}
+.dt-plan-main{display:flex; align-items:baseline; gap:7px; min-width:96px}
+.dt-plan-main b{font-size:19px; font-weight:900; letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:var(--text)}
+.dt-plan-lb{font-size:11.5px; font-weight:700; color:var(--sub); white-space:nowrap}
+.dt-plan-btn{
+  height:32px; padding:0 12px; border-radius:9px; border:1px solid var(--accent-line, #C7D7FE);
+  background:#fff; color:var(--accent); font-size:12.5px; font-weight:800; white-space:nowrap;
+}
+.dt-plan-btn.on{background:var(--accent); color:#fff; border-color:var(--accent)}
+.dt-plan-btn.sub{height:30px; padding:0 10px; font-size:12px; color:var(--text2); border-color:var(--line); background:#fff}
+.dt-plan-man{display:flex; align-items:center; gap:6px; margin-left:auto}
+.dt-plan-inp{
+  width:58px; height:30px; padding:0 8px; border-radius:8px; border:1px solid var(--line);
+  background:#fff; font-size:13px; font-weight:700; text-align:center; color:var(--text);
+  font-variant-numeric:tabular-nums;
+}
+.dt-plan-inp::-webkit-outer-spin-button, .dt-plan-inp::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+.tk-plan-sum{font-size:11.5px; font-weight:800; color:var(--accent); margin-left:2px; font-variant-numeric:tabular-nums}
+@media (max-width:480px){
+  .dt-plan{margin:2px 14px 0; padding:8px 10px; gap:8px}
+  .dt-plan-main b{font-size:17px}
+  .dt-plan-lb{font-size:10.5px}
+  .dt-plan-man{margin-left:0}
+  .dt-plan-inp{width:48px}
+}
 
 /* ───────────── 단계 탭 ───────────── */
 .steps{

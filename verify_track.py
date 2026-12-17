@@ -12,7 +12,7 @@
  ⑨ 기존 데이터 100% 보존 — 본문·stage(brain/caption/cta/solution)·done/uploadDate, 옛 유형 이름 호환
  ⑩ 새 필드는 선택 필드(plannedAt·filmedAt·editedAt·uploadedAt) — 없던 항목도 집계, ISO 문자열 수용
  ⑪ 백업 안내 바('#backupBar') — 로그인 상태에서는 뜨지 않는다
- ⑫ 1단계 '레퍼런스 링크' + 내 키워드로 유튜브 조회수순/Shorts순 검색
+ ⑫ 1단계 '레퍼런스 링크' + 내 키워드로 유튜브 Shorts 조회수순 검색(정렬 토글 없음)
  ⑬ 캡션·CTA 메모 글자수 카운터에는 🎙️ 나레이션 없음
  ⑭ 유형 이름 — 스토리찐팬형 / 정보신뢰형 / 판매 전환형 (옛 '스토리형'·'정보 전달형' 호환)
  ⑮ 390px 모바일 · 1280px 데스크톱 배치/가로 넘침 · 콘솔 에러 0
@@ -735,27 +735,25 @@ def run():
         chips = page.locator("#refKwChips .refkw-chip")
         kws = page.evaluate("() => Array.prototype.map.call(document.querySelectorAll('#refKwChips .refkw-chip'), function(e){ return e.dataset.refkw })")
         check("1단계: 키워드 칩 2개 이상", chips.count() >= 2, kws)
+        check("1단계: 정렬 토글 없음(Shorts 조회수순 하나)", page.locator("#refKwOrder").count() == 0)
+        check("1단계: 안내 한 줄", page.inner_text("#refKwNote") == "키워드를 누르면 유튜브 Shorts 조회수순으로 바로 검색돼요",
+              page.inner_text("#refKwNote")[:80])
         page.screenshot(path=os.path.join(SHOTS, "mobile-390-refkw.png"))
         with page.context.expect_page(timeout=15000) as pop:
             chips.first.click()
         popup = pop.value
         popup.wait_for_load_state("domcontentloaded")
         check("1단계: 키워드 → 유튜브 새 창", "youtube.com/results" in popup.url, popup.url[:120])
-        check("1단계: 조회수순(sp=CAMSAhAB)", "sp=CAMSAhAB" in popup.url, popup.url[:160])
-        check("1단계: 검색어 = 그 키워드", ("search_query=" + kws[0]) in popup.url or unquote(kws[0]) in unquote(popup.url),
-              popup.url[:160])
+        check("1단계: Shorts 조회수순(sp=CAMSAhAB)", "sp=CAMSAhAB" in popup.url, popup.url[:160])
+        check("1단계: 검색어 = '키워드 shorts'", (kws[0] + " shorts") in unquote(popup.url), popup.url[:160])
         popup.close()
-        page.click('#refKwOrder button[data-reforder="shorts"]')
-        page.wait_for_timeout(250)
-        check("1단계: Shorts순 전환", page.get_attribute('#refKwOrder button[data-reforder="shorts"]', "aria-pressed") == "true")
         with page.context.expect_page(timeout=15000) as pop2:
             page.locator("#refKwChips .refkw-chip").nth(1).click()
         p2 = pop2.value
         p2.wait_for_load_state("domcontentloaded")
-        check("1단계: Shorts순(sp=EgIQCQ%3D%3D)", "sp=EgIQCQ%3D%3D" in p2.url, p2.url[:170])
+        check("1단계: 두 번째 칩도 Shorts 조회수순", "sp=CAMSAhAB" in p2.url and (kws[1] + " shorts") in unquote(p2.url),
+              p2.url[:170])
         p2.close()
-        page.click('#refKwOrder button[data-reforder="views"]')
-        page.wait_for_timeout(200)
         page.fill("#fOrig", "전자책 판매 페이지 전환 올리는 카피 3가지 — 인스타 릴스로 팔로워 늘리기")
         page.wait_for_timeout(800)
         kws2 = page.evaluate("() => Array.prototype.map.call(document.querySelectorAll('#refKwChips .refkw-chip'), function(e){ return e.dataset.refkw })")

@@ -601,6 +601,8 @@ function normItem(it) {
   it.filmedAt = isoDay(it.filmedAt);
   it.editedAt = isoDay(it.editedAt);
   it.uploadedAt = isoDay(it.uploadedAt);
+  /* ── v12: 기획 소요 시간(초) — 선택 필드. 없던 항목은 0으로만 읽고 내용은 그대로 ── */
+  it.planningSec = Math.max(0, Math.round(Number(it.planningSec) || 0));
   if (it.thumb.length > 120000) it.thumb = "";
   it.deliver = DELIVERS.indexOf(it.deliver) === -1 ? "본문에서 바로" : it.deliver;
   if (it.done) {
@@ -1149,6 +1151,7 @@ function cardHtml(it) {
     + (kw.length ? '<div class="kw-peek"><b>' + esc(kw.slice(0, 3).join(" · ")) + "</b></div>" : "")
     + '<div class="card-foot"><span class="prog' + (d >= 5 ? " done" : "") + '">디벨롭 ' + d + "/5</span>"
     + '<div class="bar"><i style="width:' + pct + '%"></i></div>'
+    + (planSecOf(it) ? '<span class="card-plan" title="기획에 쓴 시간 — 카드를 열어 타이머로 기록">⏱️ ' + esc(planHuman(planSecOf(it))) + "</span>" : "")
     + '<span class="when">' + esc(nowLabel(it.upd || it.createdAt)) + "</span></div>"
     + '<div class="card-acts">'
     + '<button class="done-toggle' + (it.done ? " on" : "") + '" type="button" data-done="' + esc(it.id) + '" aria-pressed="' + (it.done ? "true" : "false") + '" title="촬영·편집 완료(빨간 줄)">'
@@ -1207,17 +1210,141 @@ function renderList() {
 var STEP_ORDER = ["1", "2", "3", "4", "5"];
 var STEP_LABELS = { "1": "브레인스토밍", "2": "타겟 문제 인식", "3": "해결책", "4": "초반 3초·벤치마크", "5": "최종 기획본" };
 
+/* ── v12: 기획 소요 시간 타이머 ──
+   상세 모달 위에서 ▶ 시작을 누르면 1초마다 세고, 일시정지·닫기 때 it.planningSec(초)에 저장한다.
+   직접 입력은 분 단위 — "내가 기록 따로 하기". 새 필드는 선택이라 없는 항목도 그대로 뜬다. */
+var planTimer = { id: null, tick: null, startedAt: 0 };
+
+function planSecOf(it) {
+  var v = Number(it && it.planningSec);
+  return isFinite(v) && v > 0 ? Math.round(v) : 0;
+}
+function fmtPlan(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h ? h + ":" + pad2(m) + ":" + pad2(s) : pad2(m) + ":" + pad2(s);
+}
+/* 카드·대시보드용 — "12분" · "1시간 5분" */
+function planHuman(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  if (sec < 60) return sec ? "1분 미만" : "0분";
+  var m = Math.round(sec / 60);
+  if (m < 60) return m + "분";
+  var h = Math.floor(m / 60), mm = m % 60;
+  return h + "시간" + (mm ? " " + mm + "분" : "");
+}
+function planRunning(it) { return !!it && planTimer.id === it.id && planTimer.startedAt > 0; }
+function planLiveSec(it) {
+  if (!it) return 0;
+  return planSecOf(it) + (planRunning(it) ? Math.round((Date.now() - planTimer.startedAt) / 1000) : 0);
+}
+function renderPlanTimer() {
+  var el = $("planTime");
+  if (!el) return;
+  var it = findItem(currentId);
+  if (!it) return;
+  el.textContent = fmtPlan(planLiveSec(it));
+  var run = planRunning(it);
+  var b = $("planToggle");
+  if (b) {
+    b.textContent = run ? "⏸ 일시정지" : (planSecOf(it) ? "▶ 이어서" : "▶ 시작");
+    b.classList.toggle("on", run);
+    b.setAttribute("aria-pressed", run ? "true" : "false");
+  }
+  var mi = $("planManual");
+  if (mi && document.activeElement !== mi) {
+    mi.value = planSecOf(it) ? String(Math.max(1, Math.round(planSecOf(it) / 60))) : "";
+  }
+}
+function startPlanTimer() {
+  var it = findItem(currentId);
+  if (!it) return;
+  if (planRunning(it)) return;
+  planTimer.id = it.id;
+  planTimer.startedAt = Date.now();
+  clearInterval(planTimer.tick);
+  planTimer.tick = setInterval(function () {
+    var cur = findItem(planTimer.id);
+    if (!cur || currentId !== planTimer.id) { savePlanTimer(true); return; }
+    renderPlanTimer();
+  }, 1000);
+  renderPlanTimer();
+}
+/* 경과분을 it.planningSec에 더하고 저장. 반환값 = 이번에 더한 초 */
+function savePlanTimer(silent) {
+  var it = findItem(planTimer.id || currentId);
+  var add = planTimer.startedAt ? Math.round((Date.now() - planTimer.startedAt) / 1000) : 0;
+  clearInterval(planTimer.tick);
+  planTimer.tick = null;
+  planTimer.startedAt = 0;
+  if (!it) return 0;
+  if (add > 0) {
+    it.planningSec = planSecOf(it) + add;
+    it.upd = Date.now();
+    saveLocal();
+    maybeSync();
+    render();
+  }
+  renderPlanTimer();
+  return add;
+}
+function togglePlanTimer() {
+  var it = findItem(currentId);
+  if (!it) return;
+  if (planRunning(it)) {
+    var add = savePlanTimer();
+    if (add > 0) toast("기획 시간 " + planHuman(planSecOf(findItem(currentId))) + " 기록했어요");
+  } else {
+    startPlanTimer();
+    toast("기획 타이머 시작 — 다 하면 일시정지나 닫기만 누르면 기록돼요");
+  }
+}
+function applyPlanManual() {
+  var it = findItem(currentId);
+  if (!it) return;
+  var mi = $("planManual");
+  var raw = String(mi ? mi.value : "").trim();
+  var min = Number(raw);
+  if (!raw || !isFinite(min) || min < 0) { toast("분 단위 숫자를 넣어 주세요 — 예: 15"); return; }
+  min = Math.max(0, Math.min(600, Math.round(min)));
+  var running = planRunning(it);
+  it.planningSec = min * 60;
+  it.upd = Date.now();
+  if (running) planTimer.startedAt = Date.now();   // 직접 입력한 시간부터 다시 센다
+  saveLocal();
+  maybeSync();
+  render();
+  renderPlanTimer();
+  toast("기획 시간 " + planHuman(it.planningSec) + "으로 기록했어요");
+}
+function initPlanTimer() {
+  if ($("planToggle")) $("planToggle").addEventListener("click", togglePlanTimer);
+  if ($("planManualSave")) $("planManualSave").addEventListener("click", applyPlanManual);
+  if ($("planManual")) $("planManual").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); applyPlanManual(); }
+  });
+  /* 탭을 벗어나거나 앱을 닫아도 시간을 읽지 않게 */
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") savePlanTimer(true);
+  });
+  window.addEventListener("pagehide", function () { savePlanTimer(true); });
+}
+
 function openDetail(id) {
   var it = findItem(id);
   if (!it) return;
+  savePlanTimer(true);                 // 다른 카드에 쓰던 타이머가 있으면 먼저 기록
   currentId = id;
   kwSel = {};
   fillDetail(it);
+  planTimer.id = id; planTimer.startedAt = 0;
   $("detailModal").classList.add("open");
   lockScroll(true);
   syncModalViewport();
   showStep("1");
   var b = $("dtBody"); if (b) b.scrollTop = 0;
+  renderPlanTimer();
+  renderDetailTrack(it);
 }
 
 /* 카드의 '바로 제작하기' → 그 카드가 지금 해야 할 단계로 바로 열기 */
@@ -1227,6 +1354,7 @@ function openAtStep(id, step) {
 }
 
 function closeDetail() {
+  savePlanTimer(true);                 // 닫을 때 누적 시간을 저장
   $("detailModal").classList.remove("open");
   currentId = null;
   lockScroll(false);
@@ -1317,6 +1445,7 @@ function renderDetailMeta() {
   $("dtStar").setAttribute("aria-pressed", it.star ? "true" : "false");
   renderDoneHead(it);
   renderDetailTrack(it);
+  renderPlanTimer();
   syncChipRows(["dtType", "dtDue", "dtChannel"]);
   document.querySelectorAll("#dtSteps button").forEach(function (b) {
     var k = b.dataset.step;
@@ -1537,10 +1666,9 @@ function selectedKeywords() {
   return list.slice(0, 2);
 }
 
-/* ── 1단계: 레퍼런스 링크 + 내 키워드로 바로 벤치마크 찾기 (v9) ──
+/* ── 1단계: 레퍼런스 링크 + 내 키워드로 바로 벤치마크 찾기 (v9, v12: Shorts 조회수순 하나로) ──
    원문·캡션·CTA에서 뽑은 키워드를 칩으로 보여 주고, 누르면 그 키워드의
-   유튜브 '조회수 많은 순' (또는 Shorts 조회수순) 검색을 새 창으로 연다. */
-var refKwOrder = "views";
+   유튜브 Shorts 조회수순 검색('키워드 + shorts')을 새 창으로 연다. */
 /* v11 — 키워드 추출에 넣는 글: 제목 + 원문 + 메모 + 단계별 글 + 직접 넣은 태그 */
 function kwSource(it) {
   if (!it) return "";
@@ -1563,35 +1691,28 @@ function renderRefKw() {
   if (!box) return;
   var it = findItem(currentId);
   var list = refKeywords(it);
-  document.querySelectorAll("#refKwOrder button").forEach(function (b) {
-    var on = b.dataset.reforder === refKwOrder;
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", on ? "true" : "false");
-  });
   if (!list.length) {
     box.innerHTML = '<div class="refkw-empty">원문에 한 줄만 써도 키워드가 자동으로 뽑혀요</div>';
-    if ($("refKwNote")) $("refKwNote").textContent = "키워드가 생기면 눌러서 바로 유튜브 조회수순으로 찾아볼 수 있어요.";
+    if ($("refKwNote")) $("refKwNote").textContent = "키워드가 생기면 눌러서 바로 유튜브 Shorts 조회수순으로 찾아볼 수 있어요.";
     return;
   }
   box.innerHTML = list.map(function (k) {
-    return '<button class="refkw-chip" type="button" data-refkw="' + esc(k) + '" title="' + esc("'" + k + "' 유튜브 " + (refKwOrder === "shorts" ? "Shorts " : "") + "조회수순으로 열기") + '">'
+    return '<button class="refkw-chip" type="button" data-refkw="' + esc(k) + '" title="' + esc("'" + k + "' 유튜브 Shorts 조회수순으로 열기") + '">'
       + esc(k)
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>';
   }).join("");
-  if ($("refKwNote")) {
-    $("refKwNote").innerHTML = "키워드를 누르면 유튜브 <b>" + (refKwOrder === "shorts" ? "Shorts 조회수순" : "조회수 많은 순") + "</b>으로 바로 열려요 — 잘 터진 벤치마크를 담아 두는 습관을 만들어요.";
-  }
+  if ($("refKwNote")) $("refKwNote").textContent = "키워드를 누르면 유튜브 Shorts 조회수순으로 바로 검색돼요";
+}
+/* 칩 → 유튜브 Shorts 조회수순 (검색어에 'shorts'를 붙인다) */
+function refKwUrl(k) {
+  return "https://www.youtube.com/results?search_query="
+    + encodeURIComponent(String(k || "").trim() + " shorts") + "&sp=CAMSAhAB";
 }
 function openRefKw(k) {
   k = String(k || "").trim();
   if (!k) return;
-  var url = ytSearchUrl(k, refKwOrder === "shorts" ? "shorts" : "views");
-  window.open(url, "_blank", "noopener");
-  toast("'" + k + "' 유튜브 " + (refKwOrder === "shorts" ? "Shorts " : "") + "조회수순으로 열었어요");
-}
-function setRefKwOrder(v) {
-  refKwOrder = v === "shorts" ? "shorts" : "views";
-  renderRefKw();
+  window.open(refKwUrl(k), "_blank", "noopener");
+  toast("'" + k + "' 유튜브 Shorts 조회수순으로 열었어요");
 }
 
 /* ── 벤치마크 ── */
@@ -2365,6 +2486,20 @@ function renderTrack() {
     { k: "up", today: "tkTodayUp", sub: "tkSubUp" }
   ];
   $("tkSumDate").textContent = tkDayLabel(today);
+  /* v12: 기획 소요 시간 합계 — 오늘·이번 주·전체 */
+  var pToday = 0, pWeek = 0, pAll = 0, pCnt = 0;
+  (state.items || []).forEach(function (it) {
+    var sec = planSecOf(it);
+    if (!sec) return;
+    pCnt++; pAll += sec;
+    var d = planDateOf(it) || ((Number(it.upd) || Number(it.createdAt)) > 0 ? dateKey(new Date(Number(it.upd) || Number(it.createdAt))) : "");
+    if (d === today) pToday += sec;
+    if (wk.indexOf(d) !== -1) pWeek += sec;
+  });
+  if ($("tkPlanSum")) {
+    $("tkPlanSum").textContent = pCnt ? "⏱️ 기획 " + planHuman(pAll) + " · 오늘 " + planHuman(pToday) + " · 이번 주 " + planHuman(pWeek) : "";
+    $("tkPlanSum").title = pCnt ? "기획 시간이 기록된 " + pCnt + "개 · 전체 " + planHuman(pAll) : "";
+  }
   KINDS.forEach(function (o) {
     var t = dayCount(byDay, today, o.k), w = sumKeys(byDay, wk, o.k), mo = sumKeys(byDay, mk, o.k);
     $(o.today).textContent = t;
@@ -3370,10 +3505,6 @@ function initDetail() {
     var b = e.target.closest("[data-refkw]");
     if (b) openRefKw(b.dataset.refkw);
   });
-  if ($("refKwOrder")) $("refKwOrder").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-reforder]");
-    if (b) setRefKwOrder(b.dataset.reforder);
-  });
   Object.keys(FIELD_MAP).forEach(function (id) {
     var el = $(id);
     if (!el) return;
@@ -3883,7 +4014,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=11").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=12").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -3895,14 +4026,14 @@ function guardStyleVersion() {
   var ds = "";
   try { ds = getComputedStyle(grid).display; } catch (e) { return; }
   if (ds === "grid") return;
-  var KEY = "ci_style_guard_v11";
+  var KEY = "ci_style_guard_v12";
   try {
     if (sessionStorage.getItem(KEY) === "1") return;
     sessionStorage.setItem(KEY, "1");
   } catch (e) { return; }
   try {
     var u = new URL(location.href);
-    u.searchParams.set("v", "11");
+    u.searchParams.set("v", "12");
     u.searchParams.set("fresh", String(Date.now()));
     location.replace(u.toString());
   } catch (e) { location.reload(); }
@@ -3917,6 +4048,7 @@ function init() {
   initFilters();
   initGrid();
   initDetail();
+  initPlanTimer();
   initSettings();
   initAuth();
   initDash();
@@ -3987,8 +4119,11 @@ function init() {
     view: function () { return view; },
     setView: setView,
     titleOf: titleOf,
+    planSecOf: planSecOf,
+    planHuman: planHuman,
+    planRunning: planRunning,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v11"
+    version: "content-inbox-v12"
   };
 }
 

@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 
@@ -148,6 +148,7 @@
     <div class="tk-sum" id="tkSum" aria-label="오늘의 제작 현황">
       <div class="tk-sum-head">
         <h3>오늘의 제작 현황</h3>
+        <span class="tk-plan-sum" id="tkPlanSum"></span>
         <span class="tk-sum-date" id="tkSumDate"></span>
       </div>
       <div class="tk-sum-grid">
@@ -286,14 +287,14 @@
         <input class="inp" id="igUserId" type="text" inputmode="numeric" placeholder="IG 계정 ID (선택 · 예: 17841456406998320)" aria-label="인스타 계정 ID" autocomplete="off">
       </div>
       <div class="ig-guide-row">
-        <a class="ig-guide" href="./instagram-token-guide.pdf?v=11" download="인스타-토큰-발급-설명서.pdf">
+        <a class="ig-guide" href="./instagram-token-guide.pdf?v=12" download="인스타-토큰-발급-설명서.pdf">
           <span class="ig-guide-ic" aria-hidden="true">📄</span>
           <span class="ig-guide-tx">
             <b>처음이신가요? 5분 만에 따라하는 토큰 발급 설명서 (PDF)</b>
             <i>순서대로 한 장씩 — 누르면 내려받아요</i>
           </span>
         </a>
-        <a class="ig-guide-open" href="./instagram-token-guide.pdf?v=11" target="_blank" rel="noopener">새 탭에서 보기</a>
+        <a class="ig-guide-open" href="./instagram-token-guide.pdf?v=12" target="_blank" rel="noopener">새 탭에서 보기</a>
       </div>
       <div class="ig-row ig-acts">
         <button class="btn-line" id="igSaveToken" type="button">토큰 저장</button>
@@ -368,6 +369,19 @@
       <span class="chip" id="dtSaved" hidden>저장됨</span>
     </div>
 
+    <div class="dt-plan" id="dtPlanBar" aria-label="기획 소요 시간">
+      <span class="dt-plan-ic" aria-hidden="true">⏱️</span>
+      <div class="dt-plan-main">
+        <b id="planTime">00:00</b>
+        <span class="dt-plan-lb">기획에 쓴 시간</span>
+      </div>
+      <button class="dt-plan-btn" id="planToggle" type="button" aria-pressed="false">▶ 시작</button>
+      <span class="dt-plan-man">
+        <input class="dt-plan-inp" id="planManual" type="number" inputmode="numeric" min="0" max="600" step="1" placeholder="분" aria-label="기획 시간 직접 입력(분)">
+        <button class="dt-plan-btn sub" id="planManualSave" type="button">직접 기록</button>
+      </span>
+    </div>
+
     <nav class="steps" id="dtSteps" aria-label="디벨롭 단계">
       <button type="button" data-step="1"><span class="n">1</span>브레인스토밍</button>
       <button type="button" data-step="2"><span class="n">2</span>타겟 문제 인식</button>
@@ -396,13 +410,9 @@
             <div class="refkw-head">
               <b>이런 키워드들로 유튜브에서 검색해 보세요</b>
               <span id="refKwHint">내 원문·캡션·CTA에서 뽑은 키워드</span>
-              <div class="refkw-order" id="refKwOrder" role="group" aria-label="검색 정렬">
-                <button type="button" data-reforder="views" class="on" aria-pressed="true">조회수순</button>
-                <button type="button" data-reforder="shorts" aria-pressed="false">Shorts순</button>
-              </div>
             </div>
             <div class="refkw-chips" id="refKwChips"></div>
-            <div class="refkw-note" id="refKwNote">키워드를 누르면 유튜브에서 바로 검색돼요 — 잘 터진 벤치마크를 담아 두는 습관을 만들어요.</div>
+            <div class="refkw-note" id="refKwNote">키워드를 누르면 유튜브 Shorts 조회수순으로 바로 검색돼요</div>
           </div>
         </div>
         <div class="field">
@@ -859,6 +869,6 @@ create policy "own content update" on public.content_inbox_states
 <noscript><p style="padding:24px; text-align:center">콘텐츠 인박스를 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=11" defer></script>
+<script src="app.js?v=12" defer></script>
 </body>
 </html>
