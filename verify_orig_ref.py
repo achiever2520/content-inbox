@@ -87,7 +87,7 @@ def main():
         check("기본은 펼침(내용 보임)", page.evaluate(
             "() => { var b=document.getElementById('origRef2'); return !b.classList.contains('collapsed') && b.querySelector('.orig-ref-body').getBoundingClientRect().height > 10; }"))
         h = page.evaluate("() => { var e=document.getElementById('origRefText2'); return {c:e.clientHeight, s:e.scrollHeight}; }")
-        check("긴 원문은 4줄까지만 보이고 내부 스크롤", h["s"] > h["c"] and h["c"] <= 90, h)
+        check("긴 원문도 내부 스크롤 없이 전체 표시(v16)", h["s"] <= h["c"] + 1, h)
         page.screenshot(path=os.path.join(SHOTS, "step2_orig_ref_mobile.png"))
 
         # 3·4단계도 같은 원문
