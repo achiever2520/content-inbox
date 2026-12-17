@@ -2063,6 +2063,11 @@ body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
 
   body.kb-open #dtBody{padding:8px 10px 14px}
   body.kb-open #dtBody section[data-panel]{padding:12px 11px; border-radius:12px}
+  /* 제목이 좁은 화면에서 '문/제'처럼 잘려 줄바꿈되던 것 — 설명을 다음 줄로 내린다 */
+  body.kb-open #dtBody .field-label{flex-wrap:wrap; row-gap:2px; margin-bottom:6px}
+  body.kb-open #dtBody .field-label .k{flex:1 1 auto}
+  body.kb-open #dtBody .field-label .d{flex:1 1 100%; order:2}
+  body.kb-open #dtBody .field-label .count{order:1}
   /* 이전/저장 후 닫기 바도 잠시 접어 입력칸에 자리를 준다 */
   body.kb-open #detailSheet > .sheet-foot{display:none !important}
 
