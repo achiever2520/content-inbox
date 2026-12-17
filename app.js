@@ -271,7 +271,7 @@ function uniqList(arr, max) {
 }
 
 function extractKeywords(src, limit) {
-  limit = Math.max(3, Math.min(7, limit || 6));
+  limit = Math.max(3, Math.min(12, limit || 6));
   var text = String(src || "").trim();
   if (!text) return [];
   var t = text.toLowerCase();
@@ -302,10 +302,10 @@ function extractKeywords(src, limit) {
     var kws = scored[ci].c.kws;
     for (var ki = 0; ki < kws.length && got < want[ci]; ki++) if (add(kws[ki])) got++;
   }
-  // ③ 5개가 안 되면 나머지 클러스터에서 채운다
-  if (out.length < 5) {
-    for (var i2 = 0; i2 < scored.length && out.length < 5; i2++) {
-      for (var j2 = 0; j2 < scored[i2].c.kws.length && out.length < 5; j2++) add(scored[i2].c.kws[j2]);
+  // ③ limit 만큼 안 차면 나머지 클러스터에서 채운다
+  if (out.length < limit) {
+    for (var i2 = 0; i2 < scored.length && out.length < limit; i2++) {
+      for (var j2 = 0; j2 < scored[i2].c.kws.length && out.length < limit; j2++) add(scored[i2].c.kws[j2]);
     }
   }
   // ④ 클러스터를 못 잡았을 때만: 명사 빈도 (불용어·감탄사 제거)
@@ -1522,6 +1522,7 @@ function fillDetail(it) {
   renderHook();
   renderKw();
   renderRefKw();
+  renderRefKw4();
   renderBench();
   renderBrief();
   renderDetailMeta();
@@ -1665,7 +1666,7 @@ function showStep(step) {
   $("dtPrev").disabled = i === 0;
   $("dtPrev").style.opacity = i === 0 ? ".4" : "1";
   $("dtNext").textContent = i === STEP_ORDER.length - 1 ? "저장 후 닫기" : "다음 →";
-  if (step === "4") { renderKw(); renderBench(); renderYtState(); renderHook(); }
+  if (step === "4") { renderRefKw4(); renderBench(); renderYtState(); renderHook(); }
   if (step === "5") renderBrief();
   if (step === "3") { var it3 = findItem(currentId); if (it3) { renderDlv(it3); seedDraftFromOrig(it3); syncCaption3(it3); } }
   if (step === "1") autosizeOrig();
@@ -1743,7 +1744,7 @@ function applyField(id, val) {
     it.kwAuto = extractKeywords(kwSource(it));
     var manual = it.kwManual || [];
     it.kw = uniqList(manual.concat(it.kwAuto), 10);
-    if (currentStep === "4") renderKw();
+    if (currentStep === "4") renderRefKw4();
   }
   updateCounts();
   renderHook();
@@ -1822,44 +1823,51 @@ function renderHook() {
   var it = findItem(currentId);
   if (!it) return;
   var r = hookReport(it.stage.hook);
-  var sc = $("hookScore");
-  sc.className = "hook-score" + (r.score >= 80 ? " good" : r.score >= 50 ? " mid" : (r.len ? " bad" : ""));
-  $("hookNum").textContent = r.score;
-  var meter = $("hookMeter");
-  meter.style.width = r.score + "%";
-  meter.style.background = r.score >= 80 ? "var(--ok)" : r.score >= 50 ? "var(--star)" : "var(--warn)";
-  $("hookVerdict").textContent = r.verdict;
-  var html = "";
-  r.checks.forEach(function (c) {
-    html += '<div class="check ' + (c.ok ? "ok" : "no") + '"><span class="mk">' + (c.ok ? "✓" : "!") + "</span>"
-      + '<span class="txt"><b>' + esc(c.label) + "</b><span>" + esc(c.tip) + "</span></span></div>";
-  });
-  $("hookChecks").innerHTML = html;
   $("cHook").textContent = r.len + "자 · " + narrLabel(it.stage.hook || "");
 
-  /* ── 훅 심리 12 ── */
+  /* ── v17: 12가지 훅 심리 중 어디에 해당하는지만 보여준다 (후킹 강도 점수·! 체크 목록은 없앰) ── */
   var psy = r.psych || { hits: [], missing: HOOK_PSY.slice(), count: 0, score: 0 };
+  if ($("psyVerdict")) {
+    var vb = $("psyVerdict");
+    if (!r.len) {
+      vb.className = "psy-verdict";
+      vb.innerHTML = "문장을 쓰면 12가지 훅 심리 중 <b>어디에 해당하는지</b> 바로 알려드려요.";
+    } else if (psy.hits.length) {
+      vb.className = "psy-verdict hit";
+      vb.innerHTML = "✅ " + psy.hits.map(function (p) {
+        return (HOOK_PSY.indexOf(p) + 1) + "번 " + esc(p.name);
+      }).join(" · ") + "에 해당해요!"
+        + " <span class=\"psy-verdict-sub\">이 심리들이 첫 문장에 살아 있어요.</span>";
+    } else {
+      vb.className = "psy-verdict miss";
+      vb.innerHTML = "🚨 삐빅! 12가지 훅 심리에 <b>전혀 해당이 안 돼요.</b> "
+        + "숫자·질문·손실·금기 중 하나를 첫 문장에 넣어 볼까요?";
+    }
+  }
   if ($("psyScoreTxt")) {
     $("psyScoreTxt").textContent = r.len
-      ? ("적중 " + psy.count + "/12 · 심리 점수 " + psy.score + "점")
-      : "문장을 쓰면 12가지 심리를 채점해요";
+      ? ("12가지 중 " + psy.count + "개 해당 · " + (psy.count ? "아래 칩에 표시해 뒀어요" : "해당하는 심리가 없어요"))
+      : "문장을 쓰면 12가지 중 몇 개가 걸리는지 보여드려요";
   }
   if ($("psyGrid")) {
     $("psyGrid").innerHTML = HOOK_PSY.map(function (p) {
       var hit = psy.hits.indexOf(p) !== -1;
-      return '<span class="psy' + (hit ? " hit" : "") + '" title="' + esc(p.tip) + " · 예: " + esc(p.ex) + '">'
-        + "<b>" + (hit ? "✓ " : "") + esc(p.name) + "</b><span>" + esc(p.tag) + "</span></span>";
+      var sug = benchFocusPsy.indexOf(p.name) !== -1;
+      return '<span class="psy' + (hit ? " hit" : "") + (sug ? " sug" : "") + '" title="' + esc(p.tip) + " · 예: " + esc(p.ex) + '">'
+        + "<b>" + (hit ? "✓ " : (sug ? "★ " : "")) + esc(p.name) + "</b><span>" + esc(p.tag) + "</span></span>";
     }).join("");
   }
   if ($("psyTip")) {
     var miss = psy.missing.slice(0, 3);
     $("psyTip").innerHTML = !r.len
       ? "<b>아직 문장이 없어요.</b> 아래 추천 문구에서 하나 골라 넣고, 12가지 심리 중 몇 개가 걸리는지 보세요."
-      : (miss.length
-        ? "<b>빠진 심리 " + psy.missing.length + "개</b> — " + miss.map(function (p) {
-          return "<b>" + esc(p.name) + "</b> " + esc(p.ex);
-        }).join(" &nbsp;·&nbsp; ")
-        : "<b>12가지 심리가 모두 들어갔어요.</b> 이 문장은 거의 모든 심리를 건드립니다. 이대로 가세요.");
+      : (psy.count === 0
+        ? "<b>지금은 해당하는 심리가 하나도 없어요.</b> 아래 추천 문구 중 하나를 그대로 쓰면 바로 걸립니다."
+        : (miss.length
+          ? "<b>더 세게 만들려면?</b> 빠진 심리 중 하나만 더해 보세요 — " + miss.map(function (p) {
+            return "<b>" + esc(p.name) + "</b> " + esc(p.ex);
+          }).join(" &nbsp;·&nbsp; ")
+          : "<b>12가지 심리가 모두 들어갔어요.</b> 이 문장은 거의 모든 심리를 건드립니다. 이대로 가세요."));
   }
   /* ── 추천 후킹 문구 ── */
   hookSugCache = hookSuggest(it);
@@ -1874,10 +1882,11 @@ function renderHook() {
 
 /* ── 키워드 ── */
 function renderKw() {
+  var box = $("kwChips");
+  if (!box) return;
   var it = findItem(currentId);
   if (!it) return;
   var list = it.kw.length ? it.kw : it.kwAuto;
-  var box = $("kwChips");
   if (!list.length) {
     box.innerHTML = '<div class="kw-empty">아직 키워드가 없어요 — 위 단계에 글을 쓰거나 아래에서 직접 추가하세요. (예: 시간 관리법)</div>';
     return;
@@ -1948,13 +1957,79 @@ function openRefKw(k) {
   toast("'" + k + "' 유튜브 Shorts 조회수순으로 열었어요");
 }
 
-/* ── 벤치마크 ── */
+/* ── v17: 4단계 키워드 카드 (1단계와 같은 모양·같은 동작) ──
+   키워드를 누르면 바로 유튜브 Shorts 조회수순으로 열린다.
+   '+ 키워드 더 뽑기'를 누르면 1~3단계 글에서 8~12개까지 더 뽑는다. */
+var REFKW4_MAX = 12, REFKW4_BASE = 8;
+function refKw4List(it) {
+  it = it || findItem(currentId);
+  if (!it) return [];
+  var list = (it.kw && it.kw.length) ? it.kw.slice() : (it.kwAuto || []).slice();
+  if (!list.length) list = extractKeywords(kwSource(it), 7);
+  return list.slice(0, it.kwMore ? REFKW4_MAX : REFKW4_BASE);
+}
+function renderRefKw4() {
+  var box = $("refKw4Chips");
+  if (!box) return;
+  var it = findItem(currentId);
+  var list = refKw4List(it);
+  if (!list.length) {
+    box.innerHTML = '<div class="refkw-empty">원문에 한 줄만 써도 키워드가 자동으로 뽑혀요</div>';
+    if ($("refKw4Hint")) $("refKw4Hint").textContent = "1~3단계 글에서 뽑은 키워드";
+    return;
+  }
+  box.innerHTML = list.map(function (k) {
+    return '<button class="refkw-chip" type="button" data-refkw4="' + esc(k) + '" title="' + esc(k + " 유튜브 Shorts 조회수순으로 열기") + '">'
+      + esc(k)
+      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>';
+  }).join("");
+  if ($("refKw4Hint")) $("refKw4Hint").textContent = "지금 " + list.length + "개 · 눌러서 바로 유튜브로";
+  if ($("refKw4Note")) $("refKw4Note").textContent = "키워드를 누르면 유튜브 Shorts 조회수순으로 바로 검색돼요";
+}
+function expandKeywords() {
+  var it = findItem(currentId);
+  if (!it) return;
+  var more = extractKeywords(kwSource(it), REFKW4_MAX);
+  it.kwAuto = uniqList((it.kwAuto || []).concat(more), 14);
+  it.kw = uniqList((it.kwManual || []).concat(it.kwAuto), 14);
+  it.kwMore = true;
+  it.upd = Date.now();
+  renderRefKw4(); renderRefKw(); renderDetailMeta();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function () { maybeSync(); flashSaved(); }, 250);
+  var n = refKw4List(it).length;
+  toast("키워드를 " + n + "개까지 더 뽑았어요 — 아무거나 눌러 유튜브로 넘어가세요");
+}
+
+/* ── 벤치마크 (v17: '초반 3초 참고 콘텐츠' — 적은 문장의 터진 심리를 해설) ── */
+var benchFocusPsy = [];
+
+function benchPsyHtml(b) {
+  var s = String((b && b.memo) || "").trim();
+  if (!s) {
+    return '<div class="bench-psy">영상의 초반 3초 문장을 적으면 <b>왜 그 문장에 시선이 멈줼는지</b> 바로 해설해 드려요.</div>';
+  }
+  var rep = psychReport(s);
+  if (!rep.hits.length) {
+    return '<div class="bench-psy miss">🚨 삐빅! 12가지 훅 심리 중 뚜렷이 걸리는 포인트가 안 보여요. 숫자·질문·손실·반전 중 하나가 들어갔는지 다시 적어 보세요.</div>';
+  }
+  var names = rep.hits.map(function (p) { return p.name; });
+  benchFocusPsy = names;
+  var lines = rep.hits.slice(0, 3).map(function (p) {
+    return "<li><b>" + esc(p.name) + "</b> — " + esc(p.tip) + "</li>";
+  }).join("");
+  return '<div class="bench-psy hit"><div class="bench-psy-head">🧠 터진 심리 해설</div><ul>' + lines + "</ul>"
+    + '<div class="bench-psy-cta">✍️ 방금 찾은 <b>[' + esc(names.join(" · ")) + "]</b> 심리를 똑같이 자극해서 내 문장을 써 보세요!"
+    + '<button class="btn-line bench-mine" type="button" data-benchmine="' + esc(b.id) + '">내 초반 3초 문장 만들기</button></div></div>';
+}
+
 function renderBench() {
   var it = findItem(currentId);
   if (!it) return;
   var box = $("benchList");
+  if (!box) return;
   if (!it.bench.length) {
-    box.innerHTML = '<div class="kw-empty">담아둔 벤치마크가 없어요. 위에서 유튜브 영상을 담거나 URL을 붙여넣어 보세요.</div>';
+    box.innerHTML = '<div class="kw-empty">아직 담아둔 초반 3초 참고 콘텐츠가 없어요. 참고할 영상 URL을 아래에 붙여넣어 보세요.</div>';
     return;
   }
   box.innerHTML = it.bench.map(function (b) {
@@ -1964,9 +2039,23 @@ function renderBench() {
       + '<button class="del" type="button" data-benchdel="' + esc(b.id) + '" aria-label="삭제">✕</button></div>'
       + '<a class="url" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(b.url) + "</a>"
       + (b.views ? '<div class="yt-note" style="margin-top:2px">조회수 ' + esc(fmtViews(b.views)) + "</div>" : "")
-      + '<textarea data-benchmemo="' + esc(b.id) + '" placeholder="초반 3초 구조 메모 — 어떤 말로 시작하나, 화면은, 자막은">' + esc(b.memo) + "</textarea>"
+      + '<div class="bench-label">이 영상의 초반 3초 문장을 적어 주세요</div>'
+      + '<textarea data-benchmemo="' + esc(b.id) + '" placeholder="예) 퇴근하고 야식 못 참는 분들, 의지 탓하지 말고 편의점 딱 3가지만 외우세요.">' + esc(b.memo) + "</textarea>"
+      + '<div id="benchPsy-' + esc(b.id) + '">' + benchPsyHtml(b) + "</div>"
       + "</div>";
   }).join("");
+}
+
+/* '내 초반 3초 문장 만들기' — 아래 훅 입력으로 내려가 바로 쓰게 한다 */
+function focusHookForMine() {
+  var ta = $("fHook");
+  if (!ta) return;
+  try { ta.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+  try { ta.focus({ preventScroll: true }); } catch (e2) {}
+  renderHook();
+  toast(benchFocusPsy.length
+    ? "[ " + benchFocusPsy.join(" · ") + " ] 심리를 똑같이 자극해서 내 문장을 써 보세요!"
+    : "내 초반 3초 문장을 써 보세요");
 }
 
 function renderYtState() {
@@ -2043,12 +2132,29 @@ function ytApiSearch(q) {
 function addBench(url, title, views) {
   var it = findItem(currentId);
   if (!it || !url) return;
-  it.bench.push({ id: uid(), url: url, title: title || url, views: views || 0, memo: "" });
+  var id = uid();
+  it.bench.push({ id: id, url: url, title: title || url, views: views || 0, memo: "" });
   it.upd = Date.now();
   renderBench(); renderDetailMeta();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(function () { maybeSync(); flashSaved(); }, 200);
-  toast("벤치마크에 담았어요");
+  toast("초반 3초 참고 콘텐츠로 담았어요");
+  if (!title) oembedTitle(url, id);
+}
+
+/* 유튜브 링크면 oEMBED로 영상 제목을 가져와 붙여 준다 (실패해도 그냥 URL 유지) */
+function oembedTitle(url, id) {
+  if (!/youtu\.?be/.test(url)) return;
+  var api = "https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(url);
+  fetch(api).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || !j.title) return;
+    var it = findItem(currentId);
+    if (!it) return;
+    var b = it.bench.filter(function (x) { return x.id === id; })[0];
+    if (!b || b.title !== b.url) return;
+    b.title = j.title;
+    renderBench();
+  }).catch(function () {});
 }
 
 /* ───────────────────────── 9. 설정 ───────────────────────── */
@@ -3969,8 +4075,8 @@ function initDetail() {
   });
   $("dtDelete").addEventListener("click", function () { deleteIdea(currentId); });
 
-  // 키워드
-  $("kwChips").addEventListener("click", function (e) {
+  // 키워드 (v17: 4단계는 1단계와 같은 'refkw' 카드 · 키워드를 누르면 유튜브 Shorts 조회수순)
+  if ($("kwChips")) $("kwChips").addEventListener("click", function (e) {
     var del = e.target.closest("[data-kwdel]");
     var it = findItem(currentId);
     if (!it) return;
@@ -3981,7 +4087,7 @@ function initDetail() {
       it.kwEdited = true;
       delete kwSel[k];
       it.upd = Date.now();
-      renderKw(); renderDetailMeta(); maybeSync();
+      renderKw(); renderRefKw4(); renderDetailMeta(); maybeSync();
       return;
     }
     var chip = e.target.closest("[data-kw]");
@@ -3989,27 +4095,31 @@ function initDetail() {
       var key = chip.dataset.kw;
       kwSel[key] = !kwSel[key];
       renderKw();
-      updateYtNote();
     }
+  });
+  if ($("refKw4Chips")) $("refKw4Chips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-refkw4]");
+    if (b) openRefKw(b.dataset.refkw4);
   });
   function addKeyword() {
     var it = findItem(currentId);
-    if (!it) return;
+    if (!it || !$("kwInput")) return;
     var v = $("kwInput").value.trim().replace(/^#/, "");
     if (!v) return;
-    var list = it.kw.length ? it.kw : it.kwAuto.slice();
+    var list = it.kw.length ? it.kw.slice() : it.kwAuto.slice();
     if (list.indexOf(v) === -1) list.push(v);
     it.kw = list;
     it.kwManual = uniqList((it.kwManual || []).concat(v), 20);
     it.kwEdited = true; it.upd = Date.now();
     $("kwInput").value = "";
-    renderKw(); renderDetailMeta(); maybeSync();
+    renderKw(); renderRefKw4(); renderRefKw(); renderDetailMeta(); maybeSync();
   }
-  $("kwAdd").addEventListener("click", addKeyword);
-  $("kwInput").addEventListener("keydown", function (e) {
+  if ($("kwAdd")) $("kwAdd").addEventListener("click", addKeyword);
+  if ($("kwInput")) $("kwInput").addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addKeyword(); }
   });
-  $("kwReextract").addEventListener("click", function () {
+  if ($("kwMoreBtn")) $("kwMoreBtn").addEventListener("click", expandKeywords);
+  if ($("kwReextract")) $("kwReextract").addEventListener("click", function () {
     var it = findItem(currentId);
     if (!it) return;
     it.kwEdited = false;
@@ -4017,19 +4127,19 @@ function initDetail() {
     it.kw = uniqList((it.kwManual || []).concat(it.kwAuto), 10);
     it.upd = Date.now();
     kwSel = {};
-    renderKw(); renderDetailMeta(); maybeSync();
+    renderKw(); renderRefKw4(); renderDetailMeta(); maybeSync();
     toast("주제 키워드를 다시 뽑았어요 — " + (it.kwAuto.length ? it.kwAuto.join(", ") : "클러스터를 못 찾았어요"));
   });
 
-  // 유튜브
-  $("ytSearchBtn").addEventListener("click", function () { openYt("views"); });
-  $("ytShortsBtn").addEventListener("click", function () { openYt("shorts"); });
-  $("ytApiBtn").addEventListener("click", function () {
+  // 유튜브 (v17: 4단계는 키워드 칩 하나로 바로 Shorts 조회수순을 연다 — 별도 버튼 없음)
+  if ($("ytSearchBtn")) $("ytSearchBtn").addEventListener("click", function () { openYt("views"); });
+  if ($("ytShortsBtn")) $("ytShortsBtn").addEventListener("click", function () { openYt("shorts"); });
+  if ($("ytApiBtn")) $("ytApiBtn").addEventListener("click", function () {
     var q = currentKeywordQuery();
     if (!q) { toast("키워드를 먼저 골라 주세요"); return; }
     ytApiSearch(q);
   });
-  $("ytResults").addEventListener("click", function (e) {
+  if ($("ytResults")) $("ytResults").addEventListener("click", function (e) {
     var b = e.target.closest("[data-addvid]");
     if (!b) return;
     addBench("https://www.youtube.com/watch?v=" + b.dataset.addvid, b.dataset.vtitle, Number(b.dataset.vviews));
@@ -4043,6 +4153,8 @@ function initDetail() {
     $("benchUrl").value = "";
   });
   $("benchList").addEventListener("click", function (e) {
+    var mine = e.target.closest("[data-benchmine]");
+    if (mine) { focusHookForMine(); return; }
     var del = e.target.closest("[data-benchdel]");
     if (!del) return;
     var it = findItem(currentId);
@@ -4060,6 +4172,8 @@ function initDetail() {
     if (!b) return;
     b.memo = ta.value;
     it.upd = Date.now();
+    var pbox = $("benchPsy-" + b.id);
+    if (pbox) pbox.innerHTML = benchPsyHtml(b);
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () { maybeSync(); flashSaved(); }, 350);
   });
@@ -4420,7 +4534,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=17").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=18").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -4550,7 +4664,7 @@ function init() {
     planHuman: planHuman,
     planRunning: planRunning,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v17"
+    version: "content-inbox-v18"
   };
 }
 

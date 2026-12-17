@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
 
@@ -408,7 +408,7 @@
           <input class="inp" id="fUrl" type="url" inputmode="url" placeholder="벤치마킹할 링크를 넣어주세요! (인스타·유튜브·스레드 URL)" aria-label="레퍼런스 링크">
           <div class="refkw" id="refKw">
             <div class="refkw-head">
-              <b>이런 키워드들로 유튜브에서 검색해 보세요</b>
+              <b>🎬 이런 키워드로 유튜브에 검색해 보세요!</b>
               <span id="refKwHint">내 원문·캡션·CTA에서 뽑은 키워드</span>
             </div>
             <div class="refkw-chips" id="refKwChips"></div>
@@ -531,27 +531,25 @@
           <i class="intro-flow">키워드 → 유튜브 조회수순 → 3초 구조 메모 → 초반 3초 문장 → 훅 심리 12</i>
         </div>
 
-        <div class="section-title">주제·영감 키워드 <span class="hint-inline">1~3단계 글에서 주제를 추론 · 눌러서 선택</span></div>
-        <div class="kw-chips" id="kwChips"></div>
-        <div class="kw-add">
-          <input id="kwInput" type="text" placeholder="키워드 직접 추가 (Enter)" aria-label="키워드 추가">
-          <button class="btn-line" id="kwAdd" type="button">추가</button>
-          <button class="btn-line" id="kwReextract" type="button">다시 추출</button>
+        <!-- v17: 1단계와 같은 키워드 카드로 통일 (주제·영감 키워드 + 유튜브 벤치마크 통합) -->
+        <div class="refkw refkw4" id="refKw4Card">
+          <div class="refkw-head">
+            <b>🎬 이런 키워드로 유튜브에 검색해 보세요!</b>
+            <span id="refKw4Hint">1~3단계 글에서 뽑은 키워드</span>
+          </div>
+          <div class="refkw-chips" id="refKw4Chips"></div>
+          <div class="refkw-note" id="refKw4Note">키워드를 누르면 유튜브 Shorts 조회수순으로 바로 검색돼요</div>
+          <div class="refkw-more">
+            <button class="btn-line" id="kwMoreBtn" type="button">+ 키워드 더 뽑기</button>
+            <input id="kwInput" type="text" placeholder="키워드 직접 추가 (Enter)" aria-label="키워드 추가">
+            <button class="btn-line" id="kwAdd" type="button">추가</button>
+          </div>
         </div>
 
-        <div class="section-title">유튜브 벤치마크 <span class="hint-inline">조회수 높은 영상의 3초 구조를 가져오기</span></div>
-        <div class="yt-bar">
-          <button class="btn-line" id="ytSearchBtn" type="button">▶ 선택 키워드로 조회수순 검색</button>
-          <button class="btn-line" id="ytShortsBtn" type="button">▶ Shorts만 조회수순</button>
-          <button class="btn-line" id="ytApiBtn" type="button">⬇ 이 페이지에서 TOP 10 불러오기</button>
-        </div>
-        <div class="yt-note" id="ytNote">키워드를 누르면 그 키워드로 바로 검색할 수 있어요. 여러 개를 누르면 조합 검색이 됩니다.</div>
-        <div class="yt-results" id="ytResults"></div>
-
-        <div class="section-title">담아둔 벤치마크 <span class="hint-inline">URL · 초반 3초 구조 메모</span></div>
+        <div class="section-title">🎯 초반 3초 참고하기로 한 콘텐츠 URL <span class="hint-inline">초반 3초를 참고하기로 정한 영상 URL을 여기 넣어 주세요</span></div>
         <div class="bench-list" id="benchList"></div>
         <div class="kw-add" style="margin-top:8px">
-          <input id="benchUrl" type="url" inputmode="url" placeholder="벤치마크 영상 URL 붙여넣기" aria-label="벤치마크 URL">
+          <input id="benchUrl" type="url" inputmode="url" placeholder="초반 3초를 참고하기로 정한 영상 URL을 여기 넣어 주세요" aria-label="초반 3초 참고 콘텐츠 URL">
           <button class="btn-line" id="benchAdd" type="button">담기</button>
         </div>
 
@@ -560,19 +558,9 @@
           <div class="field-label"><span class="k">초반 3초 문장</span><span class="d">첫 줄 · 첫 1문장</span><span class="count" id="cHook"></span></div>
           <textarea class="ta short" id="fHook" placeholder="예) 퇴근하고 야식 못 참는 분들, 의지 탓하지 말고 편의점 딱 3가지만 외우세요."></textarea>
         </div>
-        <div class="hook-head">
-          <div class="hook-score" id="hookScore">
-            <span class="num" id="hookNum">0</span>
-            <span class="lbl">후킹<br>강도</span>
-          </div>
-          <div style="flex:1; min-width:140px">
-            <div class="meter"><i id="hookMeter" style="width:0%"></i></div>
-            <div class="yt-note" id="hookVerdict" style="margin-top:0">문장을 쓰면 바로 점검해 드려요.</div>
-          </div>
-        </div>
-        <div class="checks" id="hookChecks"></div>
+        <div class="psy-verdict" id="psyVerdict">문장을 쓰면 12가지 훅 심리 중 어디에 해당하는지 바로 알려드려요.</div>
 
-        <div class="section-title">훅 심리 12 <span class="hint-inline" id="psyScoreTxt">문장을 쓰면 12가지 심리를 채점해요</span></div>
+        <div class="section-title">훅 심리 12 <span class="hint-inline" id="psyScoreTxt">문장을 쓰면 12가지 중 몇 개가 걸리는지 보여드려요</span></div>
         <div class="psy-grid" id="psyGrid"></div>
         <div class="psy-tip" id="psyTip"></div>
 
@@ -974,11 +962,11 @@ create policy "own content update" on public.content_inbox_states
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- ═══════════ v17 5단계 완료 축하 — 폭죽 + 도파민 카드 ═══════════ -->
-<canvas class="party-confetti" id="partyCanvas" aria-hidden="true"></canvas>
 <div class="party" id="partyModal" role="dialog" aria-modal="true" aria-labelledby="partyTitle" hidden>
   <div class="party-scrim" id="partyScrim"></div>
+  <canvas class="party-confetti" id="partyCanvas" aria-hidden="true"></canvas>
   <div class="party-card" id="partyCard">
-    <div class="party-emoji" aria-hidden="true">🎉</div>
+    <div class="party-emoji" aria-hidden="true">🥳</div>
     <div class="party-eyebrow">기획 완료 · 도파민 충전</div>
     <h2 class="party-title" id="partyTitle">🎉 기획 1개 완성!!</h2>
     <p class="party-sub">이 흐름 그대로 <b>지금 바로 촬영하고 올려보자!</b><br>첫 발이 제일 중요해요 🚀</p>
@@ -993,6 +981,6 @@ create policy "own content update" on public.content_inbox_states
 <noscript><p style="padding:24px; text-align:center">콘텐츠 인박스를 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=17" defer></script>
+<script src="app.js?v=18" defer></script>
 </body>
 </html>

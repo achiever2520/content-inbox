@@ -1839,9 +1839,9 @@ body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
 /* 5단계 완료 축하 오버레이 */
 .party{position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:22px}
 .party[hidden]{display:none}
-.party-scrim{position:absolute; inset:0; background:rgba(16,22,33,.46); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px)}
+.party-scrim{position:absolute; inset:0; z-index:0; background:rgba(16,22,33,.46); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px)}
 .party-card{
-  position:relative; z-index:310; width:100%; max-width:352px;
+  position:relative; z-index:2; width:100%; max-width:352px;
   background:#fff; border-radius:22px; padding:22px 20px 17px; text-align:center;
   box-shadow:0 28px 64px rgba(15,23,42,.30), 0 2px 8px rgba(15,23,42,.10);
   animation:partyPop .36s cubic-bezier(.22,1.34,.36,1) both;
@@ -1861,7 +1861,8 @@ body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
 .party-actions{display:flex; flex-direction:column; gap:8px; margin-top:16px}
 .party-actions .btn-primary,.party-actions .btn-line{height:47px; border-radius:13px; font-size:14px; font-weight:800; width:100%}
 .party-foot{margin-top:10px; font-size:11.5px; line-height:1.5; color:#8B95A1; font-weight:600}
-.party-confetti{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:305; display:none}
+/* 폭죽은 스크림 위·카드 아래(z-index 1) — 카드 글자를 가리지 않는다 */
+.party-confetti{position:absolute; inset:0; z-index:1; width:100%; height:100%; pointer-events:none; display:none}
 .party-confetti.on{display:block}
 @media (prefers-reduced-motion:reduce){
   .party-card,.party-emoji{animation:none}
@@ -1941,3 +1942,57 @@ body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
 .caption-card textarea.ta{background:#fff; border-color:#DDD6FE}
 .caption-card textarea.ta:focus{border-color:#8B5CF6; box-shadow:0 0 0 3px rgba(139,92,246,.14)}
 .caption-card .yt-note{color:#6D28D9}
+
+/* v17 — 4단계: 1단계와 같은 키워드 카드(+키워드 더 뽑기) · 훅 심리 판정 박스 */
+.refkw-more{display:flex; gap:6px; margin-top:9px; flex-wrap:wrap; align-items:center}
+.refkw-more #kwMoreBtn{
+  height:32px; padding:0 10px; font-size:12px; font-weight:800;
+  color:var(--accent-ink); border-color:#C9D8FF; background:#fff;
+}
+.refkw-more #kwMoreBtn:hover{background:var(--accent-weak)}
+.refkw-more input{
+  flex:1 1 130px; min-width:110px; height:34px; padding:0 11px;
+  border:1px solid var(--line); border-radius:9px; background:#fff;
+  font-size:12.5px; color:var(--text);
+}
+.refkw-more input:focus{outline:none; border-color:#B9C6E8; box-shadow:0 0 0 3px rgba(46,100,254,.10)}
+.refkw-more #kwAdd{height:32px; padding:0 10px; font-size:12px}
+
+.psy-verdict{
+  margin:2px 0 12px; padding:11px 13px; border-radius:12px;
+  background:var(--surface2); border:1px solid var(--line);
+  font-size:12.5px; line-height:1.55; font-weight:700; color:var(--text2);
+}
+.psy-verdict b{color:var(--text); font-weight:900}
+.psy-verdict.hit{background:#EAF7F0; border-color:#BFE8D2; color:#0E7A4C}
+.psy-verdict.hit b{color:#0B6B42}
+.psy-verdict-sub{color:#3E7C60; font-weight:600}
+.psy-verdict.miss{background:#FFF1F1; border-color:#FFD1D1; color:#C81E1E}
+.psy-verdict.miss b{color:#A31212}
+
+/* v17 — 초반 3초 참고 콘텐츠: 영상 3초 문장 + 터진 심리 해설 + 내 문장 만들기 */
+.bench-label{
+  margin:10px 0 5px; font-size:11.5px; font-weight:800; color:var(--accent-ink);
+  letter-spacing:-.01em;
+}
+.bench-psy{
+  margin-top:8px; padding:10px 12px; border-radius:10px;
+  background:var(--surface2); border:1px solid var(--line);
+  font-size:12px; line-height:1.55; font-weight:600; color:var(--text2);
+}
+.bench-psy b{color:var(--text); font-weight:900}
+.bench-psy ul{margin:5px 0 0; padding-left:15px}
+.bench-psy li{margin:2px 0}
+.bench-psy.hit{background:#F3F8FF; border-color:#D5E4FF; color:#22407F}
+.bench-psy.hit .bench-psy-head{font-size:12px; font-weight:900; color:var(--accent-ink); margin-bottom:2px}
+.bench-psy.miss{background:#FFF1F1; border-color:#FFD1D1; color:#C81E1E}
+.bench-psy-cta{margin-top:9px; padding-top:9px; border-top:1px dashed #C9D8FF; font-size:12px; color:#22407F}
+.bench-mine{
+  display:inline-flex; align-items:center; margin-top:7px; height:32px; padding:0 11px;
+  font-size:12px; font-weight:800; color:#fff; background:var(--accent); border-color:var(--accent);
+}
+.bench-mine:hover{filter:brightness(1.05)}
+/* 심리 칩: 참고 영상에서 찾은 심리(★) / 내 문장에 실제로 들어간 심리(✓) */
+.psy.sug{background:#FFF7E6; border-color:#F5D68A; color:#8A5A00}
+.psy.sug b{color:#7A4E00}
+.psy.sug.hit{background:#EAF7F0; border-color:#BFE8D2; color:#0E7A4C}

@@ -14,7 +14,7 @@ import urllib.request
 from playwright.sync_api import sync_playwright
 
 BASE = (os.environ.get("CI_BASE") or "http://127.0.0.1:8791/").rstrip("/") + "/"
-SHOTS = os.environ.get("CI_SHOTS") or "/workspace/downloads/content-inbox-v17"
+SHOTS = os.environ.get("CI_SHOTS") or "/workspace/downloads/content-inbox-v18"
 LIVE = "--live" in sys.argv
 os.makedirs(SHOTS, exist_ok=True)
 
@@ -89,13 +89,13 @@ def main():
         nonce = "%08x" % int.from_bytes(os.urandom(4), "big")
         with urllib.request.urlopen(BASE + "index.html?t=" + nonce, timeout=30) as r:
             html = r.read().decode("utf-8", "replace")
-        check("라이브 index.html: styles.css?v=17", "styles.css?v=17" in html, "")
-        check("라이브 index.html: app.js?v=17", "app.js?v=17" in html, "")
+        check("라이브 index.html: styles.css?v=18", "styles.css?v=18" in html, "")
+        check("라이브 index.html: app.js?v=18", "app.js?v=18" in html, "")
         check("라이브 index.html: 캡션 첫 문장 가이드", "캡션은 첫 문장이 생명!" in html, "")
         check("라이브 index.html: 축하 카드 문구", "기획 1개 완성" in html and "촬영하고 올려보자" in html, "")
         with urllib.request.urlopen(BASE + "sw.js?t=" + nonce, timeout=30) as r:
             sw = r.read().decode("utf-8", "replace")
-        check("라이브 sw.js: CACHE content-inbox-v17", 'const CACHE = "content-inbox-v17"' in sw, "")
+        check("라이브 sw.js: CACHE content-inbox-v18", 'const CACHE = "content-inbox-v18"' in sw, "")
         with urllib.request.urlopen(BASE + "styles.css?t=" + nonce, timeout=30) as r:
             css = r.read().decode("utf-8", "replace")
         check("라이브 styles.css: orig-ref 4줄 제한 없음",
@@ -103,7 +103,7 @@ def main():
         check("라이브 styles.css: 초안 카드 앰버 틴트(#FFFBEB)", "#FFFBEB" in css and ".draft-card" in css, "")
         with urllib.request.urlopen(BASE + "app.js?t=" + nonce, timeout=30) as r:
             js = r.read().decode("utf-8", "replace")
-        check("라이브 app.js: CI.version v17", 'version: "content-inbox-v17"' in js, "")
+        check("라이브 app.js: CI.version v18", 'version: "content-inbox-v18"' in js, "")
         check("라이브 app.js: 2·3단계 카운터 글자수만",
               "cProblem: 1" in js and "cSolution: 1" in js and "cDraft: 1" in js, "")
         check("라이브 app.js: 폭죽·축하·초안 자동 채움",
@@ -351,6 +351,87 @@ def main():
         ph_plan = page.get_attribute("#fPlan", "placeholder")
         check("최종 기획본 placeholder = 다이어트 스토리",
               "100kcal 야식 3선" in ph_plan and "오늘 밤부터 써먹어 보세요" in ph_plan, ph_plan[:80])
+
+        # ── ⑪ 4단계 키워드 카드(1단계와 동일)·더 뽑기 / 심리 판정 ──
+        page.click('#dtSteps button[data-step="4"]')
+        page.wait_for_timeout(500)
+        check("4단계 키워드 카드 = 1단계와 같은 refkw", page.evaluate(
+            "() => { var a=document.getElementById('refKw4Card'), b=document.getElementById('refKw');"
+            "return !!a && !!b && a.className.indexOf('refkw')===0 && b.className.indexOf('refkw')===0"
+            " && !!a.querySelector('.refkw-head') && !!a.querySelector('.refkw-chips'); }"))
+        check("4단계 키워드 카드 제목", "🎬 이런 키워드로 유튜브에 검색해 보세요!" in page.inner_text("#refKw4Card"))
+        chips = page.eval_on_selector_all("#refKw4Chips .refkw-chip", "els => els.map(e=>e.textContent.trim())")
+        check("4단계 키워드 칩이 보임", len(chips) >= 5, chips)
+        check("키워드 칩에 유튜브로 가는 링크 아이콘", page.evaluate(
+            "() => !!document.querySelector('#refKw4Chips .refkw-chip svg')"))
+        check("옛 유튜브 버튼 3종 삭제", page.evaluate(
+            "() => !document.getElementById('ytSearchBtn') && !document.getElementById('ytShortsBtn')"
+            " && !document.getElementById('ytApiBtn') && !document.getElementById('ytResults')"))
+        check("'키워드 더 뽑기' 버튼", page.is_visible("#kwMoreBtn"))
+        n_before = len(chips)
+        page.click("#kwMoreBtn")
+        page.wait_for_timeout(600)
+        chips2 = page.eval_on_selector_all("#refKw4Chips .refkw-chip", "els => els.map(e=>e.textContent.trim())")
+        check("더 뽑기 → 8~12개로 늘어남", n_before < len(chips2) and len(chips2) >= 8, [n_before, len(chips2)])
+        check("더 뽑은 키워드도 저장됨", len(item0(page).get("kwAuto") or []) >= 8, len(item0(page).get("kwAuto") or []))
+        page.screenshot(path=os.path.join(SHOTS, "step4_keywords_mobile.png"))
+
+        check("4단계 벤치마크 이름", "🎯 초반 3초 참고하기로 한 콘텐츠 URL" in page.inner_text('section[data-panel="4"]'),
+              page.inner_text('section[data-panel="4"] .section-title')[:60])
+        check("참고 콘텐츠 URL 안내·placeholder",
+              "초반 3초를 참고하기로 정한 영상 URL을 여기 넣어 주세요" in page.inner_text('section[data-panel="4"]')
+              and page.get_attribute("#benchUrl", "placeholder") == "초반 3초를 참고하기로 정한 영상 URL을 여기 넣어 주세요")
+
+        check("후킹 강도 점수·!목록 삭제", page.evaluate(
+            "() => !document.getElementById('hookScore') && !document.getElementById('hookMeter')"
+            " && !document.getElementById('hookChecks') && !document.getElementById('hookVerdict')"))
+        check("심리 판정 박스 있음", page.is_visible("#psyVerdict"))
+        page.fill("#fHook", "")
+        page.wait_for_timeout(400)
+        check("심리 판정 초기 안내", "어디에 해당하는지" in page.inner_text("#psyVerdict"), page.inner_text("#psyVerdict"))
+        page.fill("#fHook", "퇴근하고 야식 못 참는 분들, 의지 탓하지 말고 편의점 딱 3가지만 외우세요.")
+        page.wait_for_timeout(500)
+        vhit = page.inner_text("#psyVerdict")
+        check("해당 심리 → 번호·이름 피드백", "✅" in vhit and "번" in vhit and "해당해요!" in vhit, vhit)
+        check("해당 심리 칩 하이라이트", page.evaluate(
+            "() => Array.from(document.querySelectorAll('#psyGrid .psy.hit')).length >= 1"))
+        page.screenshot(path=os.path.join(SHOTS, "step4_psy_hit_mobile.png"))
+        page.fill("#fHook", "편의점 야식 추천 목록입니다")
+        page.wait_for_timeout(500)
+        vmiss = page.inner_text("#psyVerdict")
+        check("해당 없음 → 삐빅 피드백", "삐빅" in vmiss and "전혀 해당이 안 돼요" in vmiss, vmiss)
+        check("해당 없음 → 빨간 박스(.miss)", "miss" in (page.get_attribute("#psyVerdict", "class") or ""))
+        page.screenshot(path=os.path.join(SHOTS, "step4_psy_miss_mobile.png"))
+        page.fill("#fHook", "")
+        page.wait_for_timeout(300)
+
+        # ── ⑫ 참고 콘텐츠: 영상의 3초 문장 → 터진 심리 해설 → 내 문장 만들기 ──
+        page.fill("#benchUrl", "https://www.youtube.com/shorts/abc12345")
+        page.click("#benchAdd")
+        page.wait_for_timeout(700)
+        check("참고 콘텐츠 담김", page.eval_on_selector_all("#benchList .bench", "e=>e.length") == 1,
+              page.inner_text("#benchList")[:60])
+        check("'이 영상의 초반 3초 문장' 라벨", "이 영상의 초반 3초 문장을 적어 주세요" in page.inner_text("#benchList"))
+        page.fill("#benchList [data-benchmemo]", "이거 모르고 인스타 하면 1년 날리시는 거예요")
+        page.wait_for_timeout(700)
+        bpsy = page.inner_text("#benchList .bench-psy")
+        check("터진 심리 해설 노출", "🧠 터진 심리 해설" in bpsy and "손실 회피" in bpsy, bpsy)
+        check("심리 해설에 한 줄 설명", "—" in bpsy and len(bpsy) > 30, bpsy)
+        check("내 문장 만들기 안내", "똑같이 자극해서 내 문장을 써 보세요" in bpsy, bpsy)
+        page.screenshot(path=os.path.join(SHOTS, "step4_bench_psy_mobile.png"))
+        page.click("[data-benchmine]")
+        page.wait_for_timeout(600)
+        check("내 문장 만들기 → 훅 칸으로 이동", page.evaluate(
+            "() => document.activeElement && document.activeElement.id === 'fHook'"))
+        check("참고 심리 칩 ★ 하이라이트", page.evaluate(
+            "() => document.querySelectorAll('#psyGrid .psy.sug').length >= 1"))
+        check("참고 영상 문장 저장", ((item0(page).get("bench") or [{}])[0] or {}).get("memo", "").startswith("이거 모르고"),
+              ((item0(page).get("bench") or [{}])[0] or {}).get("memo", ""))
+        page.fill("#benchList [data-benchmemo]", "편의점 야식 추천 목록입니다")
+        page.wait_for_timeout(650)
+        bpsy2 = page.inner_text("#benchList .bench-psy")
+        check("참고 문장 해당 없음 → 삐빅", "뚜렷이 걸리는 포인트가 안 보여요" in bpsy2, bpsy2)
+        page.screenshot(path=os.path.join(SHOTS, "step4_bench_miss_mobile.png"))
         page.screenshot(path=os.path.join(SHOTS, "step4_hook_placeholder_mobile.png"))
 
         # ── ⑤ 5단계 완료 → 폭죽 + 축하 카드 ──
