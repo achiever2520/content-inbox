@@ -31,6 +31,14 @@ os.makedirs(OUT, exist_ok=True)
 results = []
 
 
+def set_table_ok():
+    """content_inbox_states 테이블이 있는 상태로 (v10: 계정 메타데이터 저장 제거 → 테이블만 사용)"""
+    req = urllib.request.Request("http://127.0.0.1:%d/__mock/mode" % PORT,
+                                 data=json.dumps({"mode": "ok"}).encode(),
+                                 headers={"Content-Type": "application/json"})
+    urllib.request.urlopen(req).read()
+
+
 def check(name, ok, detail=""):
     results.append((name, bool(ok), str(detail)))
     print(("PASS " if ok else "FAIL ") + name + ((" | " + str(detail)) if detail and not ok else ""))
@@ -211,12 +219,12 @@ def run():
             return { has: !!r, keys: keys };
         }""")
         check("서비스워커 등록됨", sw["has"], sw)
-        check("SW 캐시 버전 v9", any("content-inbox-v9" in k for k in sw["keys"]), sw["keys"])
+        check("SW 캐시 버전 v10", any("content-inbox-v10" in k for k in sw["keys"]), sw["keys"])
         page.evaluate("""async () => {
             const r = await navigator.serviceWorker.getRegistration();
             if (r) { try { await r.update(); } catch (e) {} }
             const keys = await caches.keys();
-            for (const k of keys) { if (k !== 'content-inbox-v9') { await caches.delete(k); } }
+            for (const k of keys) { if (k !== 'content-inbox-v10') { await caches.delete(k); } }
         }""")
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector("#grid")
@@ -300,6 +308,7 @@ def run():
 
         # ═════════ 5. 통합 — 비로그인 로컬 아이디어가 로그인 순간 계정으로 ═════════
         urllib.request.urlopen("http://127.0.0.1:%d/__mock/reset" % PORT).read()
+        set_table_ok()
         ctxA, pageA = H.open_ctx(browser, logged_out=False, width=1280, height=800)
         pageA.goto(BASE, wait_until="domcontentloaded")
         pageA.wait_for_selector("#grid")
@@ -308,7 +317,7 @@ def run():
         pageA.press("#composerInput", "Enter")
         pageA.wait_for_timeout(1800)
         st = json.loads(urllib.request.urlopen("http://127.0.0.1:%d/__mock" % PORT).read())
-        remote_items = st["meta"].get("content_inbox_state", {}).get("items", [])
+        remote_items = (st["table"] or {}).get("items", [])
         check("통합 준비: 계정(원격)에 아이디어 1개", len(remote_items) == 1, len(remote_items))
         pageA.close(); ctxA.close()
 
@@ -333,8 +342,8 @@ def run():
         check("통합: 원격 아이디어도 함께 있음", any("유튜브 미드폼 기획" in t for t in merged), merged)
 
         st2 = json.loads(urllib.request.urlopen("http://127.0.0.1:%d/__mock" % PORT).read())
-        pushed = st2["meta"].get("content_inbox_state", {}).get("items", [])
         imported = st2["table"] or {}
+        pushed = imported.get("items", [])
         pushed_texts = [i.get("text", "") for i in pushed]
         check("통합: 병합 결과가 계정으로 업로드됨(4개)", len(pushed) == 4, pushed_texts)
         check("통합: 업로드에 로컬 아이디어 포함", all(any(l["text"] in t for t in pushed_texts) for l in LOCAL), pushed_texts)

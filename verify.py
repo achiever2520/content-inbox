@@ -135,6 +135,7 @@ MOCK_JS = r"""
     onAuthStateChange: function(cb){ window.__authCb = cb; return { data:{ subscription:{ unsubscribe:function(){} } } }; },
     getUser: function(){ return read().then(function(st){ return { data:{ user: mkUser(st.meta) }, error:null }; }); },
     updateUser: function(payload){
+      window.__updateUserCalls = (window.__updateUserCalls || 0) + 1;
       return post("/__mock/meta", (payload && payload.data) || {}).then(function(st){
         return { data:{ user: mkUser(st.meta) }, error:null };
       });
@@ -297,10 +298,9 @@ def run():
 
         check("OAuth redirectTo = 배포 주소", page.evaluate("() => CI.oauthRedirect()") == VIEW)
 
-        big = {"v": 2, "updatedAt": 1, "items": [{"id": "x", "text": "가" * 500, "upd": 1,
-               "stage": {"plan": "나" * 400000}}], "deleted": {}}
-        meta = page.evaluate("s => CI.metaSnapOf(s)", big)
-        check("계정 백업이 커지면 요약본(lite)", meta.get("lite") == 1 and len(meta["items"][0]["stage"]["plan"]) <= 600, str(meta.get("lite")))
+        # v10: 계정 메타데이터(user_metadata) 저장·요약본 경로 자체를 없앴다 (JWT 비대화 방지)
+        check("계정 메타데이터 요약본 경로 제거(metaSnapOf 없음)", page.evaluate("() => typeof CI.metaSnapOf") == "undefined",
+              page.evaluate("() => typeof CI.metaSnapOf"))
 
         # ═════════ 2. 입력 · 카드 · 필터 ═════════
         check("처음엔 빈 상태 안내", page.is_visible("#emptyState"))
@@ -691,6 +691,9 @@ def run():
 
         # ═════════ 9. 기기 두 대 동기화 (mock) ═════════
         urllib.request.urlopen("http://127.0.0.1:%d/__mock/reset" % PORT).read()
+        urllib.request.urlopen(urllib.request.Request(
+            "http://127.0.0.1:%d/__mock/mode" % PORT, data=json.dumps({"mode": "ok"}).encode(),
+            headers={"Content-Type": "application/json"})).read()
         ctxA, pageA = open_ctx(browser, logged_out=False)
         pageA.goto(BASE, wait_until="domcontentloaded")
         pageA.wait_for_selector("#grid")
@@ -699,8 +702,11 @@ def run():
         pageA.press("#composerInput", "Enter")
         pageA.wait_for_timeout(1800)
         st = json.loads(urllib.request.urlopen("http://127.0.0.1:%d/__mock" % PORT).read())
-        saved = st["meta"].get("content_inbox_state", {}).get("items", [])
-        check("로그인 저장 → 계정 백업에 기록", len(saved) == 1, len(saved))
+        saved = (st["table"] or {}).get("items", [])
+        check("로그인 저장 → content_inbox_states 테이블에 기록", len(saved) == 1, len(saved))
+        check("계정 정보(user_metadata)에는 저장하지 않음", "content_inbox_state" not in st["meta"], list(st["meta"].keys()))
+        check("updateUser 호출 0회", pageA.evaluate("() => window.__updateUserCalls || 0") == 0,
+              pageA.evaluate("() => window.__updateUserCalls || 0"))
         pageA.locator(".card [data-done]").first.click()
         pageA.wait_for_timeout(1500)
         pageA.click('#mainTabs button[data-view="dash"]')

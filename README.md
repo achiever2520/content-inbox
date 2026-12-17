@@ -6,7 +6,7 @@
 
 - 라이브: `https://achiever2520.github.io/content-inbox/`
 - 계정: 인박스·훅팟과 같은 Supabase 프로젝트(`bdppkxapsetbbjjpqmah`) — 카카오 / 구글 / 이메일 로그인
-- 저장: `localStorage(content_inbox_v1)` + **보조 안전 사본 `localStorage(content_inbox_v1_backup)`** + Supabase 테이블 `content_inbox_states` + `user_metadata.content_inbox_state` 다중 백업
+- 저장: `localStorage(content_inbox_v1)` + **보조 안전 사본 `localStorage(content_inbox_v1_backup)`** + Supabase 테이블 `content_inbox_states` (v10부터 **계정 메타데이터에는 저장하지 않습니다**)
 - 기존 `memo_inbox` · `hookpod_states` 데이터는 읽지도 쓰지도 않음(키·테이블 완전 분리)
 
 ## 화면 · 기능
@@ -108,6 +108,7 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | `verify_caption_cta.py` | v8 검증 43개 — 캡션·CTA 두 칸, 옛 `stage.brain` 마이그레이션·원본 보존, 원문 칸 자동 확장, 🎙️ 예상 나레이션(455자=1분 10초) |
 | `verify_caption_cta.py` (`CI_BASE` 모드) | 같은 검증을 **배포 라이브 URL**에서 실행 — `CI_BASE=https://achiever2520.github.io/content-inbox/ CI_SHOTS=… python3 projects/content-inbox/verify_caption_cta.py` |
 | `verify_track.py` | v9 검증 122개 — 대시보드 제작 트래킹(기획·촬영·편집·업로드), 기획 완료=3단계 해결책, 달력 배지·날짜 시트 원탭, 레퍼런스 링크 키워드 유튜브 검색, 유형 이름 변경 호환, 백업 바 숨김, 캡션/CTA 마이크 제거 (390·1280) |
+| `instagram-token-guide.html` · `instagram-token-guide.pdf` | 4050용 인스타 액세스 토큰 발급 설명서(9쪽 A4) — Playwright `page.pdf()`로 렌더링 |
 | `make_icons.py` | 아이콘 생성(PIL) |
 
 ## 로컬 데이터 보존 설계 (2026-12-16 v3)
@@ -122,6 +123,26 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | ④ 로그인 시 병합 | 로그인하는 순간 `pullRemote()` → `mergeSnapshots(로컬, 원격)`으로 **항목 단위 병합**(`upd` 최신 우선, 삭제 톰스톤 90일) 후 결과를 계정으로 업로드. 로그인 전 아이디어에 `pending`이 붙어 있고, 병합 뒤 토스트로 "공유해 둔 N개도 계정에 올렸습니다"를 알립니다. |
 | ⑤ 1탭 JSON 백업 | 로그인 전 + 아이디어가 있을 때 인박스 위에 **백업 안내 바**(`이 기기에만 있는 아이디어 N개 · JSON 백업`)가 뜨고, 버튼 한 번으로 파일이 내려받아집니다. 설정 맨 위에도 **JSON 파일로 백업 / JSON 불러오기**가 있습니다(`exportJson()`·`importJson()` → 불러오기는 덮어쓰기가 아니라 병합). |
 | ⑥ 서비스워커 | `sw.js`는 `localStorage`를 건드리지 않습니다. 캐시 이름만 `content-inbox-v8`로 올려 새 코드가 확실히 반영됩니다. |
+
+## 검증 결과 (2026-12-17 — v10: 인스타 토큰 발급·동기화 · 4050 PDF 설명서 · 계정 메타데이터 저장 제거)
+
+사은 님이 Meta(Unified Login)에서 직접 발급한 토큰을 앱에 넣고 게시물을 자동으로 불러올 수 있게 했습니다.
+
+- **인스타그램 계정 연결 (대시보드)**
+  - `Instagram 액세스 토큰`(`type=password` + **보기/숨기기 토글**), `IG 계정 ID`(선택), **[토큰 저장]**, **[인스타 게시물 동기화]**, [연결 해제]
+  - 토큰·IG 계정 ID는 `localStorage`(`content_inbox_igtoken_v1` · `content_inbox_iguser_v1`)에만 저장 — 코드·공개 파일에 넣지 않음
+  - **API 호환**: `IG…` 토큰 → `https://graph.instagram.com/v21.0/me/media` / `EAA…`(Unified Login·시스템 사용자·페이지 토큰) → `graph.facebook.com/v21.0/me/accounts?fields=instagram_business_account{id,username}` 로 IG 비즈니스 ID를 찾아 `/{ig_id}/media`, 없으면 입력한 IG 계정 ID → 그것도 없으면 `graph.instagram.com/me/media`
+  - 실패하면 Meta의 `error.message`를 **한국어 안내**로 보여 줌(만료·권한·계정 ID·요청 과다 등)
+  - 불러온 게시물은 `permalink`/`id` 기준 중복 없이 합쳐지고, **`timestamp` 날짜가 업로드 완료일로 집계**되어 대시보드 일별 업로드 수·달력·날짜 시트에 자동 반영. 카드에 같은 링크가 있으면 두 번 세지 않습니다.
+- **📄 4050용 PDF 설명서**: `instagram-token-guide.pdf` (9쪽, A4, 본문 12.5pt·큰 제목·번호 스텝 카드·안심 박스) + 토큰 입력칸 아래 다운로드 버튼(`download` + `새 탭에서 보기`). 원본 `instagram-token-guide.html`에서 Playwright(Chromium) PDF로 렌더링.
+- **계정 메타데이터 저장 제거(중요)**: `auth.updateUser({data:{content_inbox_state}})` 경로를 **완전히 삭제**했습니다. 이 호출이 세션 JWT를 138KB까지 키워 같은 브라우저의 `my-finance`까지 `Failed to fetch`로 실패시켰습니다. 이제 저장은 **`content_inbox_states` 테이블 upsert/select만** 사용합니다. 예전 값은 설정의 **‘계정에 남은 예전 백업 지우기(권장)’** 로 사용자가 직접 지울 수 있습니다.
+- `sw.js` 캐시 `content-inbox-v10`, PDF도 앱 껍데기 캐시에 포함. (PDF를 새 탭으로 열 때 `index.html` 캐시를 덮어쓰던 문제도 함께 수정)
+
+**검증**
+- 신규/보강 `verify_track.py` **150/150 PASS** — 인스타 토큰 UI·보기 토글·저장 위치, IG 경로(`graph.instagram.com/v21.0/me/media`), EAA 경로(`/me/accounts` → `/{ig_id}/media`), IG 계정 ID 직접 입력 경로, Meta 오류 한국어 안내, 게시물 2개 반영·업로드 집계·달력 배지, 기존 7건 보존, PDF 버튼(`download`·새 탭), 콘솔 에러 0
+- `verify.py` **126/126** — `updateUser` **호출 0회**, `user_metadata`에 `content_inbox_state` 없음, 테이블에 저장됨, `metaSnapOf` 제거 확인
+- `verify_fab_backup.py` **56/56**(테이블 모드로 로그인 병합) · `verify_top_save.py` **39/39** · `verify_ios_keyboard.py` **29/29** · `verify_title_pickers.py` **40/40** · `verify_caption_cta.py` **43/43**
+- PDF 9쪽 전체를 이미지로 검수(표지·준비물·1~7단계·자주 막히는 곳·점검표), 페이지 넘침/겹침 없음
 
 ## 검증 결과 (2026-12-17 — v9: 대시보드 제작 트래킹(기획·촬영·편집·업로드) · 레퍼런스 링크 키워드 검색 · 유형 이름 변경 · 백업 바 숨김 · 캡션/CTA 마이크 제거)
 
@@ -217,11 +238,11 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 
 ## 동기화 설계 (데이터 유실 방지)
 
-- `pushRemote()`: 테이블 upsert와 `updateUser(metadata)`를 **독립 실행** — 하나가 실패해도 다른 쪽은 저장
-- `pullRemote()`: 테이블 + `getUser()`(서버 최신 metadata) → `mergeSnapshots()`로 3중 병합
+- `pushRemote()`: **`content_inbox_states` 테이블 upsert만** (v10 — `updateUser` 메타데이터 저장 경로 제거)
+- `pullRemote()`: **테이블 select만** → `mergeSnapshots()`로 로컬과 병합 (v10 — `getUser()` 메타데이터 읽기 제거)
 - 항목마다 `upd` 타임스탬프, 삭제는 **톰스톤**(90일) → 다른 기기에서 지운 것이 되살아나지 않음
 - 완료/업로드 기록, 월별 목표(`goals`), 인스타 게시물(`ig.posts`)도 같은 스냅샷에 들어가 기기 간에 병합됩니다(수동 분류한 유형이 우선).
-- 계정 백업(metadata)이 18만 자를 넘으면 **요약본(lite)**으로 저장(원문이 있는 쪽이 항상 이김). 썸네일 DataURL은 lite에서 빠지므로, 썸네일을 많이 쓰면 `supabase_content_inbox.sql`로 테이블 저장을 켜세요.
+- **왜 메타데이터 저장을 없앴나**: `auth.updateUser({data:{content_inbox_state}})`는 세션 JWT에 스냅샷이 그대로 실려 **토큰이 138KB까지 커지고**, 같은 브라우저의 다른 앱(`my-finance`) 요청까지 `Failed to fetch`로 실패했습니다. 그래서 저장은 테이블 하나로만 합니다. 예전 버전이 계정에 남긴 값은 설정의 **‘계정에 남은 예전 백업 지우기(권장)’** 버튼으로 한 번만 지우면 토큰이 다시 가벼워집니다(버튼은 사용자가 직접 누를 때만 `updateUser({content_inbox_state:null})`를 호출합니다).
 - 로그인 버튼: 카카오·구글로 이동했다가 **외부 앱에서 돌아오면** `pageshow`/`visibilitychange`/`focus`에서 버튼이 자동 복구되고 `getSession()`을 다시 확인합니다(버튼이 "이동 중…"에 갇히지 않음).
 
 ## 배포
@@ -248,6 +269,7 @@ FAB·데이터 보존은 `verify_fab_backup.py`로 따로 확인합니다 → `5
 ## 남은 사용자 설정(1회)
 
 1. **Supabase → Authentication → URL Configuration → Redirect URLs**에 `https://achiever2520.github.io/content-inbox/` 추가
+1-1. **설정 → ‘계정에 남은 예전 백업 지우기(권장)’** 한 번 눌러 두기 (예전 metadata의 `content_inbox_state` 제거 → 로그인 토큰이 다시 가벼워짐)
 2. **구글 로그인**: Supabase Authentication → Providers → Google에 Client ID/Secret 입력 후 켜기 (현재 `provider is not enabled`)
 3. (선택) `supabase_content_inbox.sql` 실행 → 앱 설정에서 '지금 동기화'
 4. (선택) YouTube Data API v3 키 → 앱 설정

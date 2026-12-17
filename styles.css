@@ -1624,3 +1624,43 @@ body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
   .tkb{font-size:8px; padding:1px 2px}
   .cal-tk{gap:1px}
 }
+
+/* v9.1 — 인스타 토큰 입력(보기 토글) · 동기화 버튼 */
+.ig-token-wrap{position:relative; flex:1 1 260px; min-width:0; display:flex}
+.ig-token-wrap .inp{padding-right:58px; height:38px; border-radius:10px}
+.ig-eye{
+  position:absolute; right:5px; top:5px; height:28px; padding:0 9px; border-radius:7px;
+  border:1px solid var(--line); background:#fff; font-size:11px; font-weight:800; color:var(--text2);
+}
+.ig-eye[aria-pressed="true"]{background:var(--accent-weak); border-color:#BBD1FF; color:var(--accent-ink)}
+.ig-acts{gap:6px}
+.ig-acts .btn-primary{flex:1 1 180px}
+.ig-acts .btn-line{flex:0 0 auto}
+@media (max-width:700px){
+  .ig-token-wrap{flex:1 1 100%}
+  .ig-acts .btn-line,.ig-acts .btn-primary{flex:1 1 100%}
+}
+
+/* v9.1 — 4050 토큰 발급 설명서(PDF) 안내 */
+.ig-guide-row{display:flex; align-items:stretch; gap:6px; flex-wrap:wrap; margin:2px 0 10px}
+.ig-guide{
+  flex:1 1 260px; min-width:0; display:flex; align-items:center; gap:9px;
+  padding:11px 13px; border-radius:12px; text-decoration:none;
+  border:1.5px solid #BBD1FF; background:#F4F8FF;
+  transition:background .14s, border-color .14s;
+}
+.ig-guide:hover{background:#EAF1FF; border-color:#9CBEFF}
+.ig-guide-ic{font-size:20px; line-height:1; flex:0 0 auto}
+.ig-guide-tx{min-width:0}
+.ig-guide-tx b{display:block; font-size:12.5px; font-weight:800; color:#1B49C8; letter-spacing:-.02em; line-height:1.4}
+.ig-guide-tx i{display:block; font-style:normal; font-size:10.5px; font-weight:700; color:#7C90B8; margin-top:2px}
+.ig-guide-open{
+  flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center;
+  padding:0 11px; border-radius:12px; border:1px solid var(--line); background:#fff;
+  font-size:11.5px; font-weight:800; color:var(--text2); text-decoration:none; white-space:nowrap;
+}
+.ig-guide-open:hover{border-color:var(--line-strong); color:var(--text)}
+@media (max-width:700px){
+  .ig-guide{flex:1 1 100%}
+  .ig-guide-open{flex:1 1 100%; height:36px}
+}

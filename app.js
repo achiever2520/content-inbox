@@ -37,12 +37,13 @@ var LS = "content_inbox_v1";
 var LS_BACKUP = "content_inbox_v1_backup";   // 보조 안전 사본 — 주 키(LS)는 절대 지우거나 바꾸지 않는다
 var BACKUP_BAR_LS = "content_inbox_backupbar_hidden_v1";
 var YTKEY_LS = "content_inbox_ytkey_v1";
-var IGKEY_LS = "content_inbox_igtoken_v1";   // 인스타 토큰은 이 기기에만
+var IGKEY_LS = "content_inbox_igtoken_v1";   // 인스타 토큰은 이 기기에만 (코드·공개 파일에 절대 넣지 않음)
+var IGUID_LS = "content_inbox_iguser_v1";    // IG 계정 ID도 이 기기에만
 var SB_URL = "https://bdppkxapsetbbjjpqmah.supabase.co";
 var SB_KEY = "sb_publishable_LlQofBnccSfardEgnlTrPA_I3TK2415";
 var SB_TABLE = "content_inbox_states";
-var META_KEY = "content_inbox_state";
-var META_BUDGET = 180000;           // 계정 백업 스냅샷 상한(글자)
+var META_KEY = "content_inbox_state"; // v10: 읽지도 쓰지도 않는다. 예전 계정 백업 키(정리 버튼에서만 이름 사용)
+var META_BUDGET = 180000;            // (옛 요약본 기준 · 지금은 쓰지 않음)
 var VIEW_BASE = "https://achiever2520.github.io/content-inbox/";
 
 /* ───────────────────────── 2. 자동 분류 ───────────────────────── */
@@ -766,31 +767,9 @@ function mergeIg(x, y) {
   return { handle: handle, posts: posts.slice(0, 400), at: Math.max(x.at || 0, y.at || 0) };
 }
 
-/* 계정 백업은 크면 요약본으로 — JWT·요청이 무거워지는 것을 막는다.
-   요약본은 lite 표시가 붙고, 병합할 때 원문이 있는 쪽이 항상 이긴다. */
-function metaSnapOf(snap) {
-  var str = JSON.stringify(snap);
-  if (str.length <= META_BUDGET) return snap;
-  var liteItems = (snap.items || []).map(function (it) {
-    var c = JSON.parse(JSON.stringify(it));
-    c.lite = 1;
-    c.text = cut(c.text, 500);
-    c.memo = cut(c.memo, 200);
-    c.thumb = /^https?:/i.test(c.thumb || "") ? cut(c.thumb, 900) : "";
-    if (c.stage) { for (var k in c.stage) c.stage[k] = cut(c.stage[k], 600); }
-    c.bench = (c.bench || []).slice(0, 4).map(function (b) { return { id: b.id, url: b.url, title: cut(b.title, 120), views: b.views, memo: cut(b.memo, 240) }; });
-    return c;
-  });
-  var ig = snap.ig || {};
-  var posts = (ig.posts || []).slice(0, 90).map(function (p) {
-    return {
-      id: p.id, caption: cut(p.caption, 160), mediaType: p.mediaType, mediaUrl: cut(p.mediaUrl, 300),
-      thumb: /^https?:/i.test(p.thumb || "") ? cut(p.thumb, 700) : "", permalink: cut(p.permalink, 300),
-      ts: p.ts, type: p.type, manual: p.manual, at: p.at
-    };
-  });
-  return { v: 2, lite: 1, updatedAt: snap.updatedAt, items: liteItems, deleted: snap.deleted, ig: { handle: ig.handle, posts: posts, at: ig.at }, goals: snap.goals };
-}
+/* v10: 계정 메타데이터(user_metadata)에 스냅샷을 저장하지 않는다.
+   updateUser({data:{content_inbox_state}})는 세션 JWT를 수백 KB로 불려 다른 앱(my-finance 등)의
+   요청까지 실패시켰다. 저장은 오직 Supabase 테이블(content_inbox_states) upsert/select만 쓴다. */
 
 function setSyncPill(kind, detail) {
   var el = $("syncPill");
@@ -829,9 +808,8 @@ function pushRemote() {
   if (tableState === "missing" && Date.now() > tableRetryAt) tableState = "unknown";
   pushBusy = true;
   var snap = snapshot();
-  var meta = metaSnapOf(snap);
   var userId = authUser.id;
-  var tableOk = false, metaOk = false, tableErr = "", metaErr = "";
+  var tableOk = false, tableErr = "";
 
   var tableStep;
   if (tableState !== "missing") {
@@ -843,25 +821,13 @@ function pushRemote() {
       else { tableState = "ok"; tableOk = true; }
     }).catch(function (e) { tableErr = markTableMissing((e && e.message) || String(e)); });
   } else {
-    tableErr = "테이블 사용 안 함";
+    tableErr = "content_inbox_states 테이블이 아직 없어요";
     tableStep = Promise.resolve();
   }
 
-  var payload = {};
-  payload[META_KEY] = meta;
-  var metaStep = sbClient.auth.updateUser({ data: payload }).then(function (res) {
-    if (res && res.error) { metaErr = res.error.message || "updateUser 실패"; return; }
-    metaOk = true;
-    if (res && res.data && res.data.user) authUser = res.data.user;
-  }).catch(function (e) { metaErr = (e && e.message) || String(e); });
-
-  return Promise.all([tableStep, metaStep]).then(function () {
+  return tableStep.then(function () {
     pushBusy = false;
-    if (tableOk || metaOk) {
-      if (meta && meta.lite && !tableOk && !liteNudged) {
-        liteNudged = true;
-        toast("아이디어가 많아져 계정 백업을 요약본으로 저장했어요 — 설정에서 Supabase 테이블을 켜면 전체가 안전하게 저장됩니다", 5200);
-      }
+    if (tableOk) {
       if (state.items.some(function (i) { return i.pending; })) {
         state.items.forEach(function (i) { delete i.pending; });
         pendingCount = 0;
@@ -869,7 +835,7 @@ function pushRemote() {
       }
       setSyncPill("saved"); syncSettingsState(); return true;
     }
-    setSyncPill("error", metaErr || tableErr || "저장 실패");
+    setSyncPill("error", tableErr || "저장 실패");
     syncSettingsState();
     return false;
   });
@@ -936,7 +902,7 @@ function pullRemote(opts) {
   if (!sbClient || !authUser) return Promise.resolve({ gained: 0, pushed: false, error: "" });
   if (tableState === "missing" && Date.now() > tableRetryAt) tableState = "unknown";
   lastPullAt = Date.now();
-  var tableSnap = null, metaSnap = null, err = "";
+  var tableSnap = null, err = "";
 
   var tableStep;
   if (tableState !== "missing") {
@@ -944,25 +910,16 @@ function pullRemote(opts) {
       if (r && r.error) { var em = markTableMissing(r.error.message || String(r.error.code || "table")); if (!err) err = em; }
       else { tableState = "ok"; if (r && r.data && r.data.state) tableSnap = r.data.state; }
     }).catch(function (e) { var em2 = markTableMissing((e && e.message) || String(e)); if (!err) err = em2; });
-  } else tableStep = Promise.resolve();
+  } else {
+    err = "content_inbox_states 테이블이 아직 없어요";
+    tableStep = Promise.resolve();
+  }
 
-  var userStep = sbClient.auth.getUser().then(function (res) {
-    if (res && res.error) { if (!err) err = res.error.message || "getUser 실패"; return; }
-    var u = res && res.data && res.data.user;
-    if (!u) return;
-    authUser = u;
-    var md = u.user_metadata;
-    if (md && md[META_KEY]) metaSnap = md[META_KEY];
-  }).catch(function (e) { if (!err) err = (e && e.message) || String(e); });
-
-  return Promise.all([tableStep, userStep]).then(function () {
-    if (!metaSnap && authUser && authUser.user_metadata && authUser.user_metadata[META_KEY]) {
-      metaSnap = authUser.user_metadata[META_KEY];
-    }
-    var remote = mergeSnapshots(tableSnap, metaSnap);
-    var hasRemote = !!(tableSnap || metaSnap);
+  return tableStep.then(function () {
+    var remote = tableSnap ? mergeSnapshots(tableSnap, null) : null;
+    var hasRemote = !!tableSnap;
     var local = snapshot();
-    var merged = mergeSnapshots(local, remote);
+    var merged = hasRemote ? mergeSnapshots(local, remote) : local;
     var mergedSnap = snapOf(merged);
     var gained = hasRemote ? countNewer(mergedSnap, local) : 0;
     var removed = hasRemote ? countNewer(local, mergedSnap) : 0;
@@ -1694,7 +1651,7 @@ function syncSettingsState() {
   var el = $("setSyncWho");
   if (!el) return;
   if (authUser) {
-    el.textContent = (authUser.email || "로그인됨") + " · " + (tableState === "ok" ? "테이블+계정 저장" : "계정 백업 저장");
+    el.textContent = (authUser.email || "로그인됨") + " · " + (tableState === "ok" ? "content_inbox_states 테이블에 저장" : (tableState === "missing" ? "테이블 필요(설정에서 SQL 실행)" : "동기화 대기"));
   } else {
     el.textContent = "로그인 전 — 이 기기에만 저장";
   }
@@ -1745,7 +1702,7 @@ function renderAuth() {
     forms.style.display = "none";
     acc.style.display = "block";
     $("accountEmail").textContent = authUser.email || authUser.id;
-    $("accountState").textContent = tableState === "ok" ? "☁️ 테이블+계정에 저장 중" : "☁️ 계정에 저장 중";
+    $("accountState").textContent = tableState === "ok" ? "☁️ content_inbox_states 테이블에 저장 중" : (tableState === "missing" ? "⚠️ 테이블을 먼저 만들어 주세요" : "☁️ 동기화 준비 중");
     btn.textContent = "☁️ 내 계정";
     btn.className = "btn-ghost";
   } else {
@@ -2725,22 +2682,60 @@ function closeDay() {
 }
 
 /* ── 인스타그램 연결 ── */
+var IG_API_V = "v21.0";
 function igToken() { try { return localStorage.getItem(IGKEY_LS) || ""; } catch (e) { return ""; } }
 function setIgToken(v) {
   try { if (v) localStorage.setItem(IGKEY_LS, v); else localStorage.removeItem(IGKEY_LS); } catch (e) {}
 }
-
-function igFetchAll(token, maxPages) {
-  var base = "https://graph.instagram.com/me/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=50&access_token=";
+function igUserId() { try { return localStorage.getItem(IGUID_LS) || ""; } catch (e) { return ""; } }
+function setIgUserId(v) {
+  try { if (v) localStorage.setItem(IGUID_LS, v); else localStorage.removeItem(IGUID_LS); } catch (e) {}
+}
+/* 토큰 종류 — IG…는 Instagram Graph, EAA…(Unified Login·시스템 사용자·페이지 토큰)는 Facebook Graph 경유 */
+function igTokenKind(t) {
+  var s = String(t || "").trim();
+  if (!s) return "";
+  return /^IG/i.test(s) ? "instagram" : "facebook";
+}
+/* Meta 오류를 한국어로 */
+function igApiErr(j) {
+  var e = j && j.error;
+  if (!e) return "";
+  var m = String(e.message || e.type || "인스타 API 오류");
+  if (/expired|session has been invalidated|validating access token|invalid oauth/i.test(m)) {
+    return "토큰이 만료됐거나 이미 무효화됐어요 — Meta 콘솔에서 새 액세스 토큰을 만들어 다시 저장해 주세요. (" + m + ")";
+  }
+  if (/permission|scope|not authorized|does not have permission/i.test(m)) {
+    return "이 토큰에 게시물을 읽을 권한(instagram_basic · pages_read_engagement)이 없어요. Meta 콘솔에서 권한을 추가해 주세요. (" + m + ")";
+  }
+  if (/nonexisting field|unsupported get request|unknown path|does not exist/i.test(m)) {
+    return "계정 ID를 찾지 못했어요 — IG 계정 ID를 직접 넣어 다시 시도해 주세요. (" + m + ")";
+  }
+  if (/rate limit|too many|limit reached/i.test(m)) {
+    return "요청이 너무 많아요. 1~2분 뒤 다시 시도해 주세요. (" + m + ")";
+  }
+  return "인스타에서 불러오지 못했어요 — " + m;
+}
+function igGet(url) {
+  return fetch(url, { cache: "no-store" }).then(function (r) {
+    return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+  });
+}
+/* 게시물 불러오기 — 토큰 종류에 따라 경로를 고른다.
+   IG…  : https://graph.instagram.com/v21.0/me/media
+   EAA… : /me/accounts → instagram_business_account.id → /{ig_id}/media
+          (연결된 계정이 없으면 입력한 IG 계정 ID → 그것도 없으면 graph.instagram.com/me/media) */
+function igFetchAll(token, igId, maxPages) {
+  var fields = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp";
+  var FB = "https://graph.facebook.com", IG = "https://graph.instagram.com";
   var out = [];
+  function mediaUrl(base, id) {
+    return base + "/" + IG_API_V + "/" + (id ? encodeURIComponent(id) + "/media" : "me/media")
+      + "?fields=" + fields + "&limit=50&access_token=" + encodeURIComponent(token);
+  }
   function page(url, n) {
-    return fetch(url, { cache: "no-store" }).then(function (r) {
-      return r.json().then(function (j) { return { ok: r.ok, j: j }; });
-    }).then(function (res) {
-      if (res.j && res.j.error) {
-        var err = res.j.error;
-        throw new Error(err.message || err.type || "인스타 API 오류");
-      }
+    return igGet(url).then(function (res) {
+      if (res.j && res.j.error) throw new Error(igApiErr(res.j));
       if (!res.ok) throw new Error("HTTP " + res.status);
       (res.j.data || []).forEach(function (x) { out.push(x); });
       var next = res.j.paging && res.j.paging.next;
@@ -2748,7 +2743,24 @@ function igFetchAll(token, maxPages) {
       return out;
     });
   }
-  return page(base + encodeURIComponent(token), 1);
+  if (igTokenKind(token) === "instagram") return page(mediaUrl(IG, ""), 1);
+  var accountsUrl = FB + "/" + IG_API_V + "/me/accounts?fields=instagram_business_account{id,username}&limit=100&access_token=" + encodeURIComponent(token);
+  return igGet(accountsUrl).then(function (res) {
+    if (res.j && res.j.error) throw new Error(igApiErr(res.j));
+    var list = (res.j && res.j.data) || [];
+    var found = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].instagram_business_account && list[i].instagram_business_account.id) { found = list[i].instagram_business_account; break; }
+    }
+    var id = (found && found.id) || String(igId || "").trim();
+    if (id) {
+      return page(mediaUrl(FB, id), 1).catch(function (e) {
+        if (found) throw e;                          // 연결된 계정은 확실하니 그 오류를 보여 준다
+        return page(mediaUrl(IG, ""), 1);            // 직접 넣은 ID가 틀렸으면 IG 그래프로 한 번 더
+      });
+    }
+    return page(mediaUrl(IG, ""), 1);
+  });
 }
 
 function mergeIgPosts(list) {
@@ -2784,30 +2796,51 @@ function renderIgPanel() {
   var ig = state.ig || { posts: [] };
   var tok = igToken();
   if (document.activeElement !== $("igHandle")) $("igHandle").value = ig.handle || "";
-  if (document.activeElement !== $("igToken")) $("igToken").value = tok ? "••••••••••" : "";
+  if ($("igToken") && document.activeElement !== $("igToken") && $("igToken").type === "password") {
+    $("igToken").value = tok ? "••••••••••" : "";
+  }
+  if ($("igUserId") && document.activeElement !== $("igUserId")) $("igUserId").value = igUserId();
   var n = (ig.posts || []).length;
   $("igState").textContent = tok ? ("연결됨 · 게시물 " + n + "개") : (n ? "수동 기록 " + n + "개" : "연결 안 됨");
+}
+
+/* 토큰 저장 — 이 기기의 localStorage에만 (코드·공개 파일에 넣지 않는다) */
+function igSaveToken() {
+  var val = ($("igToken").value || "").trim();
+  var token = val && val.indexOf("•") !== 0 ? val : igToken();
+  var id = ($("igUserId").value || "").trim();
+  if (!token) { toast("액세스 토큰을 넣어 주세요"); $("igToken").focus(); return false; }
+  setIgToken(token);
+  setIgUserId(id);
+  renderIgPanel();
+  $("igNote").innerHTML = "토큰을 <b>이 기기에만</b> 저장했어요 (" + (igTokenKind(token) === "instagram" ? "Instagram Graph" : "Facebook 경유") + "). 이제 <b>인스타 게시물 동기화</b>를 눌러 주세요.";
+  toast("토큰을 이 기기에만 저장했어요");
+  return true;
 }
 
 function igConnect() {
   var val = ($("igToken").value || "").trim();
   var token = val && val.indexOf("•") !== 0 ? val : igToken();
+  var igId = (($("igUserId") && $("igUserId").value) || "").trim() || igUserId();
   if (!token) {
     toast("액세스 토큰을 넣어 주세요 — 없으면 업로드 기록으로 썸네일을 넣을 수 있어요");
+    if ($("igToken")) $("igToken").focus();
     return;
   }
   setIgToken(token);
+  if (igId) setIgUserId(igId);
   var btn = $("igConnect");
   btn.disabled = true;
   btn.textContent = "불러오는 중…";
-  $("igNote").textContent = "인스타에서 게시물을 불러오는 중…";
-  igFetchAll(token, 3).then(function (list) {
+  $("igNote").textContent = "인스타에서 게시물을 불러오는 중… (" + (igTokenKind(token) === "instagram" ? "Instagram Graph" : "Facebook 경유") + ")";
+  igFetchAll(token, igId, 3).then(function (list) {
     if (!list || !list.length) {
-      $("igNote").textContent = "게시물을 받지 못했어요 — 토큰 권한(instagram_basic)과 계정 유형을 확인해 주세요.";
+      $("igNote").innerHTML = "게시물을 받지 못했어요 — 토큰 권한(<b>instagram_basic</b>)과 계정 유형(프로페셔널)을 확인해 주세요. IG 계정 ID를 직접 넣어 다시 시도해도 됩니다.";
+      toast("게시물을 받지 못했어요 — 권한·계정 유형을 확인해 주세요");
       return;
     }
     mergeIgPosts(list);
-    $("igNote").textContent = "인스타 게시물 " + list.length + "개를 불러와 달력에 반영했어요. 캡션 키워드로 유형을 자동 분류했고, 달력에서 눌러 바꿀 수 있어요.";
+    $("igNote").innerHTML = "게시물 <b>" + list.length + "개</b>를 불러와 달력·업로드 기록에 반영했어요. 게시물의 올린 날짜가 업로드 날짜로 집계됩니다. 유형은 캡션 키워드로 자동 분류했고 달력에서 바꿀 수 있어요.";
     renderIgPanel();
     renderDash();
     toast("📸 인스타 게시물 " + list.length + "개를 달력에 반영했어요");
@@ -2815,15 +2848,31 @@ function igConnect() {
     var msg = (e && e.message) || "";
     if (/Failed to fetch|NetworkError|load failed/i.test(msg)) {
       $("igNote").innerHTML = "브라우저에서 인스타 API 호출이 막혔어요(CORS). <b>JSON 붙여넣기</b>나 단축어로 가져오면 똑같이 달력에 반영됩니다.";
-    } else if (/expired|OAuth|invalid|401|400/i.test(msg)) {
-      $("igNote").textContent = "토큰이 만료됐거나 권한이 없어요 — 새 액세스 토큰을 넣어 주세요. (" + msg + ")";
     } else {
-      $("igNote").textContent = "불러오지 못했어요 — " + msg;
+      $("igNote").innerHTML = "⚠️ <b>인스타 연결 실패</b> — " + esc(msg);
     }
+    toast("인스타 연결 실패 — " + cut(msg, 60));
   }).then(function () {
     btn.disabled = false;
-    btn.textContent = "연결 · 불러오기";
+    btn.textContent = "인스타 게시물 동기화";
   });
+}
+
+function igToggleTokenView() {
+  var el = $("igToken");
+  if (!el) return;
+  var eye = $("igTokenEye");
+  if (el.type === "password") {
+    var tok = igToken();
+    if (!tok) { toast("저장된 토큰이 없어요 — 먼저 붙여넣고 저장해 주세요"); return; }
+    el.type = "text";
+    el.value = tok;
+    if (eye) { eye.textContent = "숨기기"; eye.setAttribute("aria-pressed", "true"); }
+  } else {
+    el.type = "password";
+    el.value = igToken() ? "••••••••••" : "";
+    if (eye) { eye.textContent = "보기"; eye.setAttribute("aria-pressed", "false"); }
+  }
 }
 
 function igJsonImport() {
@@ -3451,6 +3500,30 @@ function initSettings() {
   $("settingsBtn").addEventListener("click", openSettings);
   $("setClose").addEventListener("click", closeSettings);
   $("setSyncNow").addEventListener("click", manualSync);
+  /* 예전 버전이 계정 정보(user_metadata)에 남긴 content_inbox_state 키를 한 번만 지운다.
+     — 지우지 않으면 세션 JWT가 계속 커져 다른 앱 요청까지 실패할 수 있다.
+     아이디어 본문은 content_inbox_states 테이블과 이 기기 localStorage에 그대로 있다. */
+  if ($("setCleanMeta")) $("setCleanMeta").addEventListener("click", function () {
+    if (!sbClient || !authUser) { toast("로그인하면 지울 수 있어요"); return; }
+    if (!window.confirm("계정 정보에 남은 예전 백업(아이디어 사본)을 지울까요?\n아이디어는 이 기기와 content_inbox_states 테이블에 그대로 남습니다.")) return;
+    var btn = $("setCleanMeta");
+    btn.disabled = true;
+    btn.textContent = "지우는 중…";
+    var patch = {};
+    patch[META_KEY] = null;
+    sbClient.auth.updateUser({ data: patch }).then(function (res) {
+      btn.disabled = false;
+      btn.textContent = "계정에 남은 예전 백업 지우기 (권장)";
+      if (res && res.error) { toast("지우지 못했어요 — " + (res.error.message || "잠시 뒤 다시")); return; }
+      if (res && res.data && res.data.user) authUser = res.data.user;
+      if ($("cleanMetaNote")) $("cleanMetaNote").innerHTML = "예전 백업을 <b>지웠어요.</b> 다음에 새로 로그인하면 토큰이 가벼워집니다. 아이디어는 <b>content_inbox_states 테이블</b>과 이 기기에 그대로 있어요.";
+      toast("☀️ 계정에 남은 예전 백업을 지웠어요");
+    }).catch(function (e) {
+      btn.disabled = false;
+      btn.textContent = "계정에 남은 예전 백업 지우기 (권장)";
+      toast("지우지 못했어요 — " + ((e && e.message) || "잠시 뒤 다시"));
+    });
+  });
   $("setAuthBtn").addEventListener("click", function () {
     closeSettings();
     if (authUser) { $("authModal").classList.add("open"); lockScroll(true); }
@@ -3601,9 +3674,17 @@ function initDash() {
     toast(v ? "@" + v + " 저장했어요" : "핸들을 지웠어요");
   });
   $("igConnect").addEventListener("click", igConnect);
+  if ($("igSaveToken")) $("igSaveToken").addEventListener("click", igSaveToken);
+  if ($("igTokenEye")) $("igTokenEye").addEventListener("click", igToggleTokenView);
+  if ($("igUserId")) $("igUserId").addEventListener("change", function () { setIgUserId(($("igUserId").value || "").trim()); });
+  if ($("igToken")) $("igToken").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); igConnect(); }
+  });
   $("igDisconnect").addEventListener("click", function () {
     setIgToken("");
+    setIgUserId("");
     $("igToken").value = "";
+    if ($("igUserId")) $("igUserId").value = "";
     renderIgPanel();
     renderDash();
     toast("인스타 연결을 해제했어요 — 이미 불러온 게시물은 그대로 남습니다");
@@ -3777,7 +3858,6 @@ function init() {
     state: function () { return state; },
     mergeSnapshots: mergeSnapshots,
     ytSearchUrl: ytSearchUrl,
-    metaSnapOf: metaSnapOf,
     oauthRedirect: oauthRedirect,
     debug: function () { return { auth: !!authUser, tableState: tableState, pushBusy: pushBusy, timer: !!pushTimer, items: state.items.length, del: Object.keys(state.deleted).length }; },
     psychReport: psychReport,
@@ -3826,7 +3906,7 @@ function init() {
     setView: setView,
     titleOf: titleOf,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v9"
+    version: "content-inbox-v10"
   };
 }
 

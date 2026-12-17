@@ -213,6 +213,17 @@ def start_server():
     return httpd
 
 
+IG_POSTS = [
+    {"id": "ig_1", "caption": "릴스 훅 3개월 만에 팔로워 4만 — 인스타 릴스 후킹", "media_type": "IMAGE",
+     "media_url": "https://ig.example.test/1.jpg", "permalink": "https://www.instagram.com/p/IGAAA1/",
+     "timestamp": day(-1) + "T09:00:00+0000"},
+    {"id": "ig_2", "caption": "전자책 코칭 신청 마감! 얼리버드 쿠폰", "media_type": "VIDEO",
+     "thumbnail_url": "https://ig.example.test/2.jpg", "permalink": "https://www.instagram.com/p/IGBBB2/",
+     "timestamp": day(-3) + "T12:30:00+0000"},
+]
+IG_CALLS = []
+
+
 def open_page(browser, w, h, logged_out=False, with_mock=True):
     ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=1,
                               is_mobile=w <= 700, has_touch=w <= 700, locale="ko-KR",
@@ -275,7 +286,7 @@ def cells(page, k):
 def run():
     httpd = start_server()
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(args=["--disable-dev-shm-usage"])
 
         # ═════════ 모바일 390 — 요약 · 주간 · 원탭 기록 ═════════
         ctx, page = open_page(browser, 390, 844)
@@ -545,6 +556,114 @@ def run():
         boot(page, snapshot())
         page.wait_for_timeout(600)
         check("백업 바: 로그아웃 + 아이디어 있음 → 보임", page.is_visible("#backupBar") is True)
+        ctx.close()
+
+        # ═════════ 인스타 액세스 토큰 · 게시물 동기화 ═════════
+        def ig_ctx(routes):
+            """routes: [(url_part, payload)] — 매칭되는 순서대로 응답하고 호출 URL을 기록"""
+            c = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", timezone_id="Asia/Seoul")
+            calls = []
+
+            def handler(route):
+                url = route.request.url
+                calls.append(url)
+                for part, payload in routes:
+                    if part in url:
+                        route.fulfill(status=200,
+                                      headers={"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"},
+                                      body=json.dumps(payload, ensure_ascii=False))
+                        return
+                route.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"}, body="{}")
+
+            c.route("https://graph.instagram.com/**", handler)
+            c.route("https://graph.facebook.com/**", handler)
+            pg = c.new_page()
+            errs = []
+            pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+            pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
+            pg.errs = errs
+            return c, pg, calls
+
+        # ① UI — 토큰 입력(보기 토글) · IG 계정 ID · 저장 · 동기화
+        ctx, page, ig_calls = ig_ctx([("graph.instagram.com", {"data": IG_POSTS})])
+        boot(page, snapshot())
+        go_dash(page)
+        check("인스타: 토큰 칸 type=password", page.get_attribute("#igToken", "type") == "password")
+        check("인스타: 보기 토글 버튼", page.inner_text("#igTokenEye") == "보기")
+        check("인스타: IG 계정 ID 칸", page.locator("#igUserId").count() == 1)
+        check("인스타: 토큰 저장 버튼", page.inner_text("#igSaveToken") == "토큰 저장")
+        check("인스타: 동기화 버튼", page.inner_text("#igConnect") == "인스타 게시물 동기화")
+        check("인스타: 연결 해제 버튼", page.inner_text("#igDisconnect") == "연결 해제")
+        check("인스타: 4050 토큰 발급 설명서(PDF) 버튼", page.locator("a.ig-guide[href='./instagram-token-guide.pdf'][download]").count() == 1)
+        check("인스타: 설명서 새 탭 열기 링크", page.locator("a.ig-guide-open[target='_blank']").count() == 1)
+        check("인스타: 설명서 안내 문구", "4050" in page.inner_text(".ig-guide"), page.inner_text(".ig-guide")[:60])
+        page.fill("#igToken", "IGQVJtesttoken123")
+        page.click("#igSaveToken")
+        page.wait_for_timeout(400)
+        check("인스타: 토큰은 이 기기 localStorage에만", page.evaluate("() => localStorage.getItem('content_inbox_igtoken_v1')") == "IGQVJtesttoken123")
+        check("인스타: 저장 안내 문구", "이 기기에만" in page.inner_text("#igNote"), page.inner_text("#igNote")[:60])
+        check("인스타: 보기 토글 → 실제 토큰", (page.click("#igTokenEye"), page.get_attribute("#igToken", "type"))[1] == "text"
+              and page.input_value("#igToken") == "IGQVJtesttoken123", page.get_attribute("#igToken", "type"))
+        check("인스타: 다시 누르면 가림", (page.click("#igTokenEye"), page.get_attribute("#igToken", "type"))[1] == "password"
+              and page.input_value("#igToken").startswith("••"))
+
+        # ② IG… 토큰 → graph.instagram.com/me/media
+        page.click("#igConnect")
+        page.wait_for_timeout(1200)
+        check("인스타: IG 토큰은 graph.instagram.com/me/media 호출",
+              any("graph.instagram.com/v21.0/me/media" in u for u in ig_calls), ig_calls[:2])
+        check("인스타: 게시물 2개 반영", page.evaluate("() => (CI.state().ig.posts || []).length") == 2,
+              page.evaluate("() => (CI.state().ig.posts || []).length"))
+        check("인스타: 상태 표시", "게시물 2개" in page.inner_text("#igState"), page.inner_text("#igState"))
+        check("인스타: 안내에 반영 개수", "2개" in page.inner_text("#igNote"), page.inner_text("#igNote")[:80])
+        check("인스타: 게시물 날짜 = 업로드로 집계", page.evaluate("() => CI.track().byDay['" + day(-1) + "'].up.length") >= 1
+              and page.evaluate("() => CI.track().byDay['" + day(-3) + "'].up.length") >= 1,
+              page.evaluate("() => CI.track().byDay['" + day(-1) + "'].up.length"))
+        check("인스타: 달력에 업로드 배지", "up:" in " ".join(cells(page, day(-1))), cells(page, day(-1)))
+        check("인스타: 기존 아이디어 7건 그대로", page.evaluate("() => CI.state().items.length") == 7)
+        page.screenshot(path=os.path.join(SHOTS, "mobile-390-instagram-token.png"))
+        ctx.close()
+
+        # ③ EAA… 토큰 → /me/accounts → IG 비즈니스 계정 ID → /{ig_id}/media
+        fb_pages = {"data": [{"id": "page1", "instagram_business_account": {"id": "17841456406998320", "username": "achiever2520"}}]}
+        ctx, page, ig_calls = ig_ctx([("graph.facebook.com/v21.0/me/accounts", fb_pages),
+                                      ("graph.facebook.com/v21.0/17841456406998320/media", {"data": IG_POSTS[:1]})])
+        boot(page, snapshot())
+        go_dash(page)
+        page.fill("#igToken", "EAAGtesttoken456")
+        page.click("#igConnect")
+        page.wait_for_timeout(1500)
+        check("인스타: EAA 토큰 → /me/accounts 먼저 호출", any("/me/accounts" in u for u in ig_calls), ig_calls[:3])
+        check("인스타: 연결된 IG 비즈니스 계정으로 /{id}/media 호출",
+              any("/17841456406998320/media" in u for u in ig_calls), ig_calls[:3])
+        check("인스타: EAA 경로 게시물 반영", page.evaluate("() => (CI.state().ig.posts || []).length") == 1,
+              page.evaluate("() => (CI.state().ig.posts || []).length"))
+        ctx.close()
+
+        # ④ IG 계정 ID 직접 입력 → 그 ID로 호출 (EAA 토큰)
+        ctx, page, ig_calls = ig_ctx([("graph.facebook.com/v21.0/me/accounts", {"data": []}),
+                                      ("graph.facebook.com/v21.0/999888/media", {"data": IG_POSTS[:1]})])
+        boot(page, snapshot())
+        go_dash(page)
+        page.fill("#igToken", "EAAGtesttoken789")
+        page.fill("#igUserId", "999888")
+        page.click("#igConnect")
+        page.wait_for_timeout(1500)
+        check("인스타: 직접 넣은 계정 ID로 호출", any("999888/media" in u for u in ig_calls), ig_calls[:3])
+        check("인스타: 계정 ID도 이 기기에 저장", page.evaluate("() => localStorage.getItem('content_inbox_iguser_v1')") == "999888")
+        ctx.close()
+
+        # ⑤ 오류 — Meta 메시지를 한국어로
+        ctx, page, ig_calls = ig_ctx([("graph.instagram.com", {"error": {"message": "Invalid OAuth access token - Cannot parse access token", "type": "OAuthException"}})])
+        boot(page, snapshot())
+        go_dash(page)
+        page.fill("#igToken", "IGQbad")
+        page.click("#igConnect")
+        page.wait_for_timeout(1200)
+        note = page.inner_text("#igNote")
+        check("인스타: 오류를 한국어로 안내", "토큰이 만료" in note or "권한" in note, note[:100])
+        check("인스타: 실패해도 기존 데이터 그대로", page.evaluate("() => CI.state().items.length") == 7)
+        check("인스타: 오류 시 콘솔 에러 0", len(clean(page.errs)) == 0, clean(page.errs)[:2])
         ctx.close()
 
         # ═════════ 유형 이름 변경 (옛 데이터 호환) ═════════
