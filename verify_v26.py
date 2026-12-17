@@ -415,8 +415,15 @@ def main():
         check("F2 index.html styles.css?v=26", "styles.css?v=26" in html)
         check("F3 index.html app.js?v=26", "app.js?v=26" in html)
 
+        p.evaluate("() => window.scrollTo(0, 0)")
+        p.wait_for_timeout(300)
         p.screenshot(path=os.path.join(OUT, "mob_channels_v26.png"))
         p.locator("#chGauge").scroll_into_view_if_needed()
+        p.evaluate("""() => {
+            const g = document.getElementById('chGauge');
+            const r = g.getBoundingClientRect();
+            window.scrollTo(0, Math.max(0, r.top + window.scrollY - 60));
+        }""")
         p.wait_for_timeout(300)
         p.screenshot(path=os.path.join(OUT, "mob_channels_gauge_v26.png"))
         ctx.close()
