@@ -2717,45 +2717,79 @@ body.tut-open, body.kcard-open{overflow:hidden}
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   v25 — 채널별 브랜드 컬러
-   스레드 = 블랙 · 유튜브 미드폼 = 레드 · 인스타 콘텐츠 = 마젠타 · 인스타 스토리 = 코랄
+   v25 → v26 — 채널별 브랜드 컬러 (색 계열을 서로 확실히 분리)
+   스레드 = 블랙 · 유튜브 미드폼 = 레드 · 인스타 콘텐츠 = 퍼플(보라) · 인스타 스토리 = 블루(파랑)
+   v26: 예전엔 스토리(코랄)·콘텐츠(마젠타)·유튜브(레드)가 모두 빨강·난색이라
+        한 화면에서 같은 색으로 보였다 → 블랙 / 레드 / 보라 / 파랑의 서로 다른 계열로 교체.
    · 채널 선택 칩: 선택되면 브랜드 컬러로 꽉 채우고, 미선택은 같은 색의 아주 옅은 틴트
-   · 카드 목록의 채널 배지도 같은 색 계열로 (유형·기한 배지와 섞여도 튀지 않게)
-   · 대시보드 채널 게이지는 왼쪽 얇은 컬러 바 + 채널명 색으로만 표시 (경고/포화 색은 그대로)
+   · 채널 배지·칩에는 브랜드 컬러 점(●)을 붙여, 색이 비슷한 유형 배지와도 구분되게
+   · 대시보드 채널 게이지는 왼쪽 컬러 바 + 채널명·개수 색 + 게이지 칸 색으로 표시
+     (경고/포화 단계에서는 기존처럼 노랑·빨강으로 바뀐다)
    ═══════════════════════════════════════════════════════════════ */
 :root{
-  --ch-th:#191F28; --ch-th-weak:#F2F4F6; --ch-th-line:#DDE1E6;
-  --ch-yt:#DC2626; --ch-yt-weak:#FEF2F2; --ch-yt-line:#FECACA;
-  --ch-ig:#C2255C; --ch-ig-weak:#FDF2F7; --ch-ig-line:#F7D4E3;
-  --ch-st:#C2410C; --ch-st-weak:#FFF4EC; --ch-st-line:#FDDCC3;
+  /* solid = 꽉 채운 칩 / ink = 옅은 틴트 위 글자 / weak = 미선택 틴트 / line = 테두리 */
+  --ch-th:#191F28; --ch-th-ink:#191F28; --ch-th-weak:#F2F4F6; --ch-th-line:#DDE1E6;
+  --ch-yt:#DC2626; --ch-yt-ink:#B91C1C; --ch-yt-weak:#FEE2E2; --ch-yt-line:#FECACA;
+  --ch-ig:#7C3AED; --ch-ig-ink:#6D28D9; --ch-ig-weak:#F3E8FF; --ch-ig-line:#DDD0FB;
+  --ch-st:#2563EB; --ch-st-ink:#1D4ED8; --ch-st-weak:#EFF6FF; --ch-st-line:#C7DBFE;
 }
-/* 카드·상세 배지 */
-.chip.ch-th{background:var(--ch-th-weak); color:var(--ch-th); border-color:var(--ch-th-line)}
-.chip.ch-yt{background:var(--ch-yt-weak); color:var(--ch-yt); border-color:var(--ch-yt-line)}
-.chip.ch-ig{background:var(--ch-ig-weak); color:var(--ch-ig); border-color:var(--ch-ig-line)}
-.chip.ch-st{background:var(--ch-st-weak); color:var(--ch-st); border-color:var(--ch-st-line)}
+/* 카드·상세 배지 — 알약 모양 + 브랜드 컬러 점 (유형·기한 배지와 한눈에 구분) */
+.chip.ch-th, .chip.ch-yt, .chip.ch-ig, .chip.ch-st{
+  border-radius:999px; padding:0 9px 0 7px; gap:4px;
+}
+.chip.ch-th::before, .chip.ch-yt::before, .chip.ch-ig::before, .chip.ch-st::before{
+  content:""; flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:currentColor;
+}
+.chip.ch-th{background:var(--ch-th-weak); color:var(--ch-th-ink); border-color:var(--ch-th-line)}
+.chip.ch-yt{background:var(--ch-yt-weak); color:var(--ch-yt-ink); border-color:var(--ch-yt-line)}
+.chip.ch-ig{background:var(--ch-ig-weak); color:var(--ch-ig-ink); border-color:var(--ch-ig-line)}
+.chip.ch-st{background:var(--ch-st-weak); color:var(--ch-st-ink); border-color:var(--ch-st-line)}
 /* 채널 선택 칩 (입력창·퀵·상세 공통 — .picker) */
-.picker.ch-th{background:var(--ch-th-weak); border-color:var(--ch-th-line); color:var(--ch-th)}
-.picker.ch-yt{background:var(--ch-yt-weak); border-color:var(--ch-yt-line); color:var(--ch-yt)}
-.picker.ch-ig{background:var(--ch-ig-weak); border-color:var(--ch-ig-line); color:var(--ch-ig)}
-.picker.ch-st{background:var(--ch-st-weak); border-color:var(--ch-st-line); color:var(--ch-st)}
+.picker.ch-th, .picker.ch-yt, .picker.ch-ig, .picker.ch-st{
+  display:inline-flex; align-items:center; padding:0 9px 0 8px; gap:4px;
+}
+.picker.ch-th::before, .picker.ch-yt::before, .picker.ch-ig::before, .picker.ch-st::before{
+  content:""; flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:currentColor;
+}
+.picker.ch-th{background:var(--ch-th-weak); border-color:var(--ch-th-line); color:var(--ch-th-ink)}
+.picker.ch-yt{background:var(--ch-yt-weak); border-color:var(--ch-yt-line); color:var(--ch-yt-ink)}
+.picker.ch-ig{background:var(--ch-ig-weak); border-color:var(--ch-ig-line); color:var(--ch-ig-ink)}
+.picker.ch-st{background:var(--ch-st-weak); border-color:var(--ch-st-line); color:var(--ch-st-ink)}
 .picker.on.ch-th{background:var(--ch-th); border-color:var(--ch-th); color:#fff}
 .picker.on.ch-yt{background:var(--ch-yt); border-color:var(--ch-yt); color:#fff}
-.picker.on.ch-ig{background:#C2255C; border-color:#C2255C; color:#fff}
-.picker.on.ch-st{background:#EA580C; border-color:#EA580C; color:#fff}
+.picker.on.ch-ig{background:var(--ch-ig); border-color:var(--ch-ig); color:#fff}
+.picker.on.ch-st{background:var(--ch-st); border-color:var(--ch-st); color:#fff}
 .picker.ch-th:hover{border-color:#98A2B3}
 .picker.ch-yt:hover{border-color:#F87171}
-.picker.ch-ig:hover{border-color:#EE7CA8}
-.picker.ch-st:hover{border-color:#FB923C}
-/* 대시보드 채널 게이지 */
+.picker.ch-ig:hover{border-color:#A78BFA}
+.picker.ch-st:hover{border-color:#60A5FA}
+/* v26: 채널 칩 4개가 390px 폰에서도 잘리지 않고 한눈에 다 보이게 — 좌우 스크롤 대신 줄바꿈 */
+#pvChannelChips, #quickChannelChips, #dtChannelChips{flex-wrap:wrap; overflow-x:visible; row-gap:5px}
+/* 두 줄로 접혔을 때 '채널' 라벨이 첫 줄에 오도록 (한 줄일 때는 가운데 그대로) */
+@supports selector(:has(*)){
+  .cls-row:has(> #pvChannelChips), .cls-row:has(> #quickChannelChips), .cls-row:has(> #dtChannelChips){align-items:flex-start}
+  .cls-row:has(> #pvChannelChips) > .cls-lb,
+  .cls-row:has(> #quickChannelChips) > .cls-lb,
+  .cls-row:has(> #dtChannelChips) > .cls-lb{padding-top:7px}
+}
+/* 대시보드 채널 게이지 — 왼쪽 컬러 바 + 이름·개수·칸 색 */
 .chg[data-ch="스레드"]{box-shadow:inset 3px 0 0 var(--ch-th)}
 .chg[data-ch="유튜브 미드폼"]{box-shadow:inset 3px 0 0 var(--ch-yt)}
 .chg[data-ch="인스타 콘텐츠"]{box-shadow:inset 3px 0 0 var(--ch-ig)}
 .chg[data-ch="인스타 스토리"]{box-shadow:inset 3px 0 0 var(--ch-st)}
-.chg[data-ch="스레드"] .chg-nm{color:var(--ch-th)}
-.chg[data-ch="유튜브 미드폼"] .chg-nm{color:var(--ch-yt)}
-.chg[data-ch="인스타 콘텐츠"] .chg-nm{color:var(--ch-ig)}
-.chg[data-ch="인스타 스토리"] .chg-nm{color:var(--ch-st)}
+.chg[data-ch="스레드"] .chg-nm{color:var(--ch-th-ink)}
+.chg[data-ch="유튜브 미드폼"] .chg-nm{color:var(--ch-yt-ink)}
+.chg[data-ch="인스타 콘텐츠"] .chg-nm{color:var(--ch-ig-ink)}
+.chg[data-ch="인스타 스토리"] .chg-nm{color:var(--ch-st-ink)}
+/* 평소(calm)에는 게이지 칸·개수도 채널 색 — 꽉 차면 기존처럼 노랑·빨강으로 경고 */
+.chg.calm[data-ch="스레드"] .chg-cells i.on{background:var(--ch-th)}
+.chg.calm[data-ch="유튜브 미드폼"] .chg-cells i.on{background:var(--ch-yt)}
+.chg.calm[data-ch="인스타 콘텐츠"] .chg-cells i.on{background:var(--ch-ig)}
+.chg.calm[data-ch="인스타 스토리"] .chg-cells i.on{background:var(--ch-st)}
+.chg.calm[data-ch="스레드"] .chg-n{color:var(--ch-th-ink)}
+.chg.calm[data-ch="유튜브 미드폼"] .chg-n{color:var(--ch-yt-ink)}
+.chg.calm[data-ch="인스타 콘텐츠"] .chg-n{color:var(--ch-ig-ink)}
+.chg.calm[data-ch="인스타 스토리"] .chg-n{color:var(--ch-st-ink)}
 
 /* 메모 전용: 메모 칸은 짧게, 참고 링크까지 한 화면에 들어오게 */
 #detailSheet.memo-mode #fOrig{min-height:140px; max-height:42vh}
