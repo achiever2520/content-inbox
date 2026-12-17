@@ -1,8 +1,10 @@
-/* 콘텐츠 인박스 서비스 워커 — 앱 껍데기 캐시 + 네트워크 우선 화면 로드
-   화면(navigate)은 네트워크 우선, 자산은 캐시 먼저 보여 주고 뒤에서 새 버전을 받아 둔다
-   (stale-while-revalidate) → 다음 실행 때 최신 코드가 뜬다.
+/* 콘텐츠 인박스 서비스 워커 — 앱 껍데기 캐시 + 코드/화면은 네트워크 우선
+   v11: HTML·CSS·JS는 항상 네트워크에서 먼저 받는다(오프라인일 때만 캐시).
+   예전에는 자산을 캐시 먼저 보여 줘서, 새 index.html에 옛 styles.css가 섞여
+   화면(오늘의 제작 현황 카드)이 깨지는 일이 있었다 → 코드는 네트워크 우선으로 바꾼다.
+   이미지·PDF 같은 정적 파일만 캐시 먼저(뒤에서 새 버전 갱신).
    PDF 같은 파일은 navigate로 열려도 index.html 자리에 캐시하지 않는다. */
-const CACHE = "content-inbox-v10";
+const CACHE = "content-inbox-v11";
 const SHELL = [
   "./",
   "index.html",
@@ -17,10 +19,13 @@ const SHELL = [
   "instagram-token-guide.pdf"
 ];
 
+/* 화면·코드·스타일 — 버전이 어긋나면 화면이 깨지므로 네트워크 우선 */
+const NET_FIRST = /\.(?:html|css|js)$/i;
+
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => Promise.allSettled(SHELL.map((u) => c.add(u))))
+      .then((c) => Promise.allSettled(SHELL.map((u) => c.add(new Request(u, { cache: "reload" })))))
       .then(() => self.skipWaiting())
   );
 });
@@ -30,6 +35,9 @@ self.addEventListener("activate", (e) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: "window" }))
+      .then((wins) => wins.forEach((w) => w.postMessage({ type: "CI_SW_READY", cache: CACHE })))
+      .catch(() => {})
   );
 });
 
@@ -52,8 +60,22 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
+  /* 코드·스타일(?v=11 포함)은 네트워크 우선 — 실패하면 캐시로 */
+  if (NET_FIRST.test(url.pathname) || url.searchParams.has("v")) {
+    e.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.status === 200 && res.type === "basic") {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req, { ignoreSearch: true }))
+    );
+    return;
+  }
+
   e.respondWith(
-    caches.match(req).then((hit) => {
+    caches.match(req, { ignoreSearch: true }).then((hit) => {
       const net = fetch(req).then((res) => {
         if (res && res.status === 200 && res.type === "basic") {
           const copy = res.clone();

@@ -108,7 +108,8 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | `verify_caption_cta.py` | v8 검증 43개 — 캡션·CTA 두 칸, 옛 `stage.brain` 마이그레이션·원본 보존, 원문 칸 자동 확장, 🎙️ 예상 나레이션(455자=1분 10초) |
 | `verify_caption_cta.py` (`CI_BASE` 모드) | 같은 검증을 **배포 라이브 URL**에서 실행 — `CI_BASE=https://achiever2520.github.io/content-inbox/ CI_SHOTS=… python3 projects/content-inbox/verify_caption_cta.py` |
 | `verify_track.py` | v9 검증 122개 — 대시보드 제작 트래킹(기획·촬영·편집·업로드), 기획 완료=3단계 해결책, 달력 배지·날짜 시트 원탭, 레퍼런스 링크 키워드 유튜브 검색, 유형 이름 변경 호환, 백업 바 숨김, 캡션/CTA 마이크 제거 (390·1280) |
-| `instagram-token-guide.html` · `instagram-token-guide.pdf` | 4050용 인스타 액세스 토큰 발급 설명서(9쪽 A4) — Playwright `page.pdf()`로 렌더링 |
+| `verify_v11.py` | v11 검증 36개 — PDF 문구(4050 제거)·파일명, `styles.css?v=11`·`app.js?v=11`, SW 캐시 v11·옛 캐시 삭제, '오늘의 제작 현황' 4칸 그리드(1280)·2칸(390), 키워드 칩이 비지 않음, localStorage 키 보존 |
+| `instagram-token-guide.html` · `instagram-token-guide.pdf` | 인스타 액세스 토큰 발급 설명서(9쪽 A4, “5분 만에 그대로 따라하기”) — Playwright `page.pdf()`로 렌더링 |
 | `make_icons.py` | 아이콘 생성(PIL) |
 
 ## 로컬 데이터 보존 설계 (2026-12-16 v3)
@@ -123,6 +124,17 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | ④ 로그인 시 병합 | 로그인하는 순간 `pullRemote()` → `mergeSnapshots(로컬, 원격)`으로 **항목 단위 병합**(`upd` 최신 우선, 삭제 톰스톤 90일) 후 결과를 계정으로 업로드. 로그인 전 아이디어에 `pending`이 붙어 있고, 병합 뒤 토스트로 "공유해 둔 N개도 계정에 올렸습니다"를 알립니다. |
 | ⑤ 1탭 JSON 백업 | 로그인 전 + 아이디어가 있을 때 인박스 위에 **백업 안내 바**(`이 기기에만 있는 아이디어 N개 · JSON 백업`)가 뜨고, 버튼 한 번으로 파일이 내려받아집니다. 설정 맨 위에도 **JSON 파일로 백업 / JSON 불러오기**가 있습니다(`exportJson()`·`importJson()` → 불러오기는 덮어쓰기가 아니라 병합). |
 | ⑥ 서비스워커 | `sw.js`는 `localStorage`를 건드리지 않습니다. 캐시 이름만 `content-inbox-v8`로 올려 새 코드가 확실히 반영됩니다. |
+
+## 검증 결과 (2026-12-17 — v11: PDF 문구 정리 · 키워드 칩 보완 · 옛 CSS 섞임 버그 수정)
+
+- **📄 PDF 문구**: 다운로드 버튼을 **`처음이신가요? 5분 만에 따라하는 토큰 발급 설명서 (PDF)`** 로 바꾸고 `4050` 표현을 전부 뺐습니다(파일명도 `인스타-토큰-발급-설명서.pdf`). 설명서 표지도 **“5분 만에 그대로 따라하기”**. `instagram-token-guide.pdf`(9쪽) 재생성 + `downloads/instagram_token_guide_5min.pdf` 사본.
+- **키워드 칩이 비지 않게**: 주제 사전(클러스터)에 안 걸리는 짧은 원문도 칩이 나옵니다. 제목·원문·메모·단계별 글·직접 넣은 태그를 모두 재료로 쓰고, ① 클러스터 → ② 명사 빈도 → ③ **2낱말 구절**(`평범한 주부`) → ④ 제목 통째 → ⑤ 낱말 순서로 채웁니다. `평범한 주부 어머니를 1년 안에 월…` → `주부 · 1년 · 평범한 주부` (이전엔 빈 칸).
+- **옛 CSS가 섞여 화면이 깨지던 버그**: `index.html`이 `styles.css?v=11`·`app.js?v=11`을 부르고, `sw.js`는 `content-inbox-v11`로 올려 **HTML·CSS·JS는 네트워크 우선**(오프라인일 때만 캐시)으로 바꿨습니다. `activate`에서 옛 캐시 전부 삭제 + `skipWaiting()`·`clients.claim()`. 추가 안전망으로 `.tk-sum-grid`가 grid로 안 그려지면 한 번만 캐시를 비껴 새로고침합니다(`guardStyleVersion`).
+- 데이터: `content_inbox_v1`·`content_inbox_states`·토큰 키(`content_inbox_igtoken_v1`·`content_inbox_iguser_v1`) 이름·스키마 그대로, `updateUser` 자동 호출 없음(예전 백업 지우기 버튼 1곳만).
+
+**검증**
+- `verify_track.py` **150/150 PASS** (v11 코드에서 재실행, PDF 버튼 문구만 v11 기준으로 갱신)
+- `verify_v11.py` **36/36 PASS** — 로컬(127.0.0.1)·라이브 양쪽, 스크린샷 `downloads/content-inbox-v11-local/`·`downloads/content-inbox-v11-live/`
 
 ## 검증 결과 (2026-12-17 — v10: 인스타 토큰 발급·동기화 · 4050 PDF 설명서 · 계정 메타데이터 저장 제거)
 
@@ -253,7 +265,7 @@ bash deploy.sh     # main + gh-pages 푸시, Pages 확인
 ```
 GitHub Pages: Settings → Pages → Source `Deploy from a branch` → `gh-pages` / `(root)`.
 
-> 배포 전 `sw.js`의 `CACHE` 이름을 올리세요(현재 `content-inbox-v9`). 자산은 캐시 먼저 + 뒤에서 갱신이라 다음 실행 때 새 코드가 뜨지만, 이름을 올리면 즉시 확실히 교체됩니다.
+> 배포 전 **`sw.js`의 `CACHE` 이름**(현재 `content-inbox-v11`)과 **`index.html`의 `styles.css?v=`·`app.js?v=`**(현재 `?v=11`)를 함께 올리세요. 코드·스타일은 네트워크 우선으로 받지만, 쿼리까지 맞춰 두면 옛 서비스워커가 남아 있는 기기에서도 옛 CSS가 섞이지 않습니다.
 
 ## 검증
 

@@ -594,9 +594,11 @@ def run():
         check("인스타: 토큰 저장 버튼", page.inner_text("#igSaveToken") == "토큰 저장")
         check("인스타: 동기화 버튼", page.inner_text("#igConnect") == "인스타 게시물 동기화")
         check("인스타: 연결 해제 버튼", page.inner_text("#igDisconnect") == "연결 해제")
-        check("인스타: 4050 토큰 발급 설명서(PDF) 버튼", page.locator("a.ig-guide[href='./instagram-token-guide.pdf'][download]").count() == 1)
+        check("인스타: 토큰 발급 설명서(PDF) 버튼", page.locator("a.ig-guide[href^='./instagram-token-guide.pdf'][download]").count() == 1)
         check("인스타: 설명서 새 탭 열기 링크", page.locator("a.ig-guide-open[target='_blank']").count() == 1)
-        check("인스타: 설명서 안내 문구", "4050" in page.inner_text(".ig-guide"), page.inner_text(".ig-guide")[:60])
+        guide_tx = page.inner_text(".ig-guide")
+        check("인스타: 설명서 문구 — 4050 없이 '5분 만에 따라하는'",
+              "4050" not in guide_tx and "5분 만에 따라하는" in guide_tx, guide_tx[:80])
         page.fill("#igToken", "IGQVJtesttoken123")
         page.click("#igSaveToken")
         page.wait_for_timeout(400)

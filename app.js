@@ -201,6 +201,32 @@ function stripParticle(t) {
   return base.length >= 2 ? base : "";
 }
 
+/* v11 — 제목·원문에서 '검색이 되는 구절'(2낱말)을 뽑는다.
+   예) "평범한 주부 어머니를 1년 안에 월 3천" → "평범한 주부" · "주부 어머니"
+   클러스터(주제 사전)에 안 걸리는 짧은 원문도 칩이 비지 않게 하는 보험. */
+function kwTokens(s) {
+  return String(s || "").replace(/[^0-9A-Za-z가-힣]+/g, " ").trim().split(/\s+/).filter(Boolean);
+}
+var ADNOMINAL = /(한|운|든|던|뜬|는|은)$/;   // 관형형(평범한·짧은)은 구절 앞에 올 수 있다
+function kwPhrases(src, limit) {
+  limit = limit || 3;
+  var toks = kwTokens(src), out = [], seen = {};
+  function ok(t) { return !!t && !STOP_SET[t] && !/^[0-9]+$/.test(t); }
+  for (var i = 0; i + 1 < toks.length && out.length < limit; i++) {
+    var a = stripParticle(toks[i]), b = stripParticle(toks[i + 1]);
+    if (!a || !b || !ok(a) || !ok(b)) continue;
+    if (/^[0-9]/.test(b)) continue;                                // 숫자로 끝나는 구절은 검색어로 약하다
+    if (FILLER_RE.test(a) && FILLER_RE.test(b)) continue;
+    if (BAD_TAIL.test(b) && !GOOD_NOUN.test(b)) continue;         // 서술어로 끝나는 구절은 뺀다
+    if (BAD_TAIL.test(a) && !ADNOMINAL.test(a) && !GOOD_NOUN.test(a)) continue;
+    var p = a + " " + b;
+    if (Array.from(p.replace(/\s+/g, "")).length < 4) continue;    // 한 글자짜리 조각 제외
+    if (seen[p]) continue;
+    seen[p] = 1; out.push(p);
+  }
+  return out;
+}
+
 /* 주제·영감 클러스터 — 브레인스토밍 글에서 '무슨 주제인지'를 추론해
    실제 유튜브·릴스 검색에 쓸 수 있는 키워드만 뽑는다. */
 var TOPIC_CLUSTERS = [
@@ -293,7 +319,32 @@ function extractKeywords(src, limit) {
     var arr = Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a] || b.length - a.length; });
     arr.slice(0, limit).forEach(function (k) { add(k); });
   }
-  return out;
+  // ⑤ v11 — 5개가 안 차면 제목·원문의 구절(2낱말)로 채운다 ("평범한 주부" 같은 검색어)
+  if (out.length < 5) {
+    kwPhrases(titleOf(text) + "\n" + text, 4).forEach(function (p) { if (out.length < 5) add(p); });
+  }
+  // ⑥ 그래도 비면 제목(첫 문장) 통째로 한 칩
+  if (!out.length) {
+    var tt = titleOf(text).replace(/…$/, "").trim();
+    if (tt) out.push(Array.from(tt).length > 20 ? Array.from(tt).slice(0, 20).join("") : tt);
+  }
+  // ⑦ 2개가 안 되면 — 조사·숫자가 섞인 짧은 원문도 낱말을 그대로 써서 채운다
+  if (out.length < 2) {
+    var raw2 = kwTokens(text);
+    function addRaw(allowFiller) {
+      for (var i3 = 0; i3 < raw2.length && out.length < 4; i3++) {
+        var w = stripParticle(raw2[i3]);
+        if (!w || w.length < 2 || /^[0-9]/.test(w)) continue;
+        if (BAD_TAIL.test(w)) continue;
+        if (!allowFiller && (STOP_SET[w] || FILLER_RE.test(w))) continue;
+        if (out.indexOf(w) !== -1) continue;
+        out.push(w);
+      }
+    }
+    addRaw(false);
+    if (out.length < 2) addRaw(true);
+  }
+  return out.slice(0, limit);
 }
 
 /* ───────────────────────── 4. 3초 점검 ───────────────────────── */
@@ -1381,7 +1432,7 @@ function applyField(id, val) {
     $("dtTitle").title = firstSentenceOf(val) || "";
   }
   if (!it.kwEdited) {
-    it.kwAuto = extractKeywords([it.text, it.stage.caption, it.stage.cta, it.stage.problem, it.stage.solution, it.stage.draft, it.stage.hook, it.stage.plan].join("\n"));
+    it.kwAuto = extractKeywords(kwSource(it));
     var manual = it.kwManual || [];
     it.kw = uniqList(manual.concat(it.kwAuto), 10);
     if (currentStep === "4") renderKw();
@@ -1490,13 +1541,21 @@ function selectedKeywords() {
    원문·캡션·CTA에서 뽑은 키워드를 칩으로 보여 주고, 누르면 그 키워드의
    유튜브 '조회수 많은 순' (또는 Shorts 조회수순) 검색을 새 창으로 연다. */
 var refKwOrder = "views";
+/* v11 — 키워드 추출에 넣는 글: 제목 + 원문 + 메모 + 단계별 글 + 직접 넣은 태그 */
+function kwSource(it) {
+  if (!it) return "";
+  var st = it.stage || {};
+  return [
+    titleOf(it.text), it.text, it.memo,
+    st.caption, st.cta, st.problem, st.solution, st.draft, st.hook, st.plan, st.brain,
+    (it.kwManual || []).join(" ")
+  ].join("\n");
+}
 function refKeywords(it) {
   it = it || findItem(currentId);
   if (!it) return [];
   var list = (it.kw && it.kw.length) ? it.kw.slice() : (it.kwAuto || []).slice();
-  if (!list.length) {
-    list = extractKeywords([it.text, it.stage.caption, it.stage.cta, it.stage.problem, it.stage.solution, it.stage.plan].join("\n"), 7);
-  }
+  if (!list.length) list = extractKeywords(kwSource(it), 7);
   return list.slice(0, 7);
 }
 function renderRefKw() {
@@ -1877,7 +1936,7 @@ function addIdea(text, url, opts) {
     createdAt: Date.now(),
     upd: Date.now()
   });
-  it.kwAuto = extractKeywords([it.text].join("\n"));
+  it.kwAuto = extractKeywords(kwSource(it));
   it.kw = it.kwAuto.slice();
   it.kwManual = [];
   if (!authUser) { it.pending = 1; pendingCount++; }
@@ -3425,7 +3484,7 @@ function initDetail() {
     var it = findItem(currentId);
     if (!it) return;
     it.kwEdited = false;
-    it.kwAuto = extractKeywords([it.text, it.stage.caption, it.stage.cta, it.stage.problem, it.stage.solution, it.stage.draft, it.stage.hook, it.stage.plan].join("\n"));
+    it.kwAuto = extractKeywords(kwSource(it));
     it.kw = uniqList((it.kwManual || []).concat(it.kwAuto), 10);
     it.upd = Date.now();
     kwSel = {};
@@ -3824,7 +3883,29 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=11").catch(function () {});
+}
+
+/* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
+   '오늘의 제작 현황' 그리드(.tk-sum-grid)가 grid로 안 그려졌다면 스타일이 옛 버전이므로
+   한 번만 캐시를 비껴 새로고침한다. (정상이면 아무 일도 안 함) */
+function guardStyleVersion() {
+  var grid = document.querySelector(".tk-sum-grid");
+  if (!grid) return;
+  var ds = "";
+  try { ds = getComputedStyle(grid).display; } catch (e) { return; }
+  if (ds === "grid") return;
+  var KEY = "ci_style_guard_v11";
+  try {
+    if (sessionStorage.getItem(KEY) === "1") return;
+    sessionStorage.setItem(KEY, "1");
+  } catch (e) { return; }
+  try {
+    var u = new URL(location.href);
+    u.searchParams.set("v", "11");
+    u.searchParams.set("fresh", String(Date.now()));
+    location.replace(u.toString());
+  } catch (e) { location.reload(); }
 }
 
 function init() {
@@ -3847,6 +3928,7 @@ function init() {
   render();
   handleOAuthReturn();
   registerSw();
+  setTimeout(guardStyleVersion, 900);
   bootSupabase().then(function () { handleQuickAdd(); });
 
   // 테스트·디버그용 (읽기 전용 도우미)
@@ -3906,7 +3988,7 @@ function init() {
     setView: setView,
     titleOf: titleOf,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v10"
+    version: "content-inbox-v11"
   };
 }
 
