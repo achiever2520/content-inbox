@@ -4191,7 +4191,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=14").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=15").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -4217,14 +4217,14 @@ function guardStyleVersion(tries) {
   var ds = "";
   try { ds = getComputedStyle(grid).display; } catch (e) { return; }
   if (ds === "grid") return;
-  var KEY = "ci_style_guard_v14";
+  var KEY = "ci_style_guard_v15";
   try {
     if (sessionStorage.getItem(KEY) === "1") return;
     sessionStorage.setItem(KEY, "1");
   } catch (e) { return; }
   try {
     var u = new URL(location.href);
-    u.searchParams.set("v", "14");
+    u.searchParams.set("v", "15");
     u.searchParams.set("fresh", String(Date.now()));
     location.replace(u.toString());
   } catch (e) { location.reload(); }
@@ -4319,7 +4319,7 @@ function init() {
     planHuman: planHuman,
     planRunning: planRunning,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v14"
+    version: "content-inbox-v15"
   };
 }
 

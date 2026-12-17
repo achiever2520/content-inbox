@@ -66,6 +66,16 @@ def main():
         page.click('#dtSteps button[data-step="2"]')
         page.wait_for_timeout(350)
         check("2단계에 참고 박스 있음", page.is_visible("#origRef2"))
+        gi2 = page.inner_text('section[data-panel="2"] .panel-intro')
+        check("2단계 안내 = '왜 봐야 하지?' 이유 찾기", "‘사람들이 이걸 왜 봐야 하지?’를 찾는 단계예요." in gi2
+              and "시청해야 할 이유" in gi2, gi2[:80])
+        page.click('#dtSteps button[data-step="3"]')
+        page.wait_for_timeout(250)
+        gi3 = page.inner_text('section[data-panel="3"] .panel-intro')
+        check("3단계 안내 = 무엇을 얻는지 명확히", "‘사람들이 어떤 걸 얻을 수 있을지’를 명확히 하는 단계예요." in gi3
+              and "핵심 이득·해답" in gi3, gi3[:80])
+        page.click('#dtSteps button[data-step="2"]')
+        page.wait_for_timeout(250)
         t2 = page.inner_text("#origRefText2")
         check("2단계 박스 = 처음 던진 원문", LONG.strip() in t2, t2[:60])
         check("2단계 박스가 패널 맨 위(안내 박스보다 위)", page.evaluate(
