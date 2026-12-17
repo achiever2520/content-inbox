@@ -1639,8 +1639,10 @@ function initOrigRef() {
 
 function updateCounts() {
   var map = { cOrig: "fOrig", cCaption: "fCaption", cCta: "fCta", cProblem: "fProblem", cSolution: "fSolution", cDraft: "fDraftNote", cPlan: "fPlan", cHook: "fHook" };
-  /* 캡션·CTA 메모는 릴스로 읽는 글이 아니라서 글자수만 (🎙️ 나레이션 없음 — 사은 님 요청) */
-  var charsOnly = { cCaption: 1, cCta: 1 };
+  /* 캡션·CTA 메모는 릴스로 읽는 글이 아니고, 2단계(문제)·3단계(해결책·수정방향) 칸은
+     기획용 메모라서 글자수만 (🎙️ 나레이션 없음 — 사은 님 요청)
+     🎙️는 1단계 원문·4단계 훅·5단계 최종 기획본에만 남깁니다. */
+  var charsOnly = { cCaption: 1, cCta: 1, cProblem: 1, cSolution: 1, cDraft: 1 };
   for (var k in map) {
     var el = $(k), src = $(map[k]);
     if (el && src) el.textContent = charsOnly[k] ? charCounter(src.value) : narrCounter(src.value);
@@ -4191,7 +4193,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=15").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=16").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -4319,7 +4321,7 @@ function init() {
     planHuman: planHuman,
     planRunning: planRunning,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v15"
+    version: "content-inbox-v16"
   };
 }
 
