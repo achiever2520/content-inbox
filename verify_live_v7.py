@@ -85,7 +85,7 @@ def main():
     check("라이브 HTTP 200 · 원탭 칩 마크업 포함", status == 200 and "pvChannelChips" in html, status)
     with urllib.request.urlopen(URL + "sw.js?t=" + nonce, timeout=30) as r:
         sw = r.read().decode("utf-8", "ignore")
-    check("라이브 sw.js 캐시 content-inbox-v7", "content-inbox-v7" in sw, sw.split("\n")[3])
+    check("라이브 sw.js 캐시 content-inbox-v8", "content-inbox-v8" in sw, sw.split("\n")[3])
     with urllib.request.urlopen(URL + "app.js?t=" + nonce, timeout=30) as r:
         js = r.read().decode("utf-8", "ignore")
     check("라이브 app.js 에 titleOf·renderChipRow 포함", "function titleOf" in js and "function renderChipRow" in js)
