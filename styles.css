@@ -2849,6 +2849,40 @@ body.tut-open, body.kcard-open{overflow:hidden}
   .gi-tx i{font-size:11px}
 }
 
+/* ── v27: '기획본 잘 짜는 법' 팁 모음 (같은 guide 톤 · 배지만 초록) ── */
+.guide.tips .guide-n{color:#0F7A55; background:#EAFBF3; border-color:#BFE9D6}
+.tip-list{list-style:none; margin:0; padding:0}
+.tip-item{display:flex; align-items:flex-start; gap:9px; padding:10px 8px 11px; border-radius:10px}
+.tip-item + .tip-item{border-top:1px solid var(--line); border-radius:0 0 10px 10px}
+.tip-item em{
+  flex:0 0 auto; width:19px; height:19px; margin-top:2px; border-radius:50%;
+  display:grid; place-items:center; font-style:normal;
+  font-size:10.5px; font-weight:800; color:#0F7A55;
+  background:#EAFBF3; border:1px solid #BFE9D6;
+}
+.ti-tx{flex:1; min-width:0}
+.ti-tx b{display:block; font-size:12.5px; font-weight:800; letter-spacing:-.02em; color:var(--text); line-height:1.45}
+.ti-tx p{font-size:11.5px; font-weight:600; color:var(--text2); line-height:1.62; margin-top:3px; word-break:keep-all}
+.ti-ex{
+  margin-top:8px; padding:9px 10px; border-radius:10px;
+  background:var(--bg-soft); border:1px solid var(--line); display:grid; gap:6px;
+}
+.ti-ex span{display:block; font-size:11px; font-weight:600; color:var(--sub); line-height:1.55; word-break:keep-all}
+.ti-ex span:last-child{color:var(--text2)}
+.ti-ex i{
+  display:inline-block; font-style:normal; font-size:9.5px; font-weight:800; line-height:1.5;
+  color:var(--sub); background:#fff; border:1px solid var(--line); border-radius:6px;
+  padding:0 5px; margin-right:5px;
+}
+.ti-ex span:last-child i{color:#0F7A55; background:#EAFBF3; border-color:#BFE9D6}
+.ti-tx p.ti-why{margin-top:7px; font-size:11px; font-weight:700; color:var(--sub)}
+@media (max-width:700px){
+  .tip-item{padding:9px 6px 10px; gap:8px}
+  .ti-tx b{font-size:12.2px}
+  .ti-tx p{font-size:11px}
+  .ti-ex span{font-size:10.5px}
+}
+
 /* 가이드 요약 바 — 좁은 화면에서는 짧은 제목으로 한 줄 유지 */
 .gt-short{display:none}
 @media (max-width:700px){
@@ -2945,3 +2979,179 @@ body.tut-open, body.kcard-open{overflow:hidden}
 
 /* 게이트 동의 문구도 단어 중간에서 끊기지 않게 */
 .gate-mkt .mkt-text{word-break:keep-all}
+
+/* ═══════════════════════════════════════════════════════════════
+   v27 — 캔버스 ↔ 카드 명도 분리 · ⭐ 중요 골드 옐로 · 채널 게이지 왼쪽 막대 제거
+   · 페이지는 쿨그레이, 카드·입력창·게이지·팁 카드는 순백 + 1px 헤어라인 + 은은한 그림자
+   · 중요는 별 아이콘·중요 카드 왼쪽 포인트·요약 배지까지 골드 옐로 한 색으로
+   · 게이지 카드 왼쪽 두꺼운 색 막대는 없애고, 이름 앞 색 점(●) + 칸 색으로만 채널 구분
+   ═══════════════════════════════════════════════════════════════ */
+:root{
+  --bg:#EEF2F6;                 /* 캔버스(페이지) — 쿨그레이 */
+  --card-line:#E2E8F0;          /* 카드 헤어라인 */
+  --card-shadow:0 1px 3px rgba(15,23,42,.04);
+  --gold:#F59E0B;               /* ⭐ 중요 */
+  --gold-deep:#D97706;
+  --gold-ink:#B45309;
+  --gold-weak:#FEF3C7;
+  --gold-soft:#FFFBEB;
+  --gold-line:#FCD34D;
+}
+html, body{background:var(--bg)}
+
+/* ── 캔버스 위로 카드를 띄운다 (전부 흰색이라 구분 안 되던 문제) ── */
+.card, .pane, .composer, .guide, .empty, .chg{
+  background:#fff; border:1px solid var(--card-line); box-shadow:var(--card-shadow);
+}
+.empty{border-style:dashed; border-color:var(--line-strong)}
+.card:hover{box-shadow:0 4px 14px rgba(15,23,42,.07); border-color:var(--line-strong)}
+.tabs{background:#fff; border-color:var(--card-line)}
+.tabs button.on{box-shadow:0 1px 2px rgba(15,23,42,.14)}
+.seg{background:#E9EEF5; border-color:var(--card-line)}
+.seg button.on{background:#fff; box-shadow:0 1px 2px rgba(15,23,42,.12)}
+
+/* ── ⭐ 중요 = 골드 옐로 포인트 ── */
+.card .star{color:#C6CCD6}
+.card .star:hover{background:var(--gold-weak); color:var(--gold-deep)}
+.card .star.on{color:var(--gold); background:var(--gold-weak)}
+.card.is-star{
+  border-color:var(--gold-line); background:var(--gold-soft);
+  box-shadow:var(--card-shadow), 0 0 0 1px rgba(245,158,11,.10);
+}
+.card.is-star::before{
+  content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+  background:var(--gold); border-radius:16px 0 0 16px;
+}
+.card.is-star.is-done{background:var(--rose-tint); border-color:#FAD9D9}
+.star-toggle.on{background:var(--gold-weak); border-color:var(--gold-line); color:var(--gold-ink)}
+.star-toggle.on svg{color:var(--gold-ink)}
+#scopeSeg button[data-scope="star"].on{background:var(--gold-weak); color:var(--gold-ink); box-shadow:0 1px 2px rgba(180,83,9,.16)}
+.sum-star{
+  display:inline-flex; align-items:center; gap:2px;
+  color:var(--gold-ink); background:var(--gold-weak); border:1px solid var(--gold-line);
+  border-radius:999px; padding:0 7px; font-weight:800;
+}
+
+/* ── 채널 게이지: 왼쪽 색 막대 제거 → 이름 앞 색 점 + 칸 색으로만 ── */
+.chg[data-ch]{box-shadow:var(--card-shadow)}
+.chg[data-ch] .chg-nm{color:#191F28; display:flex; align-items:center; gap:5px; min-width:0}
+.chg[data-ch] .chg-nm::before{
+  content:""; flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:#9AA6B2;
+}
+.chg.calm[data-ch] .chg-n{color:#4E5968}
+.chg.calm[data-ch] .chg-nm{color:#191F28}
+.chg[data-ch="스레드"] .chg-nm::before{background:var(--ch-th)}
+.chg[data-ch="유튜브 미드폼"] .chg-nm::before{background:var(--ch-yt)}
+.chg[data-ch="인스타 콘텐츠"] .chg-nm::before{background:var(--ch-ig)}
+.chg[data-ch="인스타 스토리"] .chg-nm::before{background:var(--ch-st)}
+/* 경고 단계도 카드 테두리·배경은 그대로, 칸 색 + 개수 배지로만 */
+.chg.warn{border-color:var(--card-line); background:#fff}
+.chg.warn .chg-cells i.on{background:var(--gold)}
+.chg.warn .chg-n{color:var(--gold-ink); background:var(--gold-weak); border-radius:6px; padding:0 5px}
+.chg.hot{border-color:var(--card-line); background:#fff}
+.chg.hot .chg-cells i.on{background:#EF4444}
+.chg.hot .chg-n{color:#DC2626; background:#FEE2E2; border-radius:6px; padding:0 5px}
+
+/* ── 대시보드 '기획본에서 바로 체크' 한 줄 기준 안내 ── */
+.tk-crit{
+  display:flex; align-items:flex-start; gap:6px; margin:0 0 10px; padding:8px 10px;
+  border-radius:10px; background:#F3F7FF; border:1px solid #DDE7FA;
+  font-size:11.5px; font-weight:600; color:var(--text2); line-height:1.5; word-break:keep-all;
+}
+.tk-crit b{color:var(--accent-ink); font-weight:800}
+.tk-crit em{flex:0 0 auto; font-style:normal; font-size:11px; line-height:1.6}
+@media (max-width:700px){
+  .chg.warn .chg-n, .chg.hot .chg-n{padding:0 4px; border-radius:5px}
+}
+
+/* ── v27: '기한'이 뭔지 모르는 사람을 위해 — 칩 줄 바로 아래 데드라인 한 줄 안내 ── */
+.cls-grp{display:flex; flex-direction:column; gap:3px; min-width:0}
+.due-hint{
+  font-size:10.5px; font-weight:600; color:#94A0AE; letter-spacing:-.01em; line-height:1.45;
+  padding-left:29px; word-break:keep-all;
+}
+@media (max-width:700px){
+  .due-hint{font-size:10px; padding-left:0; line-height:1.4}
+  .dt-tags .due-hint{padding-left:0}
+}
+.tut-desc .due-hint{padding-left:0}
+
+/* ── v27: 헤더 💬 피드백 (구글폼 새 탭) — 모바일은 아이콘만 ── */
+.fb-btn{
+  display:inline-flex; align-items:center; gap:5px; height:36px; padding:0 11px;
+  border:1px solid var(--card-line); border-radius:10px; background:#fff;
+  font-size:13px; font-weight:800; color:var(--text2); letter-spacing:-.02em;
+  white-space:nowrap; text-decoration:none; flex:0 0 auto;
+  transition:border-color .15s, color .15s, background .15s;
+}
+.fb-btn:hover{border-color:var(--line-strong); color:var(--text); background:var(--surface2)}
+.fb-btn:active{transform:scale(.97)}
+.fb-ic{font-size:13px; line-height:1}
+@media (max-width:700px){
+  .fb-btn{width:32px; height:32px; padding:0; justify-content:center; border-radius:9px}
+  .fb-tx{display:none}
+  .fb-ic{font-size:14px}
+}
+
+/* ── v27: 📚 콘텐츠 만들 때 도움 되는 책 (같은 접이식 카드 · 배지만 보라) ── */
+.guide.books .guide-n{color:#4C36C7; background:#F0EDFF; border-color:#DDD6FB}
+.book-list{list-style:none; margin:0; padding:0}
+.book-item{padding:9px 8px 10px}
+.book-item + .book-item{border-top:1px solid var(--line)}
+.bk-cat{
+  display:inline-flex; align-items:center; height:19px; padding:0 7px; border-radius:999px;
+  font-size:10.5px; font-weight:800; letter-spacing:-.01em;
+  color:#4C36C7; background:#F0EDFF; border:1px solid #DDD6FB;
+}
+.bk-titles{list-style:none; margin:5px 0 0; padding:0; display:flex; flex-direction:column; gap:2px}
+.bk-titles li{font-size:11.5px; font-weight:600; color:var(--text2); line-height:1.55; word-break:keep-all}
+.book-more{
+  margin:6px 8px 0; padding-top:8px; border-top:1px dashed var(--line);
+  font-size:11px; font-weight:700; color:var(--sub);
+}
+@media (max-width:700px){
+  .book-item{padding:8px 6px 9px}
+  .bk-titles li{font-size:11px}
+  .book-more{margin:6px 6px 0; font-size:10.5px}
+}
+
+/* ── v27: ✉️ 매주 해외 SNS 실행형 인사이트 신청 카드 ── */
+.nl-card{
+  margin:24px 0 44px; padding:16px 16px 14px; border-radius:16px;
+  background:#fff; border:1px solid var(--card-line); box-shadow:var(--card-shadow);
+}
+.nl-card h3{font-size:14.5px; font-weight:800; letter-spacing:-.02em; color:var(--text)}
+.nl-desc{margin-top:5px; font-size:12px; font-weight:600; color:var(--text2); line-height:1.62; word-break:keep-all}
+.nl-form{display:flex; gap:8px; margin-top:12px}
+.nl-inp{
+  flex:1 1 auto; min-width:0; height:44px; padding:0 13px; border-radius:12px;
+  border:1px solid var(--line-strong); background:#fff; font-size:13.5px; font-weight:600; outline:none;
+  transition:border-color .15s, box-shadow .15s;
+}
+.nl-inp::placeholder{color:#A6AEBA; font-weight:600}
+.nl-inp:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(46,100,254,.10)}
+.nl-btn{height:44px; padding:0 16px; font-size:14px}
+.nl-btn:disabled{opacity:.6}
+.nl-msg{margin-top:10px; padding:9px 11px; border-radius:10px; font-size:12px; font-weight:700; line-height:1.5; word-break:keep-all}
+.nl-msg.ok{color:#0F7A55; background:#EAFBF3; border:1px solid #BFE9D6}
+.nl-msg.err{color:#B3303B; background:#FEECEE; border:1px solid #F6C7CC}
+.nl-note{margin-top:8px; font-size:11px; font-weight:600; color:var(--sub)}
+.nl-card.is-done .nl-form{display:none}
+@media (max-width:700px){
+  .nl-form{flex-direction:column; gap:6px}
+  .nl-btn{width:100%}
+  .nl-card{margin:20px 0 40px; border-radius:14px}
+}
+
+/* ── v27: 390~430 좁은 폰에서도 헤더가 한 줄 — 제목은 말줄임, 버튼은 고정 크기 ── */
+.brand h1{min-width:0; overflow:hidden; text-overflow:ellipsis}
+.top-act{flex:0 0 auto}
+@media (max-width:430px){
+  .brand{gap:8px}
+  .brand-mark{width:28px; height:28px; border-radius:8px}
+  .brand h1{font-size:15.5px}
+  .brand .cnt{display:none}
+  .top-act{gap:5px}
+  .top-act .pill{height:28px; padding:0 7px; font-size:11.5px}
+  .top-act .btn-ghost{height:32px; padding:0 9px; font-size:12px}
+}

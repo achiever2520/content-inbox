@@ -1348,7 +1348,7 @@ function renderSummary() {
   var done = state.items.filter(function (i) { return devCount(i) >= 5; }).length;
   var finished = state.items.filter(function (i) { return i.done; }).length;
   var bits = list.length ? ["<b>" + list.length + "</b>개 보는 중"] : ["아직 <b>0</b>개"];
-  if (star) bits.push("⭐ " + star);
+  if (star) bits.push('<span class="sum-star" title="중요 표시한 아이디어">⭐ ' + star + "</span>");
   if (soon) bits.push("급한 기한 " + soon);
   if (done) bits.push("기획 완료 " + done);
   if (finished) bits.push("✓ 업로드 완료 " + finished);
@@ -4993,6 +4993,102 @@ function initAuth() {
   });
 }
 
+/* ── v27: ✉️ 매주 해외 SNS 실행형 인사이트 — 이메일 신청 → Supabase newsletter_subscribers ── */
+var NL_STORE = "ci_nl_v1";
+function nlRead() {
+  try { var o = JSON.parse(localStorage.getItem(NL_STORE) || "{}"); return o && typeof o === "object" ? o : {}; }
+  catch (e) { return {}; }
+}
+function nlWrite(o) { try { localStorage.setItem(NL_STORE, JSON.stringify(o)); } catch (e) { } }
+function nlSay(text, kind) {
+  var msg = $("nlMsg");
+  if (!msg) return;
+  msg.hidden = false;
+  msg.className = "nl-msg " + (kind || "");
+  msg.textContent = text;
+}
+function nlDone(email) {
+  var card = $("nlCard");
+  if (card) card.classList.add("is-done");
+  nlSay("구독 신청이 완료되었어요! 매주 인사이트 보내드릴게요 ✨", "ok");
+  var s = nlRead(); s.email = email; s.at = Date.now(); delete s.pending; nlWrite(s);
+}
+function nlPost(email, token, uid) {
+  return fetch(SB_URL + "/rest/v1/newsletter_subscribers", {
+    method: "POST",
+    headers: {
+      "apikey": SB_KEY,
+      "Authorization": "Bearer " + (token || SB_KEY),
+      "Content-Type": "application/json",
+      "Prefer": "return=minimal"
+    },
+    body: JSON.stringify([{ email: email, user_id: uid || null, source: "content-inbox" }])
+  });
+}
+function nlSubmit() {
+  var inp = $("nlEmail"), btn = $("nlBtn");
+  if (!inp || !btn) return;
+  var email = (inp.value || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    nlSay("이메일 주소를 한 번만 확인해 주세요.", "err");
+    try { inp.focus(); } catch (e) { }
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "보내는 중…";
+  var done = function (res) {
+    btn.disabled = false;
+    btn.textContent = "신청하기";
+    if (res === "ok") { nlDone(email); toast("구독 신청 완료 — 매주 인사이트 보내드릴게요 ✨"); return; }
+    /* 저장이 안 됐을 때도 이메일을 잃지 않게 기기에 임시로 남겨 둔다 */
+    var s = nlRead(); s.pending = email; nlWrite(s);
+    nlSay("지금은 신청을 저장하지 못했어요. 잠시 후 다시 한 번 눌러 주세요.", "err");
+  };
+  var send = function (token, uid) {
+    nlPost(email, token, uid).then(function (r) {
+      if (r.ok || r.status === 409) { done("ok"); return; }   // 409 = 이미 신청된 이메일
+      done("err");
+    }).catch(function () { done("err"); });
+  };
+  if (sbClient && sbClient.auth && sbClient.auth.getSession) {
+    sbClient.auth.getSession().then(function (res) {
+      var sess = (res && res.data && res.data.session) || null;
+      send(sess && sess.access_token, sess && sess.user && sess.user.id);
+    }).catch(function () { send(null, null); });
+  } else {
+    send(null, null);
+  }
+}
+function initNewsletter() {
+  var form = $("nlForm");
+  if (!form) return;
+  form.addEventListener("submit", function (e) { e.preventDefault(); nlSubmit(); });
+  var s = nlRead();
+  if (s.email) {
+    var card = $("nlCard");
+    if (card) card.classList.add("is-done");
+    nlSay("이미 신청한 이메일이에요 — 매주 인사이트 보내드릴게요 ✨", "ok");
+  } else if (s.pending) {
+    var inp = $("nlEmail");
+    if (inp) inp.value = s.pending;
+    nlSay("지난번 신청이 저장되지 않았어요. 다시 한 번 눌러 주세요.", "err");
+  }
+}
+
+/* ── v27: '기획본 잘 짜는 법' 팁 모음 — 팁을 추가하면 배지 개수가 자동으로 따라간다 ── */
+function initWriteTips() {
+  var list = $("tipList");
+  var badge = $("tipCount");
+  if (!list || !badge) return;
+  var n = list.querySelectorAll(".tip-item").length;
+  badge.textContent = "팁 " + n + "개";
+  var books = $("bookList"), bookBadge = $("bookCount");
+  if (books && bookBadge) {
+    var b = books.querySelectorAll(".book-item").length;
+    bookBadge.textContent = b + "분야";
+  }
+}
+
 /* ── v25: 인박스 상단 6가지 가이드 — 누르면 입력창에 바로 담기 ── */
 function initGuide() {
   var box = $("ideaGuide");
@@ -5246,7 +5342,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=25").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=27").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -5293,6 +5389,8 @@ function init() {
   initQuick();
   initTabs();
   initGuide();           // v25: 상단 6가지 가이드
+  initWriteTips();       // v27: 기획본 잘 짜는 법 팁 개수 배지
+  initNewsletter();      // v27: 주간 인사이트 뉴스레터 신청
   initFilters();
   initGrid();
   initDetail();

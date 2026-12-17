@@ -24,3 +24,29 @@ create policy "own content update" on public.content_inbox_states
   for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- (선택) 인덱스: user_id가 PK라 별도 인덱스는 필요 없습니다.
+
+-- ═══════════════════════════════════════════════════════════════
+-- v27: 주간 뉴스레터 구독자 (콘텐츠 인박스 하단 ✉️ 신청 카드)
+--   · 누구나(anon) · 로그인 사용자(authenticated) 모두 insert 가능
+--   · select 는 service_role 만 — 신청자 이메일을 앱에서 다시 읽지 않습니다(개인정보 보호)
+-- ═══════════════════════════════════════════════════════════════
+create table if not exists public.newsletter_subscribers (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  user_id uuid references auth.users(id) on delete set null,
+  source text not null default 'content-inbox',
+  created_at timestamptz not null default now()
+);
+
+-- 같은 이메일이 여러 번 쌓이지 않게 (중복 신청은 앱에서 '이미 신청됨'으로 처리)
+create unique index if not exists newsletter_subscribers_email_key
+  on public.newsletter_subscribers (lower(email));
+
+alter table public.newsletter_subscribers enable row level security;
+
+-- 신청(insert)은 누구나 — 읽기(select)는 service_role 만
+create policy "anyone can subscribe" on public.newsletter_subscribers
+  for insert to anon, authenticated with check (true);
+
+grant insert on public.newsletter_subscribers to anon, authenticated;
+grant select on public.newsletter_subscribers to service_role;

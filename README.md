@@ -372,6 +372,24 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 - 캐시 `content-inbox-v25`, `styles.css?v=25`·`app.js?v=25`·`sw.js?v=25`.
 - 검증: `verify_v25.py` — **163/163 PASS** (게이트·튜토리얼·카톡·데이터 보존·OAuth 복귀·달력·인스타 안내·채널 분기·채널 컬러·가이드·유튜브 블록), 스크린샷 `downloads/content-inbox-v25/`.
 
+## v27 (2026-12-17) — 기획본 잘 짜는 법 팁 · 추천 책 · 캔버스/카드 분리 · ⭐골드 · 게이지 왼쪽 막대 제거 · 기한 데드라인 안내 · 💬 피드백 · ✉️ 뉴스레터 신청
+
+사은 님 요청 6건을 한 번에 반영. 데이터 형식·저장 키(`content_inbox_v1`)·동기화 로직은 **한 줄도 바꾸지 않았습니다**.
+
+1. **✍️ 기획본 잘 짜는 법** (`#writeTips`) — 인박스 상단 `💡 아이디어가 안 떠오른다면?` **바로 아래**에 같은 접이식 카드로 추가. 기본은 한 줄(접힘), 펼치면 팁 리스트. 첫 팁 = **1. 매번 뒷문장이 궁금해지도록 짜기** (본문 + 전/후 예시). 팁 2·3번은 `<ol id="tipList">`에 이어 붙이면 배지(`#tipCount`)가 자동으로 개수를 센다.
+2. **📚 콘텐츠 만들 때 도움 되는 책** (`#readBooks`) — 팁 카드 바로 아래 같은 톤(배지 `4분야`, 보라). 마케팅(《마케팅 천재가 된 맥스》·《프로세스 이코노미》) · 브랜딩(《미치게 만드는 브랜드》·《퍼스트 브랜딩》) · 카피라이팅(《모든 것을 결정하는 한 문장》) · 인간심리(《설득의 심리학》), 하단에 “앞으로 책 목록은 계속 추가될 예정이에요!”. 분야를 추가하면 배지가 자동으로 `N분야`.
+3. **캔버스 ↔ 카드 명도 분리** — `--bg:#EEF2F6`(쿨그레이)로 페이지를 낮추고 `.card`·`.pane`·`.composer`·`.guide`·`.chg`·`.empty`는 **순백 + 1px `#E2E8F0` + `0 1px 3px rgba(15,23,42,.04)`**로 띄웠다. “전부 하얘서 구분이 안 간다” 해결.
+4. **⭐ 중요 = 골드 옐로** — 카드 별 아이콘 `#F59E0B`, 중요 카드는 왼쪽 3px 골드 포인트 바 + `#FFFBEB` 바탕 + `#FCD34D` 테두리, 입력창·바로 쓰기 ★중요 토글 `#FEF3C7`/`#B45309`, 요약의 `⭐ n`은 골드 알약, `⭐중요` 필터 활성 탭도 골드. (중요+완료 카드는 기존 로즈 틴트 유지)
+5. **채널 게이지 왼쪽 색 막대 제거** — `.chg[data-ch]{box-shadow:inset 3px 0 0 …}` 4줄 삭제(사용자: “왼쪽에만 색깔있는건 뭐야”). 대신 **이름 앞 6px 채널 색 점**과 **게이지 칸 색**으로만 구분하고, 이름은 `#191F28`·개수는 `#4E5968` 중립. 경고는 카드 테두리 대신 칸 색(주황 `#F59E0B` / 빨강 `#EF4444`) + 개수 배지로만.
+6. **기한 = 데드라인 한 줄 안내** — 상단 입력창·바로 쓰기·상세 모달의 기한 칩 **바로 아래**에 “언제까지 올릴지 대략 골라 두세요 · 데드라인이 있어야 밀리지 않고 먼저 처리돼요”(`.due-hint`, 10~10.5px 회색, 모바일에서도 안 깨짐). 튜토리얼 1/5에도 한 줄 추가.
+7. **대시보드 '기획본에서 바로 체크' 기준 안내** — 패인 머리 아래 `📌 3단계(해결책)까지 채워야 여기서 기획 체크가 돼요 · 3단계부터 빨리 채우고 오세요!`. '기획본 비율' 각주도 “3단계(해결책)까지 채운 것만 기획으로 쳐요”.
+8. **헤더 💬 피드백** — `.top-act`의 `?` 옆에 `<a class="fb-btn" target="_blank" rel="noopener noreferrer">`로 구글폼(`https://docs.google.com/forms/d/e/1FAIpQLSfLmhepKPNeAD1D5gQ5LXZF4akEcp2OSbUgUkOx9jK4oQppwg/viewform`) 연결. 700px 이하에서는 32px 아이콘형(텍스트 숨김), 430px 이하에서는 제목 말줄임 + 간격 축소로 **헤더가 한 줄**에 들어간다(저장 알림 ⚠이 떠도 침범 없음).
+9. **✉️ 매주 해외 SNS 실행형 인사이트 신청 카드** (`#nlCard`, 인박스 맨 아래) — 제목·설명·이메일 입력(`placeholder="이메일 주소를 입력하세요"`)·`신청하기` 버튼·완료 문구 `"구독 신청이 완료되었어요! 매주 인사이트 보내드릴게요 ✨"`. 이메일 검증 → `POST {SB_URL}/rest/v1/newsletter_subscribers` (헤더 `apikey` + 로그인 세션이 있으면 그 토큰, `Prefer: return=minimal` — select 권한 없어도 insert 가능, 본문 `{email, user_id, source:'content-inbox'}`). 201·409(이미 신청) = 완료, 실패 시 **성공이라고 하지 않고** 이메일을 `localStorage(ci_nl_v1).pending`에 남겨 다음 방문에 입력칸에 다시 채운다.
+10. **SQL** — `supabase_content_inbox.sql`에 `newsletter_subscribers`(id·email·user_id·source·created_at) + `lower(email)` 유니크 인덱스 + RLS(anon·authenticated `insert` 허용, `select`는 `service_role`만) + `grant insert … to anon, authenticated` 추가. **사은 님이 Supabase SQL Editor에서 한 번 Run 해야 실제 저장이 됩니다.**
+
+- 캐시 `content-inbox-v27`, `styles.css?v=27`·`app.js?v=27`·`sw.js?v=27`(서비스워커 등록 쿼리도 `sw.js?v=27`).
+- 검증: `verify_v27.py` — **160/160 PASS**(팁 카드 접힘/펼침·책 4분야·캔버스/카드 색·⭐골드·게이지 막대 제거·기한 안내·대시보드 안내·헤더 한 줄·뉴스레터(모킹 POST·409·실패 대기열)·v26 회귀 전부). 스크린샷 `downloads/content-inbox-v27/`.
+
 ## 배포
 
 ```bash
@@ -380,7 +398,7 @@ bash deploy.sh     # main + gh-pages 푸시, Pages 확인
 ```
 GitHub Pages: Settings → Pages → Source `Deploy from a branch` → `gh-pages` / `(root)`.
 
-> 배포 전 **`sw.js`의 `CACHE` 이름**(v25 = `content-inbox-v25`)과 **`index.html`의 `styles.css?v=`·`app.js?v=`**(v25 = `?v=25`)를 함께 올리세요. 코드·스타일은 네트워크 우선으로 받지만, 쿼리까지 맞춰 두면 옛 서비스워커가 남아 있는 기기에서도 옛 CSS가 섞이지 않습니다.
+> 배포 전 **`sw.js`의 `CACHE` 이름**(v27 = `content-inbox-v27`)과 **`index.html`의 `styles.css?v=`·`app.js?v=`**(v27 = `?v=27`), `app.js`의 `serviceWorker.register("sw.js?v=")`까지 함께 올리세요. 코드·스타일은 네트워크 우선으로 받지만, 쿼리까지 맞춰 두면 옛 서비스워커가 남아 있는 기기에서도 옛 CSS가 섞이지 않습니다.
 
 ## 검증
 

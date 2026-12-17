@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=26">
+<link rel="stylesheet" href="styles.css?v=27">
 </head>
 <body>
 
@@ -120,6 +120,10 @@
       <button class="icon-btn" id="tutBtn" type="button" aria-label="사용법 다시 보기" title="사용법 다시 보기 (1/5)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.4"/><path d="M12 17.1h.01"/></svg>
       </button>
+      <!-- v27: 피드백 — 구글폼 새 탭 -->
+      <a class="fb-btn" id="fbBtn" href="https://docs.google.com/forms/d/e/1FAIpQLSfLmhepKPNeAD1D5gQ5LXZF4akEcp2OSbUgUkOx9jK4oQppwg/viewform" target="_blank" rel="noopener noreferrer" aria-label="피드백 보내기 (새 탭 열림)" title="피드백 보내기">
+        <span class="fb-ic" aria-hidden="true">💬</span><span class="fb-tx">피드백</span>
+      </a>
       <button class="icon-btn" id="settingsBtn" type="button" aria-label="설정 · 인스타 연동" title="설정 · 인스타 연동">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
@@ -193,6 +197,71 @@
     </div>
   </details>
 
+  <!-- v27: 기획본 잘 짜는 법 — 팁 모음 (기본은 한 줄로 접힘 · 팁은 여기에 계속 쌓임) -->
+  <details class="guide tips" id="writeTips">
+    <summary class="guide-sum">
+      <span class="guide-ic" aria-hidden="true">✍️</span>
+      <span class="guide-tx"><b>기획본 잘 짜는 법</b></span>
+      <span class="guide-n" id="tipCount">팁 1개</span>
+      <span class="guide-chev" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </span>
+    </summary>
+    <div class="guide-body">
+      <div class="guide-hint">기획본 다 쓰고 저장하기 전에 한 번 훑어보세요. 팁은 계속 쌓여요.</div>
+      <ol class="tip-list" id="tipList">
+        <li class="tip-item">
+          <em aria-hidden="true">1</em>
+          <div class="ti-tx">
+            <b>매번 뒷문장이 궁금해지도록 짜기</b>
+            <p>한 문장을 읽고 나면 다음 문장이 궁금해서 손가락이 먼저 내려가야 해요. 다 읽고 나서 “그래서 어떻게 됐는데?”가 남는 게 아니라, 읽는 중간에 그 질문이 계속 생기게 쓰는 거예요. 첫 문장에서 답을 다 말해버리면 두 번째 문장부터는 읽을 이유가 없어져요.</p>
+            <div class="ti-ex">
+              <span><i>전</i>이번 달 1:1 코칭 신청을 받습니다. 아래에서 자세히 확인하세요.</span>
+              <span><i>후</i>3일 만에 12명이 신청했어요. 그런데 13번째부터는 아무도 안 눌렀어요.</span>
+            </div>
+            <p class="ti-why">읽는 사람 머리에 “왜?”가 남아 있으면 스크롤은 알아서 따라와요.</p>
+          </div>
+        </li>
+        <!-- 팁 2, 3번은 여기에 이어서 추가 (guide-n 배지 개수는 자동으로 세어요) -->
+      </ol>
+    </div>
+  </details>
+
+  <!-- v27: 콘텐츠 만들 때 도움 되는 책 — 접이식 (책 목록은 계속 추가) -->
+  <details class="guide books" id="readBooks">
+    <summary class="guide-sum">
+      <span class="guide-ic" aria-hidden="true">📚</span>
+      <span class="guide-tx"><b>콘텐츠 만들 때 도움 되는 책</b></span>
+      <span class="guide-n" id="bookCount">4분야</span>
+      <span class="guide-chev" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </span>
+    </summary>
+    <div class="guide-body">
+      <div class="guide-hint">기획본 쓰기 전에 한 챕터만 훑어봐도 문장이 달라져요.</div>
+      <ul class="book-list" id="bookList">
+        <li class="book-item">
+          <span class="bk-cat">마케팅</span>
+          <ul class="bk-titles"><li>《마케팅 천재가 된 맥스》</li><li>《프로세스 이코노미》</li></ul>
+        </li>
+        <li class="book-item">
+          <span class="bk-cat">브랜딩</span>
+          <ul class="bk-titles"><li>《미치게 만드는 브랜드》</li><li>《퍼스트 브랜딩》</li></ul>
+        </li>
+        <li class="book-item">
+          <span class="bk-cat">카피라이팅</span>
+          <ul class="bk-titles"><li>《모든 것을 결정하는 한 문장》</li></ul>
+        </li>
+        <li class="book-item">
+          <span class="bk-cat">인간심리</span>
+          <ul class="bk-titles"><li>《설득의 심리학》</li></ul>
+        </li>
+        <!-- 책은 여기에 분야·제목을 이어서 추가 (guide-n 배지 분야 수는 자동) -->
+      </ul>
+      <div class="book-more">앞으로 책 목록은 계속 추가될 예정이에요!</div>
+    </div>
+  </details>
+
   <section class="composer-wrap">
     <div class="composer" id="composerBox">
       <textarea id="composerInput" rows="2" placeholder="떠오른 아이디어·레퍼런스 링크를 그냥 던지세요" aria-label="아이디어 입력"></textarea>
@@ -203,7 +272,10 @@
             <span class="cls-hint">글에 맞춰 골라 뒀어요 · 눌러서 바로 바꾸세요</span>
           </div>
           <div class="cls-row"><span class="cls-lb">유형</span><div class="cls-chips" id="pvTypeChips"></div></div>
-          <div class="cls-row"><span class="cls-lb">기한</span><div class="cls-chips" id="pvDueChips"></div></div>
+          <div class="cls-grp">
+            <div class="cls-row"><span class="cls-lb">기한</span><div class="cls-chips" id="pvDueChips"></div></div>
+            <div class="due-hint">언제까지 올릴지 대략 골라 두세요 · 데드라인이 있어야 밀리지 않고 먼저 처리돼요</div>
+          </div>
           <div class="cls-row"><span class="cls-lb">채널</span><div class="cls-chips" id="pvChannelChips"></div></div>
           <select class="sel type" id="pvType" data-kind="t" aria-label="콘텐츠 유형" hidden></select>
           <select class="sel" id="pvDue" data-kind="due" aria-label="업로드 기한" hidden></select>
@@ -258,6 +330,18 @@
       <button type="button" data-ex="전자책 1:1 코칭 신청 마감 임박 공지 (스토리 3장, 오늘 안에 올리기)">판매 공지</button>
     </div>
   </div>
+
+  <!-- v27: 매주 해외 SNS 실행형 인사이트 뉴스레터 신청 -->
+  <section class="nl-card" id="nlCard" aria-labelledby="nlTitle">
+    <h3 id="nlTitle"><span aria-hidden="true">✉️</span> 매주 해외 SNS 실행형 인사이트 받기</h3>
+    <p class="nl-desc">해외에서 SNS 잘 하는 사람들의 인사이트와 꿀팁을 매주 큐레이션해서, 바로 써먹을 수 있는 실행형 인사이트로 보내드려요.</p>
+    <form class="nl-form" id="nlForm" novalidate>
+      <input class="nl-inp" id="nlEmail" type="email" name="email" placeholder="이메일 주소를 입력하세요" aria-label="이메일 주소" autocomplete="email" inputmode="email" spellcheck="false">
+      <button class="btn-primary nl-btn" id="nlBtn" type="submit">신청하기</button>
+    </form>
+    <div class="nl-msg" id="nlMsg" role="status" aria-live="polite" hidden></div>
+    <div class="nl-note">매주 1통 · 언제든 그만 받을 수 있어요</div>
+  </section>
   </div><!-- /viewInbox -->
 
   <!-- ═══════════ 대시보드 (한 달 기준) ═══════════ -->
@@ -329,6 +413,8 @@
         <h3>기획본에서 바로 체크</h3>
         <span class="sub" id="tkCheckSub">미완료 0개</span>
       </div>
+      <!-- v27: 기획본 체크 기준 한 줄 안내 -->
+      <div class="tk-crit" id="tkCrit"><em aria-hidden="true">📌</em><span><b>3단계(해결책)까지 채워야</b> 여기서 기획 체크가 돼요 · 3단계부터 빨리 채우고 오세요!</span></div>
       <div class="tk-check-bar">
         <label class="tk-date-lb" for="tkDateInput">기록 날짜</label>
         <input class="inp tk-date" id="tkDateInput" type="date" aria-label="기록 날짜">
@@ -371,7 +457,7 @@
         <div class="pane-head"><h3>기획본 비율</h3><span class="sub" id="planCount">0개</span></div>
         <div class="stack" id="planStack"></div>
         <div class="ratio-list" id="planRatio"></div>
-        <div class="pane-note">이 달에 인박스에 올린 기획본 기준</div>
+        <div class="pane-note">이 달에 인박스에 올린 기획본 기준 · <b>3단계(해결책)까지 채운 것</b>만 기획으로 쳐요</div>
       </div>
 
       <!-- 업로드 비율 -->
@@ -530,7 +616,10 @@
       <div class="dt-topblock" id="dtTopBlock">
         <div class="dt-tags">
           <div class="cls-row"><span class="cls-lb">유형</span><div class="cls-chips" id="dtTypeChips"></div></div>
-          <div class="cls-row"><span class="cls-lb">기한</span><div class="cls-chips" id="dtDueChips"></div></div>
+          <div class="cls-grp">
+            <div class="cls-row"><span class="cls-lb">기한</span><div class="cls-chips" id="dtDueChips"></div></div>
+            <div class="due-hint">언제까지 올릴지 대략 골라 두세요 · 데드라인이 있어야 먼저 처리돼요</div>
+          </div>
           <div class="cls-row"><span class="cls-lb">채널</span><div class="cls-chips" id="dtChannelChips"></div></div>
           <select class="sel type" id="dtType" data-kind="t" aria-label="콘텐츠 유형" hidden></select>
           <select class="sel" id="dtDue" data-kind="due" aria-label="업로드 기한" hidden></select>
@@ -1195,7 +1284,10 @@ create policy "own content update" on public.content_inbox_states
           <span class="cls-hint">눌러서 바로 바꾸세요</span>
         </div>
         <div class="cls-row"><span class="cls-lb">유형</span><div class="cls-chips" id="quickTypeChips"></div></div>
-        <div class="cls-row"><span class="cls-lb">기한</span><div class="cls-chips" id="quickDueChips"></div></div>
+        <div class="cls-grp">
+          <div class="cls-row"><span class="cls-lb">기한</span><div class="cls-chips" id="quickDueChips"></div></div>
+          <div class="due-hint">언제까지 올릴지 대략 골라 두세요 · 데드라인이 있어야 먼저 처리돼요</div>
+        </div>
         <div class="cls-row"><span class="cls-lb">채널</span><div class="cls-chips" id="quickChannelChips"></div></div>
         <select class="sel type" id="quickType" data-kind="t" aria-label="콘텐츠 유형" hidden></select>
         <select class="sel" id="quickDue" data-kind="due" aria-label="업로드 기한" hidden></select>
@@ -1240,7 +1332,7 @@ create policy "own content update" on public.content_inbox_states
         </div>
         <div class="tut-kicker">1초에 던지기</div>
         <h2 class="tut-title">던지면 알아서 정리돼요</h2>
-        <p class="tut-desc">한 줄만 던져도 <b>유형·기한·채널</b>이 자동으로 붙어요.<br>채널별 <b>7개 게이지</b>로 밀린 일도 바로 보여요.</p>
+        <p class="tut-desc">한 줄만 던져도 <b>유형·기한·채널</b>이 자동으로 붙어요.<br><b>기한</b>은 언제까지 올릴지 대략 골라 두는 데드라인이에요. 있으면 밀리지 않고 먼저 처리돼요.<br>채널별 <b>7개 게이지</b>로 밀린 일도 바로 보여요.</p>
       </section>
 
       <!-- 2/5 -->
@@ -1356,6 +1448,6 @@ create policy "own content update" on public.content_inbox_states
 <noscript><p style="padding:24px; text-align:center">콘텐츠 인박스를 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=26" defer></script>
+<script src="app.js?v=27" defer></script>
 </body>
 </html>
