@@ -146,7 +146,7 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 - **① 상단 메타를 본문 스크롤 안으로** — 유형·기한·채널 칩 / 기획 타이머 / 제작 단계를 `#dtBody` 맨 위 **`.dt-topblock` 카드**로 옮겼습니다. 상단에 고정되는 것은 **[제목 + 버튼] + [1~5단계 탭]** 뿐입니다.
 - **② 입력 중엔 '입력 전용' 컴팩트 모드(`body.kb-open`)** — 단계 안의 입력칸(`#fOrig`·`#fProblem`·`#fSolution`·`#fCaption3`·`#fPlan` 등)에 포커스하면 칩·타이머·제작 단계·단계 탭·이전/다음 바를 접고 **제목 + ✓ 저장 + ✕ 닫기**만 남깁니다. 타이머의 '분' 입력칸처럼 상단 블록 안에 있는 칸은 접지 않습니다(접히면 칸이 사라지므로).
 - **③ visualViewport 연동 + 입력칸 끌어올림** — `window.visualViewport`의 `resize`·`scroll`마다 모달 높이(`--vv-h`)를 키보드 위 가시영역에 맞추고, 포커스된 칸(라벨 포함)이 본문 스크롤 안에 오도록 `scrollTop`을 보정합니다(0·90·200·340·520·760ms 재시도, 긴 칸은 캐럿 위치까지 따라감). 키보드를 닫으면 칩이 되돌아온 만큼 스크롤을 내려 **보고 있던 칸이 튀지 않게** 했습니다.
-- **함께 고친 것** — '저장됨' 칩이 `[hidden]`인데도 계속 떠서 칩을 가리던 문제(`#dtSaved[hidden]{display:none}`), 모바일에서 채널 칩 '유튜브 미드폼'이 잘리던 문제(칩 줄을 접어 내림).
+- **함께 고친 것** — '저장됨' 칩이 `[hidden]`인데도 계속 떠서 칩을 가리던 문제(`#dtSaved[hidden]{display:none}` — v22에서 배지를 헤더 고정 자리로 옮기며 `hidden` 토글 자체를 없앴습니다), 모바일에서 채널 칩 '유튜브 미드폼'이 잘리던 문제(칩 줄을 접어 내림).
 - **데이터 보존** — 저장 키·스키마 변경 없음(`content_inbox_v1`, `content_inbox_states`, 마케팅 동의, `planningSec`·제작 단계 기록 그대로). 같은 항목을 다시 열어 입력값이 남는지까지 확인했습니다.
 - **캐시 버스팅**: `styles.css?v=21`·`app.js?v=21`·`sw.js?v=21`·캐시 `content-inbox-v21`·`CI.version content-inbox-v21`.
 - **검증**: `verify_mobile_kb_v21.py` **43/43 PASS** (390×844 · 키보드 가시영역 420 · 390×420 · 데스크톱 1280×800), 회귀 `verify_track.py` 150/151(1건은 v18에서 문구가 바뀐 옛 기대값), `verify_top_save.py` 통과. 스크린샷 `downloads/content-inbox-kb-v21/`.
