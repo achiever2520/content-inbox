@@ -2728,7 +2728,7 @@ body.tut-open, body.kcard-open{overflow:hidden}
    ═══════════════════════════════════════════════════════════════ */
 :root{
   /* solid = 꽉 채운 칩 / ink = 옅은 틴트 위 글자 / weak = 미선택 틴트 / line = 테두리 */
-  --ch-th:#191F28; --ch-th-ink:#191F28; --ch-th-weak:#F2F4F6; --ch-th-line:#DDE1E6;
+  --ch-th:#191F28; --ch-th-ink:#333D4B; --ch-th-weak:#F2F4F6; --ch-th-line:#DDE1E6;
   --ch-yt:#DC2626; --ch-yt-ink:#B91C1C; --ch-yt-weak:#FEE2E2; --ch-yt-line:#FECACA;
   --ch-ig:#7C3AED; --ch-ig-ink:#6D28D9; --ch-ig-weak:#F3E8FF; --ch-ig-line:#DDD0FB;
   --ch-st:#2563EB; --ch-st-ink:#1D4ED8; --ch-st-weak:#EFF6FF; --ch-st-line:#C7DBFE;
