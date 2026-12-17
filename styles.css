@@ -2125,3 +2125,82 @@ body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
   .sol-group{padding:12px 13px 12px 11px}
   .draft-card,.caption-card{padding:12px 13px 13px 11px}
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v24 — 5단계 '최종 기획본'에 3단계 수정본 연결
+   · 3단계 해결책·기획본 디벨롭을 그대로 가져와 바로 고칠 수 있게
+   · 안내 줄 + '3단계 수정본으로 다시 채우기' 버튼 (뉴트럴 톤)
+   ═══════════════════════════════════════════════════════════════ */
+.plan-src{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  margin:0 0 8px; padding:9px 11px; border-radius:10px;
+  background:var(--bg-soft); border:1px solid var(--line);
+}
+.plan-src-tx{flex:1 1 200px; min-width:0; font-size:11.8px; font-weight:600; color:var(--text2); line-height:1.5}
+.plan-src-btn{
+  flex:0 0 auto; height:30px; padding:0 10px; border-radius:8px;
+  background:#fff; border:1px solid var(--line); color:var(--text2);
+  font-size:11.5px; font-weight:800; white-space:nowrap;
+}
+.plan-src-btn:hover{border-color:var(--line-strong); background:var(--surface2)}
+#fCaption5{min-height:132px}
+@media (max-width:640px){
+  .plan-src{align-items:flex-start; padding:9px 10px}
+  .plan-src-btn{width:100%; height:32px}
+  #fCaption5{min-height:120px}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   v24 — 4단계 '훅 심리 12' 구역 색 구분
+   · 4단계가 다 새하얘서 어디가 '훅 심리'인지 안 보이던 문제
+   · 은은한 라벤더 틴트 패널 + 흰 카드 + 얇은 실선 (차분한 톤 유지)
+   ═══════════════════════════════════════════════════════════════ */
+:root{
+  --psy-tint:#F5F4FC;
+  --psy-line:#E7E3F6;
+  --psy-ink:#4B3F8C;
+}
+.psy-grid{
+  background:var(--psy-tint); border:1px solid var(--psy-line);
+  border-radius:14px; padding:9px; gap:7px; margin-bottom:10px;
+}
+.psy{background:#fff; border:1px solid #EAE7F4}
+.psy b{color:#5A5183}
+.psy span{color:#A29CB8}
+.psy.hit{background:var(--mint-weak); border-color:#CFEFDF}
+.psy.hit b{color:var(--mint)}
+.psy.hit span{color:#047857; opacity:.75}
+.psy-tip{background:var(--psy-tint); border-color:var(--psy-line)}
+.psy-verdict{background:var(--psy-tint); border-color:var(--psy-line)}
+.psy-verdict.hit{background:#EAF7F0; border-color:#BFE8D2}
+.psy-verdict.miss{background:#FFF1F1; border-color:#FFD1D1}
+@media (max-width:640px){
+  .psy-grid{padding:8px; gap:6px; border-radius:12px}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   v24 — 5단계 맨 위 '내가 완성한 초반 3초' 카드
+   · 4단계에서 쓴 첫 문장을 최종 기획본 화면에서 바로 보고 고치게
+   · 파란 포인트 바 + 아주 연한 블루 틴트 (다른 카드와 구분, 유치하지 않게)
+   ═══════════════════════════════════════════════════════════════ */
+.plan-hook{
+  margin:0 0 12px; padding:13px 15px 12px 13px; border-radius:14px;
+  background:#FBFCFF; border:1px solid var(--line); border-left:3px solid var(--accent);
+}
+.plan-hook-head{display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap}
+.plan-hook-badge{
+  font-size:11.5px; font-weight:800; letter-spacing:-.01em;
+  color:var(--accent-ink); background:var(--accent-weak); border-radius:6px; padding:3px 8px;
+}
+.plan-hook-src{font-size:11.5px; font-weight:600; color:var(--sub)}
+.plan-hook textarea.plan-hook-ta{
+  min-height:96px; font-size:16.5px; font-weight:700; line-height:1.5;
+  color:var(--text); border-radius:11px; background:#fff;
+}
+.plan-hook.empty{background:#fff; border-left-color:#C7CDD4}
+.plan-hook.empty textarea.plan-hook-ta{font-weight:600}
+.plan-hook-acts{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+@media (max-width:640px){
+  .plan-hook{padding:12px 13px 12px 11px; border-radius:12px}
+  .plan-hook textarea.plan-hook-ta{min-height:88px; font-size:16px}
+}

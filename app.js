@@ -1511,6 +1511,8 @@ function fillDetail(it) {
   $("fSolution").value = it.stage.solution || "";
   $("fDraftNote").value = it.stage.draft || "";
   $("fPlan").value = it.stage.plan || "";
+  if ($("fCaption5")) $("fCaption5").value = it.stage.caption || "";
+  if ($("fHook5")) $("fHook5").value = it.stage.hook || "";
   $("fHook").value = it.stage.hook || "";
   fillSelect($("dtType"), TYPES, it.type);
   fillSelect($("dtDue"), DUES, it.due);
@@ -1644,11 +1646,11 @@ function initOrigRef() {
 }
 
 function updateCounts() {
-  var map = { cOrig: "fOrig", cCaption: "fCaption", cCaption3: "fCaption3", cCta: "fCta", cProblem: "fProblem", cSolution: "fSolution", cDraft: "fDraftNote", cPlan: "fPlan", cHook: "fHook" };
+  var map = { cOrig: "fOrig", cCaption: "fCaption", cCaption3: "fCaption3", cCaption5: "fCaption5", cCta: "fCta", cProblem: "fProblem", cSolution: "fSolution", cDraft: "fDraftNote", cPlan: "fPlan", cHook: "fHook", cHook5: "fHook5" };
   /* 캡션·CTA 메모는 릴스로 읽는 글이 아니고, 2단계(문제)·3단계(해결책·수정방향·캡션 디벨롭) 칸은
      기획용 메모라서 글자수만 (🎙️ 나레이션 없음 — 사은 님 요청)
      🎙️는 1단계 원문·4단계 훅·5단계 최종 기획본에만 남깁니다. */
-  var charsOnly = { cCaption: 1, cCaption3: 1, cCta: 1, cProblem: 1, cSolution: 1, cDraft: 1 };
+  var charsOnly = { cCaption: 1, cCaption3: 1, cCaption5: 1, cCta: 1, cProblem: 1, cSolution: 1, cDraft: 1, cHook5: 1 };
   for (var k in map) {
     var el = $(k), src = $(map[k]);
     if (el && src) el.textContent = charsOnly[k] ? charCounter(src.value) : narrCounter(src.value);
@@ -1670,7 +1672,7 @@ function showStep(step) {
   $("dtPrev").style.opacity = i === 0 ? ".4" : "1";
   $("dtNext").textContent = i === STEP_ORDER.length - 1 ? "저장 후 닫기" : "다음 →";
   if (step === "4") { renderRefKw4(); renderBench(); renderYtState(); renderHook(); }
-  if (step === "5") renderBrief();
+  if (step === "5") { renderBrief(); seedPlanFrom3(findItem(currentId)); syncCaption5(findItem(currentId)); syncHook5(findItem(currentId)); }
   if (step === "3") { var it3 = findItem(currentId); if (it3) { renderDlv(it3); seedDraftFromOrig(it3); syncCaption3(it3); } }
   if (step === "1") autosizeOrig();
   syncOrigRef();                       // v14: 2·3·4단계 맨 위 ‘처음 던진 원문’ 참고 박스
@@ -1707,8 +1709,8 @@ function renderBrief() {
     + row("① CTA 방향", it.stage.cta)
     + row("② 타겟 문제", it.stage.problem)
     + row("③ 해결책 (" + (it.deliver || "본문에서 바로") + ")", it.stage.solution)
-    + row("③ 수정 방향", it.stage.draft)
-    + row("④ 초반 3초", it.stage.hook)
+    + row("③ 기획본 디벨롭", it.stage.draft)
+    + row("④ 내 초반 3초 첫 문장", it.stage.hook)
     + (it.kw && it.kw.length ? row("④ 키워드", it.kw.join(" · ")) : "");
 }
 
@@ -1716,7 +1718,9 @@ var FIELD_MAP = {
   fOrig: "text", fUrl: "url", fCaption: "stage.caption", fCta: "stage.cta",
   fProblem: "stage.problem", fSolution: "stage.solution", fDraftNote: "stage.draft",
   fPlan: "stage.plan", fHook: "stage.hook",
-  fCaption3: "stage.caption"            /* v17: 3단계 캡션 디벨롭 — 1단계 캡션과 같은 값 */
+  fCaption3: "stage.caption",           /* v17: 3단계 캡션 디벨롭 — 1단계 캡션과 같은 값 */
+  fCaption5: "stage.caption",           /* v24: 5단계 최종 캡션 — 1·3단계와 같은 값 */
+  fHook5: "stage.hook"                 /* v24: 5단계 '내가 완성한 초반 3초' — 4단계 훅과 같은 값 */
 };
 
 function applyField(id, val) {
@@ -1738,11 +1742,26 @@ function applyField(id, val) {
     $("dtTitle").title = firstSentenceOf(val) || "";
     syncOrigRef();                     // v14: 2·3·4단계 참고 박스에도 바로 반영
   }
-  /* v17: 캡션은 1단계(#fCaption)와 3단계(#fCaption3)가 같은 값 — 한쪽을 고치면 반대쪽도 맞춘다 */
-  if (id === "fCaption" || id === "fCaption3") {
-    var other = id === "fCaption" ? $("fCaption3") : $("fCaption");
-    if (other && other.value !== val) other.value = val;
+  /* v17/v24: 캡션은 1단계(#fCaption)·3단계(#fCaption3)·5단계(#fCaption5)가 같은 값 — 하나를 고치면 나머지도 맞춘다 */
+  if (id === "fCaption" || id === "fCaption3" || id === "fCaption5") {
+    ["fCaption", "fCaption3", "fCaption5"].forEach(function (fid) {
+      var el = $(fid);
+      if (el && el.value !== val) el.value = val;
+    });
   }
+  /* v24: 초반 3초 문장은 4단계(#fHook)·5단계(#fHook5)가 같은 값 */
+  if (id === "fHook" || id === "fHook5") {
+    ["fHook", "fHook5"].forEach(function (fid) {
+      var el = $(fid);
+      if (el && el.value !== val) el.value = val;
+    });
+    renderPlanHookNote();
+    /* 자동 채움 상태의 기획본이면 [훅] 줄도 따라 바뀌게 */
+    var itH = findItem(currentId);
+    if (itH && itH.planAuto && currentStep === "5") seedPlanFrom3(itH);
+  }
+  /* v24: 사용자가 5단계 기획본을 직접 고쳤으면 자동 채움을 멈춤(다시 덮어쓰지 않는다) */
+  if (id === "fPlan") it.planAuto = false;
   if (!it.kwEdited) {
     it.kwAuto = extractKeywords(kwSource(it));
     var manual = it.kwManual || [];
@@ -1802,6 +1821,137 @@ function syncCaption3(it) {
   if (el.value !== v) el.value = v;
   updateCounts();
 }
+/* ── v24: 5단계 '최종 기획본' ← 3단계 해결책·기획본 디벨롭 연결 ──
+   · 3단계에서 다듬은 내용을 [훅]/[본문]/[3단계 메모]/[CTA] 모양으로 합쳐 최종 기획본에 "채워 준다".
+   · 사용자가 5단계를 직접 고치면 planAuto=false 로 바뀌고 그 뒤로는 절대 건드리지 않는다.
+     (일해 둔 글이 사라지는 걸 가장 싫어하기 때문에, 덮어쓰기는 오직 빈 칸이거나 자기가 자동 채움값일 때만)
+   · '↺ 3단계 수정본으로 다시 채우기'는 언제든 누를 수 있고, 직접 쓴 글이 있으면 확인을 먼저 받는다. */
+function planFrom3(it) {
+  if (!it) return "";
+  var s = it.stage || {};
+  var hook = String(s.hook || "").trim();
+  var sol = String(s.solution || "").trim();
+  var dev = String(s.draft || "").trim();
+  var cta = String(s.cta || "").trim();
+  var blocks = [];
+  if (hook) blocks.push("[훅] " + hook);
+  if (sol) blocks.push("[본문] " + sol);
+  if (dev) blocks.push("[3단계 메모] " + dev);
+  if (cta) blocks.push("[CTA] " + cta);
+  return blocks.join("\n\n");
+}
+
+function renderPlanSrcNote(it) {
+  var note = $("planSrcNote"), btn = $("planReloadBtn");
+  if (!note) return;
+  var has3 = !!(it && planFrom3(it));
+  if (btn) btn.hidden = !has3;
+  if (!has3) {
+    note.textContent = "3단계 ‘해결책’이나 ‘기획본 디벨롭’을 쓰면 그대로 여기로 가져와 바로 다듬을 수 있어요.";
+    return;
+  }
+  note.textContent = (it && it.planAuto)
+    ? "3단계에서 다듬은 내용을 그대로 가져왔어요 — 여기서 바로 고치면 돼요."
+    : "5단계에 직접 쓴 글이에요. 3단계 수정본으로 다시 채우려면 오른쪽 버튼을 눌러 주세요.";
+}
+
+/* 5단계를 열 때: 비었거나 자동 채움값이면 3단계 내용으로 (다시) 채운다 */
+function seedPlanFrom3(it) {
+  it = it || findItem(currentId);
+  var ta = $("fPlan");
+  renderPlanSrcNote(it);
+  if (!it || !ta) return false;
+  var composed = planFrom3(it);
+  var cur = String(it.stage.plan || "").trim();
+  var curSame = ta.value.trim() === composed;
+  if (!composed) {
+    if (curSame) { ta.value = ""; it.stage.plan = ""; it.planAuto = false; }
+    return false;
+  }
+  /* 사용자가 쓴 글이 살아 있으면 건드리지 않는다 */
+  var keep = cur && !it.planAuto;
+  if (keep) return false;
+  if (ta.value !== composed) ta.value = composed;
+  if (it.stage.plan !== composed) {
+    it.stage.plan = composed;
+    it.planAuto = true;
+    it.upd = Date.now();
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { maybeSync(); flashSaved(); }, 250);
+  }
+  updateCounts();
+  renderPlanSrcNote(it);
+  return true;
+}
+
+/* '↺ 3단계 수정본으로 다시 채우기' — 직접 쓴 글이 있으면 확인을 받고 바꾼다 */
+function reloadPlanFrom3() {
+  var it = findItem(currentId);
+  var ta = $("fPlan");
+  if (!it || !ta) return;
+  var composed = planFrom3(it);
+  if (!composed) { toast("3단계 ‘해결책’에 먼저 내용을 적어 주세요"); return; }
+  var cur = String(it.stage.plan || "").trim();
+  if (cur && !it.planAuto && !cur.startsWith(composed.slice(0, 12))) {
+    var ok = window.confirm("5단계에 직접 쓴 글이 있어요.\n3단계 수정본으로 바꾸면 지금 글은 사라집니다.\n바꿀까요?");
+    if (!ok) return;
+  }
+  ta.value = composed;
+  applyField("fPlan", composed);
+  it.planAuto = true;
+  renderPlanSrcNote(it);
+  toast("↺ 3단계 수정본을 최종 기획본에 다시 채웠어요");
+}
+
+/* v24: 5단계 '최종 캐션' — 1·3단계와 같은 값 */
+function syncCaption5(it) {
+  var el = $("fCaption5");
+  if (!el) return;
+  it = it || findItem(currentId);
+  var v = (it && it.stage && it.stage.caption) || "";
+  if (el.value !== v) el.value = v;
+  updateCounts();
+}
+
+/* ── v24: 5단계 맨 위 '내가 완성한 초반 3초' (4단계 훅과 같은 값) ── */
+function syncHook5(it) {
+  var el = $("fHook5");
+  if (!el) return;
+  it = it || findItem(currentId);
+  var v = (it && it.stage && it.stage.hook) || "";
+  if (el.value !== v) el.value = v;
+  updateCounts();
+  renderPlanHookNote();
+}
+function renderPlanHookNote() {
+  var note = $("planHookSrc"), card = $("planHookCard");
+  var btn = $("planHookToPlan"), cbtn = $("planHookCopy");
+  var it = findItem(currentId);
+  var v = String((it && it.stage && it.stage.hook) || "").trim();
+  if (card) card.classList.toggle("empty", !v);
+  if (btn) btn.hidden = !v;
+  if (cbtn) cbtn.hidden = !v;
+  if (!note) return;
+  note.textContent = v ? "4단계에서 쓴 첫 문장 · " + charCounter(v) : "4단계에서 아직 안 썼어요";
+}
+function hookToPlan() {
+  var it = findItem(currentId);
+  var ta = $("fPlan");
+  if (!it || !ta) return;
+  var hook = String(it.stage.hook || "").trim();
+  if (!hook) { toast("4단계에서 초반 3초 문장을 먼저 적어 주세요"); return; }
+  var line = "[훅] " + hook;
+  var cur = ta.value;
+  var out;
+  if (/^\[훅\][^\n]*/m.test(cur)) out = cur.replace(/^\[훅\][^\n]*/m, line);
+  else out = cur.trim() ? line + "\n\n" + cur.trim() : line;
+  ta.value = out;
+  applyField("fPlan", out);
+  it.planAuto = false;
+  renderPlanSrcNote(it);
+  toast("최종 기획본 [훅] 줄에 넣었어요");
+}
+
 function seedDraftFromOrig(it) {
   it = it || findItem(currentId);
   var ta = $("fDraftNote");
@@ -2035,7 +2185,7 @@ var benchFocusPsy = [];
 function benchPsyHtml(b) {
   var s = String((b && b.memo) || "").trim();
   if (!s) {
-    return '<div class="bench-psy">영상의 초반 3초 문장을 적으면 <b>왜 그 문장에 시선이 멈줼는지</b> 바로 해설해 드려요.</div>';
+    return '<div class="bench-psy">참고 영상의 초반 3초 문장을 적으면 <b>왜 그 문장에 시선이 멈줼는지</b> 바로 해설해 드려요.</div>';
   }
   var rep = psychReport(s);
   if (!rep.hits.length) {
@@ -2067,7 +2217,7 @@ function renderBench() {
       + '<button class="del" type="button" data-benchdel="' + esc(b.id) + '" aria-label="삭제">✕</button></div>'
       + '<a class="url" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(b.url) + "</a>"
       + (b.views ? '<div class="yt-note" style="margin-top:2px">조회수 ' + esc(fmtViews(b.views)) + "</div>" : "")
-      + '<div class="bench-label">이 영상의 초반 3초 문장을 적어 주세요</div>'
+      + '<div class="bench-label">참고 영상의 초반 3초 문장</div>'
       + '<textarea data-benchmemo="' + esc(b.id) + '" placeholder="예) 퇴근하고 야식 못 참는 분들, 의지 탓하지 말고 편의점 딱 3가지만 외우세요.">' + esc(b.memo) + "</textarea>"
       + '<div id="benchPsy-' + esc(b.id) + '">' + benchPsyHtml(b) + "</div>"
       + "</div>";
@@ -4163,6 +4313,17 @@ function initDetail() {
   });
   if ($("fDraftNote")) $("fDraftNote").addEventListener("input", function () { renderDraftSeedNote(findItem(currentId)); });
   if ($("draftReloadBtn")) $("draftReloadBtn").addEventListener("click", reloadDraftFromOrig);
+  /* v24: 5단계 최종 기획본 — 3단계 수정본 다시 채우기 */
+  if ($("planReloadBtn")) $("planReloadBtn").addEventListener("click", reloadPlanFrom3);
+  /* v24: 5단계 '내가 완성한 초반 3초' — 기획본 [훅] 줄에 넣기 / 복사 */
+  if ($("planHookToPlan")) $("planHookToPlan").addEventListener("click", hookToPlan);
+  if ($("planHookCopy")) $("planHookCopy").addEventListener("click", function () {
+    var it = findItem(currentId);
+    var v = String((it && it.stage && it.stage.hook) || "").trim();
+    if (!v) { toast("복사할 초반 3초 문장이 없어요"); return; }
+    copyText(v);
+    toast("초반 3초 문장을 복사했어요");
+  });
   /* 원문 칸은 입력하는 동안 높이가 글 길이를 따라간다 */
   if ($("fOrig")) $("fOrig").addEventListener("input", function () { autosizeTa(this); });
   window.addEventListener("resize", function () { if (currentStep === "1") autosizeOrig(); });
@@ -4696,7 +4857,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=23").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=24").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -4826,7 +4987,7 @@ function init() {
     planHuman: planHuman,
     planRunning: planRunning,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v23"
+    version: "content-inbox-v24"
   };
 }
 

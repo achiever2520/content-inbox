@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=23">
+<link rel="stylesheet" href="styles.css?v=24">
 </head>
 <body>
 
@@ -560,9 +560,8 @@
           <button class="btn-line" id="benchAdd" type="button">담기</button>
         </div>
 
-        <div class="section-title">초반 3초 후킹 <span class="hint-inline">위에서 본 구조로 내 첫 문장 만들기</span></div>
-        <div class="field" style="margin-bottom:12px">
-          <div class="field-label"><span class="k">초반 3초 문장</span><span class="d">첫 줄 · 첫 1문장</span><span class="count" id="cHook"></span></div>
+        <div class="field" style="margin:16px 0 12px">
+          <div class="field-label"><span class="k">내 초반 3초 첫 문장을 적어주세요</span><span class="d">첫 1문장</span><span class="count" id="cHook"></span></div>
           <textarea class="ta short" id="fHook" placeholder="예) 퇴근하고 야식 못 참는 분들, 의지 탓하지 말고 편의점 딱 3가지만 외우세요."></textarea>
         </div>
         <div class="psy-verdict" id="psyVerdict">문장을 쓰면 12가지 훅 심리 중 어디에 해당하는지 바로 알려드려요.</div>
@@ -593,7 +592,20 @@
       <section data-panel="5" hidden>
         <div class="panel-intro">
           <b>1~4단계에서 정리한 문제·해결책·수정 방향·초반 3초를 모두 반영한 최종 대본이에요.</b>
-          <span>위 단계에서 적은 내용은 아래 요약에서 바로 볼 수 있어요.</span>
+          <span>초반 3초 문장 → 본문 → 캡션이 한 화면에 이어져 있어요. 각 칸에서 바로 고치면 앞 단계에도 함께 반영됩니다.</span>
+        </div>
+        <!-- v24: 4단계에서 쓴 '내 초반 3초 첫 문장'을 5단계 맨 위에 그대로 띄운다 -->
+        <div class="plan-hook" id="planHookCard">
+          <div class="plan-hook-head">
+            <span class="plan-hook-badge">내가 완성한 초반 3초</span>
+            <span class="plan-hook-src" id="planHookSrc">4단계에서 쓴 첫 문장</span>
+          </div>
+          <textarea class="ta plan-hook-ta" id="fHook5" placeholder="4단계 ‘내 초반 3초 첫 문장을 적어주세요’에 쓴 문장이 여기 그대로 보여요."></textarea>
+          <div class="plan-hook-acts">
+            <button class="plan-src-btn" id="planHookToPlan" type="button">최종 기획본 [훅] 줄에 넣기</button>
+            <button class="plan-src-btn" id="planHookCopy" type="button">문장 복사</button>
+          </div>
+          <div class="yt-note">여기서 고쳐도 4단계·최종 기획본에 함께 반영됩니다.</div>
         </div>
         <details class="brief" id="planBrief">
           <summary>1~4단계 핵심 요약 보기</summary>
@@ -601,7 +613,17 @@
         </details>
         <div class="field">
           <div class="field-label"><span class="k">최종 기획본</span><span class="d">훅 → 본문 → CTA</span><span class="count" id="cPlan"></span></div>
+          <!-- v24: 3단계에서 다듬은 해결책·기획본 디벨롭을 그대로 가져와 바로 수정 -->
+          <div class="plan-src" id="planSrcBar">
+            <span class="plan-src-tx" id="planSrcNote">3단계에서 다듬은 내용을 여기로 그대로 가져와요.</span>
+            <button class="plan-src-btn" id="planReloadBtn" type="button" title="3단계 해결책·기획본 디벨롭으로 이 칸을 다시 채워요">↺ 3단계 수정본으로 다시 채우기</button>
+          </div>
           <textarea class="ta tall" id="fPlan" style="min-height:230px" placeholder="[훅] 퇴근하고 야식 못 참는 분들, 의지 탓하지 말고 편의점 딱 3가지만 외우세요.&#10;&#10;[본문] ① 퇴근 후 야식 참기 힘든 이유 공감 ② 의지력 대신 환경 바꾸기 ③ 편의점 100kcal 야식 3선&#10;&#10;[CTA] 전체 리스트 저장해 두고 오늘 밤부터 써먹어 보세요!"></textarea>
+        </div>
+        <div class="field">
+          <div class="field-label"><span class="k">최종 캡션</span><span class="d">1·3단계 캡션과 같은 칸</span><span class="count" id="cCaption5"></span></div>
+          <textarea class="ta" id="fCaption5" placeholder="첫 문장은 ‘더보기’를 누르고 싶게 — 3단계에서 다듬은 캡션이 그대로 와 있어요."></textarea>
+          <div class="yt-note">3단계 ‘💬 캡션 디벨롭’에서 고친 내용이 그대로 보여요 — 여기서 고쳐도 1단계·3단계에 함께 반영됩니다.</div>
         </div>
         <div class="tipbox">
           <b>본문은 '내 이야기 → 네 이야기' 순서.</b> 내 삽질·숫자를 먼저 보여주고, 마지막에 독자가 오늘 할 일을 남기세요. CTA는 <b>하나만</b> (댓글 키워드 · 저장 · 프로필 링크 중 1개).
@@ -988,6 +1010,6 @@ create policy "own content update" on public.content_inbox_states
 <noscript><p style="padding:24px; text-align:center">콘텐츠 인박스를 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=23" defer></script>
+<script src="app.js?v=24" defer></script>
 </body>
 </html>

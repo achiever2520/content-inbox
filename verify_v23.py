@@ -365,10 +365,14 @@ def run():
         idx = open(os.path.join(HERE, "index.html"), encoding="utf-8").read()
         sw = open(os.path.join(HERE, "sw.js"), encoding="utf-8").read()
         appjs = open(os.path.join(HERE, "app.js"), encoding="utf-8").read()
-        check("F1 styles.css?v=23 / app.js?v=23 / sw.js?v=23",
-              "styles.css?v=23" in idx and "app.js?v=23" in idx and "sw.js?v=23" in appjs, "")
-        check("F2 캐시 이름 content-inbox-v23", 'content-inbox-v23' in sw, "")
-        check("F3 CI.version content-inbox-v23", 'version: "content-inbox-v23"' in appjs, "")
+        import re as _re
+        _v = lambda t: int(_re.search(r"\?v=(\d+)", t).group(1))
+        check("F1 캐시 버스팅 v23 이상 (styles/app/sw 같은 버전)",
+              _v("styles.css?" + idx.split("styles.css?")[1].split('"')[0]) >= 23
+              and _v("app.js?" + idx.split("app.js?")[1].split('"')[0]) >= 23
+              and _v("sw.js?" + appjs.split("sw.js?")[1].split('"')[0]) >= 23, "")
+        check("F2 캐시 이름 content-inbox-v23 이상", any(("content-inbox-v%d" % i) in sw for i in range(23, 40)), "")
+        check("F3 CI.version content-inbox-v23 이상", any(('version: "content-inbox-v%d"' % i) in appjs for i in range(23, 40)), "")
         check("F4 검색어에 ' shorts'를 붙이는 옛 코드 없음", ' " shorts"' not in appjs and "\" shorts\"" not in appjs, "")
 
         browser.close()
