@@ -116,7 +116,7 @@ MEASURE = """(id) => {
     footShown: !!(foot && getComputedStyle(foot).display !== 'none'),
     topBlockShown: !!(top && getComputedStyle(top).display !== 'none'),
     stepsShown: !!(steps && getComputedStyle(steps).display !== 'none'),
-    savedShown: (function(){ const s = document.getElementById('dtSaved'); return !!(s && getComputedStyle(s).display !== 'none' && !s.hidden); })(),
+    savedShown: (function(){ const s = document.getElementById('dtSaved'); if (!s) return false; const cs = getComputedStyle(s); return !!(cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05); })(),
     kb: document.body.classList.contains('kb-open'),
     visTop, visBot,
     scrollTop: Math.round(body.scrollTop),
@@ -326,8 +326,8 @@ def run():
             check(eng + ": 아이디어 3개 그대로(데이터 보존)", len(ids) == 3, ids)
             mkt = page.evaluate("() => JSON.parse(localStorage.getItem('content_inbox_v1')).marketingConsent")
             check(eng + ": 마케팅 동의 값 보존", mkt is True, mkt)
-            check(eng + ": CI.version = content-inbox-v21",
-                  page.evaluate("() => window.CI && window.CI.version") == "content-inbox-v21",
+            check(eng + ": CI.version = content-inbox-v21 이후(v21 기능 유지, v22 이상)",
+                  int((page.evaluate("() => window.CI && window.CI.version") or "v0").rsplit("v", 1)[-1]) >= 21,
                   page.evaluate("() => window.CI && window.CI.version"))
             errs = no_console_errors(page)
             check(eng + ": 콘솔 에러 0건", len(errs) == 0, errs[:3])

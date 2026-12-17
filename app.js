@@ -1460,6 +1460,7 @@ function initPlanTimer() {
 function openDetail(id) {
   var it = findItem(id);
   if (!it) return;
+  hideSaved();                         // v22: 이전 카드의 '저장됨'이 남아 있지 않게
   savePlanTimer(true);                 // 다른 카드에 쓰던 타이머가 있으면 먼저 기록
   currentId = id;
   kwSel = {};
@@ -1481,6 +1482,7 @@ function openAtStep(id, step) {
 }
 
 function closeDetail() {
+  hideSaved();                         // v22: '저장됨' 표시도 함께 정리
   savePlanTimer(true);                 // 닫을 때 누적 시간을 저장
   setKbOpen(false);                    // v21: 키보드 컴팩트 모드도 함께 정리
   $("detailModal").classList.remove("open");
@@ -1757,11 +1759,20 @@ function applyField(id, val) {
   saveTimer = setTimeout(function () { maybeSync(); flashSaved(); }, 320);
 }
 
+/* v22: '저장됨'은 헤더의 고정 자리에서 visibility만 토글한다 — 레이아웃 시프트 0.
+   (예전엔 칩 줄 안에서 hidden 토글 → 칩 줄·타이머·본문이 32px씩 들썩였음) */
+var savedTimer = 0;
 function flashSaved() {
   var el = $("dtSaved");
   if (!el) return;
-  el.hidden = false;
-  setTimeout(function () { el.hidden = true; }, 1200);
+  el.classList.add("on");
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(function () { el.classList.remove("on"); }, 1200);
+}
+function hideSaved() {
+  var el = $("dtSaved");
+  clearTimeout(savedTimer);
+  if (el) el.classList.remove("on");
 }
 
 var hookSugCache = [];
@@ -4669,7 +4680,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=21").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=22").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -4799,7 +4810,7 @@ function init() {
     planHuman: planHuman,
     planRunning: planRunning,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v21"
+    version: "content-inbox-v22"
   };
 }
 
