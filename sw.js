@@ -9,7 +9,7 @@
    화면(오늘의 제작 현황 카드)이 깨지는 일이 있었다 → 코드는 네트워크 우선으로 바꾼다.
    이미지·PDF 같은 정적 파일만 캐시 먼저(뒤에서 새 버전 갱신).
    PDF 같은 파일은 navigate로 열려도 index.html 자리에 캐시하지 않는다. */
-const CACHE = "content-inbox-v18";
+const CACHE = "content-inbox-v19";
 const SHELL = [
   "./",
   "index.html",
@@ -65,7 +65,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  /* 코드·스타일(?v=18 포함)은 네트워크 우선 — 실패하면 캐시로 */
+  /* 코드·스타일(?v=19 포함)은 네트워크 우선 — 실패하면 캐시로 */
   if (NET_FIRST.test(url.pathname) || url.searchParams.has("v")) {
     e.respondWith(
       fetch(req).then((res) => {
