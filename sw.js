@@ -1,4 +1,6 @@
 /* 콘텐츠 인박스 서비스 워커 — 앱 껍데기 캐시 + 코드/화면은 네트워크 우선
+   v17: 5단계 완료 축하(폭죽·도파민 카드)·3단계 초안 자동 채움·4단계 오렌지 강조 등
+        화면·코드 변경을 캐시 버전과 함께 올린다.
    v16: 2·3·4단계 '처음 던진 원문' 박스의 4줄 제한·내부 스크롤 제거(원문 전체 노출),
    2·3단계 카운터에서 🎙️ 나레이션 시간 제거. 캐시만 올려 새 CSS·JS가 확실히 반영되게 한다.
    v15: HTML·CSS·JS는 항상 네트워크에서 먼저 받는다(오프라인일 때만 캐시).
@@ -6,7 +8,7 @@
    화면(오늘의 제작 현황 카드)이 깨지는 일이 있었다 → 코드는 네트워크 우선으로 바꾼다.
    이미지·PDF 같은 정적 파일만 캐시 먼저(뒤에서 새 버전 갱신).
    PDF 같은 파일은 navigate로 열려도 index.html 자리에 캐시하지 않는다. */
-const CACHE = "content-inbox-v16";
+const CACHE = "content-inbox-v17";
 const SHELL = [
   "./",
   "index.html",
@@ -62,7 +64,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  /* 코드·스타일(?v=16 포함)은 네트워크 우선 — 실패하면 캐시로 */
+  /* 코드·스타일(?v=17 포함)은 네트워크 우선 — 실패하면 캐시로 */
   if (NET_FIRST.test(url.pathname) || url.searchParams.has("v")) {
     e.respondWith(
       fetch(req).then((res) => {

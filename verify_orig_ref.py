@@ -67,8 +67,8 @@ def main():
         page.wait_for_timeout(350)
         check("2단계에 참고 박스 있음", page.is_visible("#origRef2"))
         gi2 = page.inner_text('section[data-panel="2"] .panel-intro')
-        check("2단계 안내 = '왜 봐야 하지?' 이유 찾기", "‘사람들이 이걸 왜 봐야 하지?’를 찾는 단계예요." in gi2
-              and "시청해야 할 이유" in gi2, gi2[:80])
+        check("2단계 안내 = '왜 봐야 하지?' 이유 + 해결책 연결", "‘사람들이 이걸 왜 봐야 하지?’를 찾는 단계예요." in gi2
+              and "시청할 이유" in gi2 and "해결책을 주면 될지도" in gi2, gi2[:100])
         page.click('#dtSteps button[data-step="3"]')
         page.wait_for_timeout(250)
         gi3 = page.inner_text('section[data-panel="3"] .panel-intro')

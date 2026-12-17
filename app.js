@@ -607,6 +607,8 @@ function normItem(it) {
   it.uploadedAt = isoDay(it.uploadedAt);
   /* ── v12: 기획 소요 시간(초) — 선택 필드. 없던 항목은 0으로만 읽고 내용은 그대로 ── */
   it.planningSec = Math.max(0, Math.round(Number(it.planningSec) || 0));
+  /* v17: 3단계 초안 자동 채움을 한 번 했는지 (사용자가 지우면 다시 채우지 않음) */
+  it.draftSeeded = !!it.draftSeeded;
   if (it.thumb.length > 120000) it.thumb = "";
   it.deliver = DELIVERS.indexOf(it.deliver) === -1 ? "본문에서 바로" : it.deliver;
   if (it.done) {
@@ -1333,7 +1335,7 @@ function renderList() {
 
 /* ───────────────────────── 8. 상세 모달 ───────────────────────── */
 var STEP_ORDER = ["1", "2", "3", "4", "5"];
-var STEP_LABELS = { "1": "브레인스토밍", "2": "타겟 문제 인식", "3": "해결책", "4": "초반 3초·벤치마크", "5": "최종 기획본" };
+var STEP_LABELS = { "1": "브레인스토밍", "2": "타겟 문제 인식", "3": "해결책", "4": "초반 3초 점검", "5": "최종 기획본" };
 
 /* ── v12: 기획 소요 시간 타이머 ──
    상세 모달 위에서 ▶ 시작을 누르면 1초마다 세고, 일시정지·닫기 때 it.planningSec(초)에 저장한다.
@@ -1638,11 +1640,11 @@ function initOrigRef() {
 }
 
 function updateCounts() {
-  var map = { cOrig: "fOrig", cCaption: "fCaption", cCta: "fCta", cProblem: "fProblem", cSolution: "fSolution", cDraft: "fDraftNote", cPlan: "fPlan", cHook: "fHook" };
-  /* 캡션·CTA 메모는 릴스로 읽는 글이 아니고, 2단계(문제)·3단계(해결책·수정방향) 칸은
+  var map = { cOrig: "fOrig", cCaption: "fCaption", cCaption3: "fCaption3", cCta: "fCta", cProblem: "fProblem", cSolution: "fSolution", cDraft: "fDraftNote", cPlan: "fPlan", cHook: "fHook" };
+  /* 캡션·CTA 메모는 릴스로 읽는 글이 아니고, 2단계(문제)·3단계(해결책·수정방향·캡션 디벨롭) 칸은
      기획용 메모라서 글자수만 (🎙️ 나레이션 없음 — 사은 님 요청)
      🎙️는 1단계 원문·4단계 훅·5단계 최종 기획본에만 남깁니다. */
-  var charsOnly = { cCaption: 1, cCta: 1, cProblem: 1, cSolution: 1, cDraft: 1 };
+  var charsOnly = { cCaption: 1, cCaption3: 1, cCta: 1, cProblem: 1, cSolution: 1, cDraft: 1 };
   for (var k in map) {
     var el = $(k), src = $(map[k]);
     if (el && src) el.textContent = charsOnly[k] ? charCounter(src.value) : narrCounter(src.value);
@@ -1665,7 +1667,7 @@ function showStep(step) {
   $("dtNext").textContent = i === STEP_ORDER.length - 1 ? "저장 후 닫기" : "다음 →";
   if (step === "4") { renderKw(); renderBench(); renderYtState(); renderHook(); }
   if (step === "5") renderBrief();
-  if (step === "3") { var it3 = findItem(currentId); if (it3) renderDlv(it3); }
+  if (step === "3") { var it3 = findItem(currentId); if (it3) { renderDlv(it3); seedDraftFromOrig(it3); syncCaption3(it3); } }
   if (step === "1") autosizeOrig();
   syncOrigRef();                       // v14: 2·3·4단계 맨 위 ‘처음 던진 원문’ 참고 박스
   $("dtBody").scrollTop = 0;
@@ -1709,7 +1711,8 @@ function renderBrief() {
 var FIELD_MAP = {
   fOrig: "text", fUrl: "url", fCaption: "stage.caption", fCta: "stage.cta",
   fProblem: "stage.problem", fSolution: "stage.solution", fDraftNote: "stage.draft",
-  fPlan: "stage.plan", fHook: "stage.hook"
+  fPlan: "stage.plan", fHook: "stage.hook",
+  fCaption3: "stage.caption"            /* v17: 3단계 캡션 디벨롭 — 1단계 캡션과 같은 값 */
 };
 
 function applyField(id, val) {
@@ -1730,6 +1733,11 @@ function applyField(id, val) {
     $("dtTitle").textContent = titleOf(val) || "아이디어";
     $("dtTitle").title = firstSentenceOf(val) || "";
     syncOrigRef();                     // v14: 2·3·4단계 참고 박스에도 바로 반영
+  }
+  /* v17: 캡션은 1단계(#fCaption)와 3단계(#fCaption3)가 같은 값 — 한쪽을 고치면 반대쪽도 맞춘다 */
+  if (id === "fCaption" || id === "fCaption3") {
+    var other = id === "fCaption" ? $("fCaption3") : $("fCaption");
+    if (other && other.value !== val) other.value = val;
   }
   if (!it.kwEdited) {
     it.kwAuto = extractKeywords(kwSource(it));
@@ -1755,6 +1763,60 @@ function flashSaved() {
 }
 
 var hookSugCache = [];
+
+/* ── v17: 3단계 '초안 그대로 갈지' 칸에 1단계 원문을 초안으로 채운다 ──
+   · 이미 적어 둔 값(draft)이 있으면 절대 덮어쓰지 않는다
+   · 한 번 채운 항목은 draftSeeded로 표시해, 사용자가 지운 뒤 다시 채워지지 않게 한다
+   · '↺ 원문 다시 불러오기'를 누르면 언제든 1단계 원문으로 덮어쓴다 */
+function draftEqualsOrig(it) {
+  if (!it) return false;
+  var d = String(it.stage.draft || "").trim();
+  var o = String(it.text || "").trim();
+  return !!d && d === o;
+}
+function renderDraftSeedNote(it) {
+  var el = $("draftSeedNote");
+  if (!el) return;
+  el.hidden = !draftEqualsOrig(it);
+}
+
+/* v17: 3단계 '💬 캡션 디벨롭' — 1단계에 적어 둔 캡션(stage.caption)을 그대로 가져와 바로 다듬게 한다 */
+function syncCaption3(it) {
+  var el = $("fCaption3");
+  if (!el) return;
+  it = it || findItem(currentId);
+  var v = (it && it.stage && it.stage.caption) || "";
+  if (el.value !== v) el.value = v;
+  updateCounts();
+}
+function seedDraftFromOrig(it) {
+  it = it || findItem(currentId);
+  var ta = $("fDraftNote");
+  if (!it || !ta) return false;
+  var orig = String(it.text || "").trim();
+  var cur = String(it.stage.draft || "").trim();
+  if (!cur && orig && !it.draftSeeded) {
+    it.draftSeeded = true;
+    ta.value = orig;
+    applyField("fDraftNote", orig);
+    renderDraftSeedNote(it);
+    return true;
+  }
+  renderDraftSeedNote(it);
+  return false;
+}
+function reloadDraftFromOrig() {
+  var it = findItem(currentId);
+  var ta = $("fDraftNote");
+  if (!it || !ta) return;
+  var orig = String(it.text || "").trim();
+  if (!orig) { toast("1단계 ‘처음 던진 원문’이 비어 있어요"); return; }
+  ta.value = orig;
+  applyField("fDraftNote", orig);
+  it.draftSeeded = true;
+  renderDraftSeedNote(it);
+  toast("↺ 1단계 원문을 이 칸에 다시 불러왔어요");
+}
 
 function renderHook() {
   var it = findItem(currentId);
@@ -2388,8 +2450,155 @@ function toggleDone(id) {
     toast("완료를 취소했어요 — 카드가 원래대로 돌아왔습니다");
   } else {
     var d = setDone(id, true);
-    toastAction("✓ 완료! 빨간 줄 그었어요 · " + shortDate(d.uploadDate) + " 업로드", "업로드 정보", function () { openUpload(id); }, 6000);
+    if (!openParty(d, false)) {
+      toastAction("✓ 완료! 빨간 줄 그었어요 · " + shortDate(d.uploadDate) + " 업로드", "업로드 정보", function () { openUpload(id); }, 6000);
+    }
   }
+}
+
+/* ═══════════ v17: 완료 축하 — 자체 Canvas 폭죽(외부 CDN 없음) + 도파민 카드 ═══════════
+   최종 기획본(5단계)까지 쓰고 완료를 누르면 폭죽이 터지고 "지금 촬영해서 올려보자"로
+   바로 이어지게 한다. 확인 / 🎬 촬영 단계로 표시 두 가지로만 닫힌다. */
+var partyId = null, partyBound = false, partyRaf = 0;
+
+/* 최종 기획본(5단계)까지 썼는지 — 폭죽은 이걸 채운 뒤 완료를 누를 때만 터뜨린다
+   (hasPlan은 3단계 해결책 기준이라 따로 본다) */
+function hasFinalPlan(it) {
+  return !!(it && it.stage && String(it.stage.plan || "").trim());
+}
+
+function openParty(it, force) {
+  if (!it || !$("partyModal") || !$("partyCanvas")) return false;
+  if (!force && !hasFinalPlan(it)) return false;
+  bindParty();
+  partyId = it.id;
+
+  var chips = [];
+  if (it.type) chips.push(it.type);
+  if (it.channel) chips.push(it.channel);
+  if (isDateKey(it.uploadDate)) chips.push(shortDate(it.uploadDate) + " 업로드 기록");
+  $("partyChips").innerHTML = chips.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("");
+  $("partyFoot").innerHTML = it.done
+    ? "완료 처리됐어요 — 카드에 빨간 줄이 그어지고 업로드 달력에 기록됩니다."
+    : "이 기획본은 아직 완료 전이에요.";
+  $("partyModal").hidden = false;
+  lockScroll(true);
+  startConfetti();
+  try { $("partyOk").focus({ preventScroll: true }); } catch (e) {}
+  return true;
+}
+
+function closeParty() {
+  var m = $("partyModal");
+  if (!m || m.hidden) return;
+  m.hidden = true;
+  stopConfetti();
+  partyId = null;
+  lockScroll(false);
+}
+
+function partyFilmTap() {
+  var it = findItem(partyId) || findItem(currentId);
+  closeParty();
+  if (!it) return;
+  var d = todayKey();
+  if (filmDateOf(it) === d) {
+    toast("🎬 이미 오늘 촬영으로 기록돼 있어요 — 이제 올리기만 하면 돼요!");
+  } else {
+    it.filmedAt = d;
+    it.upd = Date.now();
+    maybeSync();
+    render();
+    toast("🎬 촬영 완료 · " + shortDate(d) + " 기록 — 업로드만 남았어요!");
+  }
+}
+
+function bindParty() {
+  if (partyBound) return;
+  partyBound = true;
+  $("partyOk").addEventListener("click", closeParty);
+  $("partyScrim").addEventListener("click", closeParty);
+  $("partyFilm").addEventListener("click", partyFilmTap);
+}
+
+/* 폭죽 — 무거운 라이브러리 없이 canvas 2D로만. 약 3.6초 뒤 스스로 멈춘다. */
+function startConfetti() {
+  var cv = $("partyCanvas");
+  if (!cv || !cv.getContext) return;
+  var ctx = cv.getContext("2d");
+  if (!ctx) return;
+  stopConfetti();
+  var reduce = false;
+  try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var W = cv.clientWidth || window.innerWidth, H = cv.clientHeight || window.innerHeight;
+  cv.width = Math.floor(W * dpr);
+  cv.height = Math.floor(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cv.classList.add("on");
+  if (reduce || !window.requestAnimationFrame) {
+    setTimeout(function () { if (cv) cv.classList.remove("on"); }, 1400);
+    return;
+  }
+
+  var COLORS = ["#3182F6", "#1B64DA", "#FF5E5B", "#F5A524", "#0FA968", "#6B4EFF", "#FF7AB6", "#0E9E9E"];
+  var parts = [];
+  function burst(x, y, ang, power, n) {
+    for (var i = 0; i < n; i++) {
+      var a = ang + (Math.random() - .5) * 0.9;
+      var sp = power * (0.55 + Math.random() * 0.75);
+      parts.push({
+        x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        w: 4 + Math.random() * 5, h: 6 + Math.random() * 7,
+        r: Math.random() * Math.PI, vr: (Math.random() - .5) * 0.3,
+        c: COLORS[(Math.random() * COLORS.length) | 0], life: 0,
+        round: Math.random() < 0.28
+      });
+    }
+  }
+  burst(W * 0.5, H * 0.60, -Math.PI / 2, 11, 70);   // 가운데서 위로
+  burst(0, H * 0.95, -Math.PI / 3, 15, 55);          // 왼쪽 아래 캐논
+  burst(W, H * 0.95, -Math.PI * 2 / 3, 15, 55);      // 오른쪽 아래 캐논
+
+  var start = 0, last = 0;
+  function frame(t) {
+    if (!start) { start = t; last = t; }
+    var dt = Math.min(34, t - last); last = t;
+    var k = dt / 16.67;
+    ctx.clearRect(0, 0, W, H);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.vy += 0.30 * k;
+      p.vx *= Math.pow(0.992, k);
+      p.vy *= Math.pow(0.996, k);
+      p.x += p.vx * k; p.y += p.vy * k;
+      p.r += p.vr * k;
+      p.life += dt;
+      var fade = Math.max(0, 1 - (p.life - 2100) / 1300);
+      if (fade <= 0 || p.y > H + 60) { parts.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.r);
+      ctx.fillStyle = p.c;
+      if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2); ctx.fill(); }
+      else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    if (t - start < 3700 && parts.length) partyRaf = requestAnimationFrame(frame);
+    else { ctx.clearRect(0, 0, W, H); cv.classList.remove("on"); partyRaf = 0; }
+  }
+  partyRaf = requestAnimationFrame(frame);
+}
+
+function stopConfetti() {
+  if (partyRaf) { try { cancelAnimationFrame(partyRaf); } catch (e) {} }
+  partyRaf = 0;
+  var cv = $("partyCanvas");
+  if (!cv) return;
+  cv.classList.remove("on");
+  var ctx = cv.getContext && cv.getContext("2d");
+  if (ctx) { try { ctx.clearRect(0, 0, cv.width, cv.height); } catch (e) {} }
 }
 
 /* ── 업로드 기록 모달 ── */
@@ -3684,6 +3893,8 @@ function initDetail() {
     if (!el) return;
     el.addEventListener("input", function () { applyField(id, el.value); });
   });
+  if ($("fDraftNote")) $("fDraftNote").addEventListener("input", function () { renderDraftSeedNote(findItem(currentId)); });
+  if ($("draftReloadBtn")) $("draftReloadBtn").addEventListener("click", reloadDraftFromOrig);
   /* 원문 칸은 입력하는 동안 높이가 글 길이를 따라간다 */
   if ($("fOrig")) $("fOrig").addEventListener("input", function () { autosizeTa(this); });
   window.addEventListener("resize", function () { if (currentStep === "1") autosizeOrig(); });
@@ -3708,10 +3919,23 @@ function initDetail() {
       toast("완료를 취소했어요");
     } else {
       var d = setDone(currentId, true);
-      toastAction("✓ 완료! 빨간 줄 그었어요 · " + shortDate(d.uploadDate) + " 업로드", "업로드 정보", function () { openUpload(currentId || d.id); }, 6000);
+      if (!openParty(d, currentStep === "5")) {
+        toastAction("✓ 완료! 빨간 줄 그었어요 · " + shortDate(d.uploadDate) + " 업로드", "업로드 정보", function () { openUpload(currentId || d.id); }, 6000);
+      }
     }
     renderDoneHead(findItem(currentId));
     renderDetailMeta();
+  });
+  /* v17: 5단계 맨 아래 '🎉 기획 완성 — 완료 처리' */
+  if ($("planDoneBtn")) $("planDoneBtn").addEventListener("click", function () {
+    var it = findItem(currentId);
+    if (!it) return;
+    if (!it.done) {
+      setDone(currentId, true);
+      renderDoneHead(findItem(currentId));
+      renderDetailMeta();
+    }
+    openParty(findItem(currentId), true);
   });
   document.querySelectorAll("#dlvSeg button").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -4114,9 +4338,11 @@ function initUpload() {
   $("upDoneToggle").addEventListener("click", function () {
     var it = findItem(upId);
     if (!it) return;
-    setDone(upId, !it.done);
+    var toDone = !it.done;
+    setDone(upId, toDone);
     renderUpDone(findItem(upId));
     renderThumb(findItem(upId));
+    if (toDone) openParty(findItem(upId), false);
   });
   $("fUpDate").addEventListener("change", function () { updateUpload({ date: this.value }); });
   $("fUpType").addEventListener("change", function () { updateUpload({ type: this.value }); });
@@ -4161,6 +4387,7 @@ function initModals() {
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
+      if ($("partyModal") && !$("partyModal").hidden) return closeParty();
       if ($("detailModal").classList.contains("open")) closeDetail();
       else if ($("settingsModal").classList.contains("open")) closeSettings();
       else if ($("authModal").classList.contains("open")) closeAuth();
@@ -4193,7 +4420,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=16").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=17").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -4277,6 +4504,8 @@ function init() {
     HOOK_PSY: HOOK_PSY,
     setDone: setDone,
     toggleDone: toggleDone,
+    openParty: openParty,
+    closeParty: closeParty,
     setGoal: setGoal,
     goalOf: goalOf,
     channelPending: channelPending,
@@ -4321,7 +4550,7 @@ function init() {
     planHuman: planHuman,
     planRunning: planRunning,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v16"
+    version: "content-inbox-v17"
   };
 }
 

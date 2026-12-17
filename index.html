@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=16">
+<link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
 
@@ -386,7 +386,7 @@
       <button type="button" data-step="1"><span class="n">1</span>브레인스토밍</button>
       <button type="button" data-step="2"><span class="n">2</span>타겟 문제 인식</button>
       <button type="button" data-step="3"><span class="n">3</span>해결책</button>
-      <button type="button" data-step="4"><span class="n">4</span>초반 3초·벤치마크</button>
+      <button type="button" data-step="4"><span class="n">4</span>초반 3초 점검</button>
       <button type="button" data-step="5"><span class="n">5</span>최종 기획본</button>
     </nav>
     <div class="dt-track" id="dtTrack" aria-label="제작 단계"></div>
@@ -396,7 +396,7 @@
       <!-- 1. 브레인스토밍 -->
       <section data-panel="1">
         <div class="panel-intro">
-          <b>떠오른 대로 다 던져두는 칸이에요.</b>
+          <b>🧠 떠오른 대로 다 던져두는 칸이에요.</b>
           <span>왜 하고 싶은지, 어떤 장면이 떠오르는지, 쓸 말·사례·숫자를 마구 적어두세요. 여기서 다 정리 안 해도 됩니다.</span>
         </div>
         <div class="field">
@@ -416,8 +416,9 @@
           </div>
         </div>
         <div class="field">
-          <div class="field-label"><span class="k">캡션 추가 메모</span><span class="d">캡션에 넣을 말 초안</span><span class="count" id="cCaption"></span></div>
-          <textarea class="ta" id="fCaption" placeholder="캡션에 넣을 말 초안을 미리 적어주세요!&#10;릴스가 너무 길어진다면, 정말 필요한 내용만 릴스에 남기고 나머지 내용은 캡션에 추가적으로 설명해 주시면 좋아요."></textarea>
+          <div class="field-label"><span class="k">캡션 추가 메모</span><span class="d">첫 문장이 생명 · ‘더보기’ 누르게</span><span class="count" id="cCaption"></span></div>
+          <div class="cap-tip" id="capTip"><b>캡션은 첫 문장이 생명!</b> 첫 줄만 보고 궁금해서 ‘더보기’를 누르게 만드세요.</div>
+          <textarea class="ta" id="fCaption" placeholder="첫 문장은 ‘더보기’를 누르고 싶게 — 결론은 아끼고 궁금증만 남기세요.&#10;릴스가 너무 길어진다면, 정말 필요한 내용만 릴스에 남기고 나머지 내용은 캡션에 추가적으로 설명해 주시면 좋아요."></textarea>
           <div class="yt-note" id="capLegacyNote" hidden>이전 단계의 <b>‘브레인스토밍 추가 메모’</b>에 적어 둔 내용을 그대로 옮겨 담았어요. 고쳐도 원래 기록은 지워지지 않습니다.</div>
         </div>
         <div class="field">
@@ -438,13 +439,13 @@
           </div>
           <div class="orig-ref-body"><p class="orig-ref-text" id="origRefText2"></p></div>
         </div>
-        <div class="panel-intro">
-          <b>‘사람들이 이걸 왜 봐야 하지?’를 찾는 단계예요.</b>
-          <span>타겟이 지금 겪는 답답함이나 문제를 적으면서 시청해야 할 이유를 선명하게 잡아 보세요.</span>
+        <div class="panel-intro" id="introStep2">
+          <b>🎯 ‘사람들이 이걸 왜 봐야 하지?’를 찾는 단계예요.</b>
+          <span>타겟이 겪는 답답함·문제를 적으면서 시청할 이유를 잡고, 이걸 볼 사람을 찾으면 다음 단계에서 어떤 해결책을 주면 될지도 바로 명확해져요!</span>
         </div>
         <div class="field">
           <div class="field-label"><span class="k">타겟의 막힌 상황 · 문제</span><span class="d">누가 · 어떤 상황에서 · 왜 멈추는가</span><span class="count" id="cProblem"></span></div>
-          <textarea class="ta tall" id="fProblem" placeholder="예: 야망은 큰데 막상 몸이 안 따라줘서 게으른 상황에 머물러 있는 사람들 — 이 콘텐츠를 볼 타겟이 지금 어떤 막힌 상황·문제 속에 있는지 적어요."></textarea>
+          <textarea class="ta tall" id="fProblem" placeholder="예) 퇴근하고 너무 지쳐서 자꾸 야식을 시켜 먹고, 다음 날 아침마다 자책하는 직장인"></textarea>
         </div>
         <div class="tipbox">
           <b>타겟이 지금 어디서 멈춰 있는지가 핵심이에요.</b>
@@ -466,25 +467,49 @@
           <div class="orig-ref-body"><p class="orig-ref-text" id="origRefText3"></p></div>
         </div>
         <div class="panel-intro">
-          <b>‘사람들이 어떤 걸 얻을 수 있을지’를 명확히 하는 단계예요.</b>
+          <b>💡 ‘사람들이 어떤 걸 얻을 수 있을지’를 명확히 하는 단계예요.</b>
           <span>이 콘텐츠를 끝까지 보고 시청자가 가져갈 핵심 이득·해답을 정리해 보세요.</span>
         </div>
-        <div class="field">
-          <div class="field-label"><span class="k">해결책</span><span class="d">1개만 적어도 돼요 · 최대 3개</span><span class="count" id="cSolution"></span></div>
-          <textarea class="ta tall" id="fSolution" placeholder="예) 지난 10개 중 저장이 가장 많았던 1개를 찾아, 그 첫 문장만 3가지 패턴으로 바꿔 쓴다.&#10;(1개만 적어도 돼요. 더 있으면 2), 3)으로 이어서 적으세요.)"></textarea>
-          <div class="deliver-row">
-            <span class="dl-label">전달 방식</span>
-            <div class="seg mini" id="dlvSeg" role="group" aria-label="해결책 전달 방식">
-              <button type="button" data-dlv="본문에서 바로" class="on">본문에서 바로</button>
-              <button type="button" data-dlv="캡션으로">캡션으로</button>
-              <button type="button" data-dlv="무료자료로">무료자료로</button>
+        <div class="sol-group" id="solGroup">
+          <div class="sol-head">
+            <span class="sol-badge">해결책</span>
+            <span class="sol-desc">1개만 적어도 돼요 · 최대 3개</span>
+            <span class="count" id="cSolution"></span>
+          </div>
+          <div class="field sol-field">
+            <textarea class="ta tall" id="fSolution" placeholder="예) 의지력으로 참으라 하지 말고, 퇴근길 편의점에서 바로 살 수 있는 100kcal 이하 야식 3가지를 알려준다."></textarea>
+          </div>
+          <div class="sol-deliver">
+            <div class="deliver-row">
+              <span class="dl-label">전달 방식</span>
+              <div class="seg mini" id="dlvSeg" role="group" aria-label="해결책 전달 방식">
+                <button type="button" data-dlv="본문에서 바로" class="on">본문에서 바로</button>
+                <button type="button" data-dlv="캡션으로">캡션으로</button>
+                <button type="button" data-dlv="무료자료로">무료자료로</button>
+              </div>
             </div>
           </div>
         </div>
-        <div class="field">
+        <div class="field draft-card" id="draftCard">
+          <div class="draft-head">
+            <span class="draft-badge">2·3단계 다시 보기</span>
+            <span class="draft-desc">위 해결책과는 별도 메모예요</span>
+            <button class="draft-reload" id="draftReloadBtn" type="button" title="1단계 원문을 이 칸에 다시 불러와요">↺ 원문 다시 불러오기</button>
+          </div>
           <div class="field-label"><span class="k">초안 그대로 갈지 · 수정할 부분</span><span class="d">2·3단계 기준으로 1단계 초안 다시 보기</span><span class="count" id="cDraft"></span></div>
-          <textarea class="ta" id="fDraftNote" placeholder="예) 초안은 '무의식' 이야기로 시작하는데, 타겟이 '야망은 큰데 몸이 안 따라주는 사람'이라 게으름에서 막히는 지점을 먼저 짚는 게 좋겠음. 해결책은 캡션으로 빼고 본문은 공감 3줄 + 사례 1개로 바꾸기."></textarea>
+          <div class="draft-seed" id="draftSeedNote" hidden>1단계 원문을 초안으로 옮겨 뒀어요 — 이 칸에서 바로 고치면 돼요.</div>
+          <textarea class="ta" id="fDraftNote" placeholder="예) 1단계 원문 흐름 그대로 가되, 첫 도입만 '야식 끊기 실패하는 이유'로 공감을 더 세게 잡기"></textarea>
           <div class="yt-note">2번(타겟 문제)과 3번(해결책)을 기준으로 봤을 때, 1번 초안을 그대로 써도 될지 아니면 바꿀 부분이 있는지 적어두세요. 다음 단계에서 이 메모를 보며 기획본을 씁니다.</div>
+        </div>
+        <div class="field caption-card" id="captionCard">
+          <div class="caption-head">
+            <span class="caption-badge">💬 캡션 디벨롭</span>
+            <span class="caption-desc">할 게 있으면 바로 수정</span>
+            <span class="count" id="cCaption3"></span>
+          </div>
+          <div class="caption-tip" id="capTip3">첫 문장은 ‘더보기’를 누르고 싶게 — 1단계에 적어 둔 캡션을 여기서 바로 다듬어 보세요.</div>
+          <textarea class="ta" id="fCaption3" placeholder="예) 100kcal 야식 3가지 + 편의점 조합표까지 아래에 정리해 뒀어요. 지금 저장해 두고 오늘 밤부터 바로 써먹어 보세요!"></textarea>
+          <div class="yt-note">1단계 ‘캡션 추가 메모’와 같은 칸이에요 — 여기서 고치면 1단계·5단계에도 그대로 반영됩니다.</div>
         </div>
         <div class="tipbox">
           <b>해결책은 1개만 있어도 됩니다.</b> 릴스 본문에서 동기부여·공감만 하고 실제 방법은 <b>캡션</b>이나 <b>무료 자료(프로필 링크)</b>로 빼는 구성이 더 잘 터질 때가 많아요. 2~3개를 적을 때는 <b>동사로 시작</b>하고 <b>30분 안에 끝나는 일</b>로 끊으세요.
@@ -500,9 +525,10 @@
           </div>
           <div class="orig-ref-body"><p class="orig-ref-text" id="origRefText4"></p></div>
         </div>
-        <div class="panel-intro">
-          <b>키워드로 벤치마크를 먼저 훑고, 그 영감으로 초반 3초를 확정하세요.</b>
-          <span>주제·영감 키워드 → 유튜브 조회수순 검색 → 3초 구조 메모 → 초반 3초 문장 + 심리 12 점검 순서예요.</span>
+        <div class="panel-intro hot" id="introStep4">
+          <b>이제 다 왔어요! 우리 딱 초반 3초만 벤치마킹해 봅시다! 🔥</b>
+          <span>조회수를 결정짓는 가장 중요한 구간이에요. 잘 터진 영상의 첫 3초만 딱 뜯어보고 내 훅에 입혀 보세요.</span>
+          <i class="intro-flow">키워드 → 유튜브 조회수순 → 3초 구조 메모 → 초반 3초 문장 → 훅 심리 12</i>
         </div>
 
         <div class="section-title">주제·영감 키워드 <span class="hint-inline">1~3단계 글에서 주제를 추론 · 눌러서 선택</span></div>
@@ -532,7 +558,7 @@
         <div class="section-title">초반 3초 후킹 <span class="hint-inline">위에서 본 구조로 내 첫 문장 만들기</span></div>
         <div class="field" style="margin-bottom:12px">
           <div class="field-label"><span class="k">초반 3초 문장</span><span class="d">첫 줄 · 첫 1문장</span><span class="count" id="cHook"></span></div>
-          <textarea class="ta short" id="fHook" placeholder="예) 3개월 만에 팔로워 4만, 내가 바꾼 건 첫 문장 하나였다."></textarea>
+          <textarea class="ta short" id="fHook" placeholder="예) 퇴근하고 야식 못 참는 분들, 의지 탓하지 말고 편의점 딱 3가지만 외우세요."></textarea>
         </div>
         <div class="hook-head">
           <div class="hook-score" id="hookScore">
@@ -580,11 +606,13 @@
         </details>
         <div class="field">
           <div class="field-label"><span class="k">최종 기획본</span><span class="d">훅 → 본문 → CTA</span><span class="count" id="cPlan"></span></div>
-          <textarea class="ta tall" id="fPlan" style="min-height:230px" placeholder="[훅] 3개월 만에 팔로워 4만, 내가 바꾼 건 첫 문장 하나였다.&#10;&#10;[본문] ① 문제 ② 내가 해본 삽질 ③ 바꾼 것 1가지 ④ 결과 숫자 ⑤ 그대로 따라 할 3단계&#10;&#10;[CTA] 같은 방법으로 3개만 써보고 싶으면 댓글에 '첫문장'"></textarea>
+          <textarea class="ta tall" id="fPlan" style="min-height:230px" placeholder="[훅] 퇴근하고 야식 못 참는 분들, 의지 탓하지 말고 편의점 딱 3가지만 외우세요.&#10;&#10;[본문] ① 퇴근 후 야식 참기 힘든 이유 공감 ② 의지력 대신 환경 바꾸기 ③ 편의점 100kcal 야식 3선&#10;&#10;[CTA] 전체 리스트 저장해 두고 오늘 밤부터 써먹어 보세요!"></textarea>
         </div>
         <div class="tipbox">
           <b>본문은 '내 이야기 → 네 이야기' 순서.</b> 내 삽질·숫자를 먼저 보여주고, 마지막에 독자가 오늘 할 일을 남기세요. CTA는 <b>하나만</b> (댓글 키워드 · 저장 · 프로필 링크 중 1개).
         </div>
+        <button class="btn-party" id="planDoneBtn" type="button">🎉 기획 완성 — 완료 처리하고 축하받기</button>
+        <div class="party-hint">완료를 누르면 폭죽이 터지고, 바로 촬영·업로드로 이어갈 수 있어요.</div>
       </section>
     </div>
 
@@ -944,9 +972,27 @@ create policy "own content update" on public.content_inbox_states
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ═══════════ v17 5단계 완료 축하 — 폭죽 + 도파민 카드 ═══════════ -->
+<canvas class="party-confetti" id="partyCanvas" aria-hidden="true"></canvas>
+<div class="party" id="partyModal" role="dialog" aria-modal="true" aria-labelledby="partyTitle" hidden>
+  <div class="party-scrim" id="partyScrim"></div>
+  <div class="party-card" id="partyCard">
+    <div class="party-emoji" aria-hidden="true">🎉</div>
+    <div class="party-eyebrow">기획 완료 · 도파민 충전</div>
+    <h2 class="party-title" id="partyTitle">🎉 기획 1개 완성!!</h2>
+    <p class="party-sub">이 흐름 그대로 <b>지금 바로 촬영하고 올려보자!</b><br>첫 발이 제일 중요해요 🚀</p>
+    <div class="party-chips" id="partyChips"></div>
+    <div class="party-actions">
+      <button class="btn-primary" id="partyFilm" type="button">🎬 촬영 단계로 표시하고 닫기</button>
+      <button class="btn-line" id="partyOk" type="button">확인</button>
+    </div>
+    <div class="party-foot" id="partyFoot">완료 처리됐어요 — 카드에 빨간 줄이 그어지고 업로드 달력에 오늘로 기록됩니다.</div>
+  </div>
+</div>
 <noscript><p style="padding:24px; text-align:center">콘텐츠 인박스를 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=16" defer></script>
+<script src="app.js?v=17" defer></script>
 </body>
 </html>

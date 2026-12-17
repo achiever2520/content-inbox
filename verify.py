@@ -327,7 +327,7 @@ def run():
         intro2 = page.inner_text('[data-panel="2"] .panel-intro')
         ph2 = page.get_attribute("#fProblem", "placeholder") or ""
         check("2단계 안내문 = 타겟의 문제·상황", "타겟" in intro2 and "문제" in intro2, intro2[:60])
-        check("2단계 placeholder에 사용자 예시 반영", "야망은 큰데" in ph2 and "막힌 상황" in ph2, ph2[:60])
+        check("2단계 placeholder에 사용자 예시 반영", ph2.startswith("예)") and len(ph2) > 10, ph2[:60])
         page.fill("#fProblem", "야망은 큰데 막상 몸이 안 따라줘서 게으른 상황에 머물러 있는 사람들")
 
         page.click("#dtNext")

@@ -1778,3 +1778,166 @@ body:has(.modal.open) .fab{opacity:0; pointer-events:none; transform:scale(.9)}
   .ig-guide{flex:1 1 100%}
   .ig-guide-open{flex:1 1 100%; height:36px}
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v17 — 3단계 구분(해결책+전달방식 / 초안 메모) · 캡션 첫 문장 가이드 ·
+   5단계 완료 축하(폭죽 + 도파민 카드)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 3단계: 해결책 + 전달 방식을 한 카드로 묶기 */
+.sol-group{
+  border:1px solid var(--line); border-radius:14px; background:#fff;
+  padding:12px 13px 11px; margin-bottom:20px; box-shadow:var(--shadow-card);
+}
+.sol-head{display:flex; align-items:center; gap:7px; margin-bottom:9px}
+.sol-badge{font-size:11px; font-weight:900; color:#fff; background:var(--accent); border-radius:6px; padding:3px 7px; letter-spacing:-.01em}
+.sol-desc{font-size:11.5px; font-weight:700; color:var(--sub)}
+.sol-group .sol-field{margin-bottom:0}
+.sol-deliver{margin-top:10px; padding-top:9px; border-top:1px dashed var(--line-strong)}
+.sol-deliver .deliver-row{margin-top:0}
+.sol-deliver .dl-label{color:var(--accent-ink)}
+
+/* 3단계: 초안 그대로 갈지 — 앰버 틴트 카드로 위 해결책과 확실히 구분 */
+.draft-card{
+  margin-top:20px; padding:12px 13px 13px; border-radius:14px;
+  background:#FFFBEB; border:1px solid #FDE68A;
+}
+.draft-card .field-label .k{color:#92400E}
+.draft-card .field-label .d{color:#B45309}
+.draft-card .field-label .count{color:#B45309}
+.draft-card textarea.ta{background:#fff; border-color:#FDE68A}
+.draft-card textarea.ta:focus{border-color:#F59E0B; box-shadow:0 0 0 3px rgba(245,158,11,.14)}
+.draft-card .yt-note{color:#A16207}
+.draft-head{display:flex; align-items:center; gap:7px; margin-bottom:8px}
+.draft-badge{
+  font-size:11px; font-weight:900; color:#92400E; background:#FEF3C7;
+  border:1px solid #FDE68A; border-radius:6px; padding:2px 7px;
+}
+.draft-desc{font-size:11.5px; font-weight:700; color:#B45309}
+
+/* 1단계 캡션 — '첫 문장이 생명' 가이드 */
+.cap-tip{
+  margin:0 0 8px; padding:9px 11px; border-radius:10px;
+  background:var(--accent-weak); border:1px solid #D6E2FF;
+  font-size:12px; line-height:1.55; font-weight:600; color:#22407F;
+}
+.cap-tip b{color:var(--accent-ink); font-weight:900}
+
+/* 5단계: 완료 축하 버튼 */
+.btn-party{
+  width:100%; height:50px; margin-top:14px; border:0; border-radius:14px;
+  background:linear-gradient(135deg,#3182F6 0%,#1B64DA 100%); color:#fff;
+  font-size:14.5px; font-weight:900; letter-spacing:-.02em;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  box-shadow:0 10px 24px rgba(49,130,246,.30);
+  transition:transform .12s, box-shadow .12s, filter .12s;
+}
+.btn-party:hover{filter:brightness(1.04); box-shadow:0 12px 26px rgba(49,130,246,.36)}
+.btn-party:active{transform:translateY(1px) scale(.995)}
+.party-hint{margin-top:7px; text-align:center; font-size:11.5px; font-weight:600; color:var(--sub)}
+
+/* 5단계 완료 축하 오버레이 */
+.party{position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:22px}
+.party[hidden]{display:none}
+.party-scrim{position:absolute; inset:0; background:rgba(16,22,33,.46); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px)}
+.party-card{
+  position:relative; z-index:310; width:100%; max-width:352px;
+  background:#fff; border-radius:22px; padding:22px 20px 17px; text-align:center;
+  box-shadow:0 28px 64px rgba(15,23,42,.30), 0 2px 8px rgba(15,23,42,.10);
+  animation:partyPop .36s cubic-bezier(.22,1.34,.36,1) both;
+}
+@keyframes partyPop{from{transform:scale(.86) translateY(10px); opacity:0} to{transform:scale(1) translateY(0); opacity:1}}
+.party-emoji{font-size:44px; line-height:1; margin-bottom:8px; animation:partyWiggle .85s ease-in-out 2}
+@keyframes partyWiggle{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.14)}}
+.party-eyebrow{
+  display:inline-block; font-size:10.5px; font-weight:900; letter-spacing:.02em;
+  color:var(--accent-ink); background:var(--accent-weak); border-radius:999px; padding:3px 9px; margin-bottom:9px;
+}
+.party-title{margin:0; font-size:21px; font-weight:900; letter-spacing:-.03em; color:var(--text)}
+.party-sub{margin:8px 0 0; font-size:13px; line-height:1.62; color:#4E5968; font-weight:600}
+.party-sub b{color:var(--accent-ink); font-weight:900}
+.party-chips{display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin:12px 0 0}
+.party-chips span{font-size:11.5px; font-weight:800; color:#4E5968; background:#F2F4F6; border-radius:999px; padding:4px 10px}
+.party-actions{display:flex; flex-direction:column; gap:8px; margin-top:16px}
+.party-actions .btn-primary,.party-actions .btn-line{height:47px; border-radius:13px; font-size:14px; font-weight:800; width:100%}
+.party-foot{margin-top:10px; font-size:11.5px; line-height:1.5; color:#8B95A1; font-weight:600}
+.party-confetti{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:305; display:none}
+.party-confetti.on{display:block}
+@media (prefers-reduced-motion:reduce){
+  .party-card,.party-emoji{animation:none}
+}
+
+/* v17 — 3단계 '초안 그대로 갈지': 원문 다시 불러오기 + 자동 채움 안내 */
+.draft-reload{
+  margin-left:auto; flex:0 0 auto; padding:3px 8px; border-radius:7px;
+  background:#fff; border:1px solid #FDE68A; color:#92400E;
+  font-size:10.8px; font-weight:800; line-height:1.5; white-space:nowrap;
+}
+.draft-reload:hover{border-color:#F59E0B; background:#FFFDF5}
+.draft-seed{
+  margin:0 0 7px; padding:7px 9px; border-radius:8px;
+  background:#FEF3C7; border:1px dashed #F59E0B;
+  font-size:11.5px; font-weight:700; color:#92400E; line-height:1.5;
+}
+@media (max-width:420px){
+  .draft-head{flex-wrap:wrap}
+  .draft-reload{margin-left:0}
+}
+
+/* ═══ v17 — 4단계('초반 3초 점검') 가장 중요한 단계라 오렌지로 강조 ═══ */
+.steps button[data-step="4"]{
+  align-self:center; margin:0 2px -1px; padding:4px 9px 4px 7px;
+  background:#FFF3ED; border:1px solid #FFD5BE; border-bottom:1px solid #FFD5BE;
+  border-radius:9px; color:#EA580C; font-weight:900; letter-spacing:-.02em;
+}
+.steps button[data-step="4"] .n{background:#FEE6D9; color:#EA580C}
+.steps button[data-step="4"].filled .n{background:#FEE6D9; color:#EA580C}
+.steps button[data-step="4"]:hover{background:#FFEADF}
+.steps button[data-step="4"].on{
+  background:linear-gradient(135deg,#FF8A3D 0%,#EA580C 100%);
+  border-color:#EA580C; border-bottom-color:#EA580C; color:#fff;
+  box-shadow:0 6px 16px rgba(234,88,12,.30);
+}
+.steps button[data-step="4"].on .n,
+.steps button[data-step="4"].on.filled .n{background:rgba(255,255,255,.26); color:#fff}
+
+/* 4단계 안내 박스 — 따뜻한 오렌지 틴트 */
+.panel-intro.hot{
+  border-color:#FFD5BE;
+  background:linear-gradient(135deg,#FFF7F2 0%,#FFF1E8 100%);
+}
+.panel-intro.hot b{color:#C2410C}
+.panel-intro.hot span{color:#7C2D12}
+.panel-intro.hot .intro-flow{
+  display:block; margin-top:6px; font-style:normal;
+  font-size:11.5px; font-weight:800; color:#B45309; letter-spacing:-.01em;
+}
+.sol-head .count{margin-left:auto; font-size:11.5px; color:#A6AEBA; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+/* 모바일: 초안 카드 라벨이 뭉개지지 않게 — 제목 한 줄, 설명은 아래 줄로 */
+@media (max-width:480px){
+  .draft-card .field-label{flex-wrap:wrap; row-gap:3px}
+  .draft-card .field-label .k{flex:1 1 auto; min-width:0}
+  .draft-card .field-label .count{order:2}
+  .draft-card .field-label .d{order:3; flex:1 1 100%}
+}
+
+/* v17 — 3단계 '💬 캡션 디벨롭' 카드 (연보라 틴트, 1단계 캡션과 같은 값) */
+.caption-card{
+  margin-top:16px; padding:12px 13px 13px; border-radius:14px;
+  background:#F6F4FF; border:1px solid #DDD6FE;
+}
+.caption-head{display:flex; align-items:center; gap:7px; margin-bottom:8px; flex-wrap:wrap}
+.caption-badge{
+  font-size:11px; font-weight:900; color:#4C1D95; background:#EDE9FE;
+  border:1px solid #DDD6FE; border-radius:6px; padding:2px 7px;
+}
+.caption-desc{font-size:11.5px; font-weight:700; color:#6D28D9}
+.caption-head .count{margin-left:auto; font-size:11.5px; color:#8B7BD8; font-weight:700; font-variant-numeric:tabular-nums}
+.caption-tip{
+  margin:0 0 7px; padding:8px 10px; border-radius:9px;
+  background:#fff; border:1px dashed #C4B5FD;
+  font-size:11.8px; font-weight:700; color:#5B21B6; line-height:1.5;
+}
+.caption-card textarea.ta{background:#fff; border-color:#DDD6FE}
+.caption-card textarea.ta:focus{border-color:#8B5CF6; box-shadow:0 0 0 3px rgba(139,92,246,.14)}
+.caption-card .yt-note{color:#6D28D9}
