@@ -3067,11 +3067,11 @@ html, body{background:var(--bg)}
 /* ── v27: '기한'이 뭔지 모르는 사람을 위해 — 칩 줄 바로 아래 데드라인 한 줄 안내 ── */
 .cls-grp{display:flex; flex-direction:column; gap:3px; min-width:0}
 .due-hint{
-  font-size:10.5px; font-weight:600; color:#94A0AE; letter-spacing:-.01em; line-height:1.45;
+  font-size:10.5px; font-weight:600; color:#8B95A1; letter-spacing:-.01em; line-height:1.45;
   padding-left:29px; word-break:keep-all;
 }
 @media (max-width:700px){
-  .due-hint{font-size:10px; padding-left:0; line-height:1.4}
+  .due-hint{font-size:10.5px; color:#7C8896; padding-left:0; line-height:1.4}
   .dt-tags .due-hint{padding-left:0}
 }
 .tut-desc .due-hint{padding-left:0}
