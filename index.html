@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
 
@@ -287,14 +287,14 @@
         <input class="inp" id="igUserId" type="text" inputmode="numeric" placeholder="IG 계정 ID (선택 · 예: 17841456406998320)" aria-label="인스타 계정 ID" autocomplete="off">
       </div>
       <div class="ig-guide-row">
-        <a class="ig-guide" href="./instagram-token-guide.pdf?v=13" download="인스타-토큰-발급-설명서.pdf">
+        <a class="ig-guide" href="./instagram-token-guide.pdf?v=14" download="인스타-토큰-발급-설명서.pdf">
           <span class="ig-guide-ic" aria-hidden="true">📄</span>
           <span class="ig-guide-tx">
             <b>처음이신가요? 5분 만에 따라하는 토큰 발급 설명서 (PDF)</b>
             <i>순서대로 한 장씩 — 누르면 내려받아요</i>
           </span>
         </a>
-        <a class="ig-guide-open" href="./instagram-token-guide.pdf?v=13" target="_blank" rel="noopener">새 탭에서 보기</a>
+        <a class="ig-guide-open" href="./instagram-token-guide.pdf?v=14" target="_blank" rel="noopener">새 탭에서 보기</a>
       </div>
       <div class="ig-row ig-acts">
         <button class="btn-line" id="igSaveToken" type="button">토큰 저장</button>
@@ -431,6 +431,13 @@
 
       <!-- 2. 타겟 문제 인식 -->
       <section data-panel="2" hidden>
+        <div class="orig-ref" id="origRef2">
+          <div class="orig-ref-head">
+            <b>💡 처음 던진 원문</b>
+            <button type="button" class="orig-ref-btn" data-orig-toggle="2" aria-expanded="true" aria-controls="origRefText2" title="접기">접기</button>
+          </div>
+          <div class="orig-ref-body"><p class="orig-ref-text" id="origRefText2"></p></div>
+        </div>
         <div class="panel-intro">
           <b>이 기획본을 볼 타겟이 지금 어떤 문제·상황에 놓여 있는지 적는 칸이에요.</b>
           <span>내가 하고 싶은 말이 아니라, 이 콘텐츠로 도움을 받을 사람이 지금 막혀 있는 지점을 적어요.</span>
@@ -451,6 +458,13 @@
 
       <!-- 3. 해결책 -->
       <section data-panel="3" hidden>
+        <div class="orig-ref" id="origRef3">
+          <div class="orig-ref-head">
+            <b>💡 처음 던진 원문</b>
+            <button type="button" class="orig-ref-btn" data-orig-toggle="3" aria-expanded="true" aria-controls="origRefText3" title="접기">접기</button>
+          </div>
+          <div class="orig-ref-body"><p class="orig-ref-text" id="origRefText3"></p></div>
+        </div>
         <div class="panel-intro">
           <b>이 타겟이 콘텐츠(본문·캡션·무료자료)를 보고 가져가는 핵심 해결책을 적는 칸이에요.</b>
           <span>1개만 적어도 충분해요. 본문은 동기부여·공감만 하고 실제 해결책은 캡션·무료자료로 빼도 됩니다.</span>
@@ -479,6 +493,13 @@
 
       <!-- 4. 초반 3초 · 벤치마크 -->
       <section data-panel="4" hidden>
+        <div class="orig-ref" id="origRef4">
+          <div class="orig-ref-head">
+            <b>💡 처음 던진 원문</b>
+            <button type="button" class="orig-ref-btn" data-orig-toggle="4" aria-expanded="true" aria-controls="origRefText4" title="접기">접기</button>
+          </div>
+          <div class="orig-ref-body"><p class="orig-ref-text" id="origRefText4"></p></div>
+        </div>
         <div class="panel-intro">
           <b>키워드로 벤치마크를 먼저 훑고, 그 영감으로 초반 3초를 확정하세요.</b>
           <span>주제·영감 키워드 → 유튜브 조회수순 검색 → 3초 구조 메모 → 초반 3초 문장 + 심리 12 점검 순서예요.</span>
@@ -926,6 +947,6 @@ create policy "own content update" on public.content_inbox_states
 <noscript><p style="padding:24px; text-align:center">콘텐츠 인박스를 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=13" defer></script>
+<script src="app.js?v=14" defer></script>
 </body>
 </html>

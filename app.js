@@ -1524,6 +1524,7 @@ function fillDetail(it) {
   renderBrief();
   renderDetailMeta();
   autosizeOrig();
+  syncOrigRef();
 }
 
 function renderDlv(it) {
@@ -1595,6 +1596,47 @@ function autosizeTa(el) {
 }
 function autosizeOrig() { autosizeTa($("fOrig")); }
 
+/* ── v14: 2·3·4단계 맨 위 '💡 처음 던진 원문' 참고 박스 ──
+   1단계의 #fOrig 값을 읽기 전용으로 그대로 보여 준다. 1단계에서 고치면
+   applyField('fOrig') → syncOrigRef()로 2·3·4단계 박스에도 바로 반영된다.
+   비었으면 제목(첫 문장) → 그것도 없으면 안내 문구. */
+var ORIG_REF_IDS = ["origRef2", "origRef3", "origRef4"];
+
+function origRefSource() {
+  var orig = ($("fOrig") && $("fOrig").value || "").trim();
+  if (orig) return { text: orig, empty: false };
+  var it = findItem(currentId);
+  var t = it ? (firstSentenceOf(it.text || "") || "") : "";
+  if (t) return { text: t, empty: false };
+  return { text: "1단계 ‘브레인스토밍’의 ‘처음 던진 원문’에 적은 내용이 여기에 그대로 보여요.", empty: true };
+}
+
+function syncOrigRef() {
+  var src = origRefSource();
+  ORIG_REF_IDS.forEach(function (id) {
+    var box = $(id);
+    if (!box) return;
+    var p = box.querySelector(".orig-ref-text");
+    if (p && p.textContent !== src.text) { p.textContent = src.text; p.scrollTop = 0; }
+    box.classList.toggle("empty", !!src.empty);
+    var b = box.querySelector("[data-orig-toggle]");
+    if (b) b.hidden = !!src.empty;
+  });
+}
+
+function initOrigRef() {
+  document.querySelectorAll("[data-orig-toggle]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var box = b.closest(".orig-ref");
+      if (!box) return;
+      var collapsed = box.classList.toggle("collapsed");
+      b.textContent = collapsed ? "펼치기" : "접기";
+      b.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      b.title = collapsed ? "펼치기" : "접기";
+    });
+  });
+}
+
 function updateCounts() {
   var map = { cOrig: "fOrig", cCaption: "fCaption", cCta: "fCta", cProblem: "fProblem", cSolution: "fSolution", cDraft: "fDraftNote", cPlan: "fPlan", cHook: "fHook" };
   /* 캡션·CTA 메모는 릴스로 읽는 글이 아니라서 글자수만 (🎙️ 나레이션 없음 — 사은 님 요청) */
@@ -1623,6 +1665,7 @@ function showStep(step) {
   if (step === "5") renderBrief();
   if (step === "3") { var it3 = findItem(currentId); if (it3) renderDlv(it3); }
   if (step === "1") autosizeOrig();
+  syncOrigRef();                       // v14: 2·3·4단계 맨 위 ‘처음 던진 원문’ 참고 박스
   $("dtBody").scrollTop = 0;
   centerStepTab(document.querySelector("#dtSteps button.on"));
 }
@@ -1684,6 +1727,7 @@ function applyField(id, val) {
   if (id === "fOrig") {
     $("dtTitle").textContent = titleOf(val) || "아이디어";
     $("dtTitle").title = firstSentenceOf(val) || "";
+    syncOrigRef();                     // v14: 2·3·4단계 참고 박스에도 바로 반영
   }
   if (!it.kwEdited) {
     it.kwAuto = extractKeywords(kwSource(it));
@@ -3598,6 +3642,7 @@ function initGrid() {
 }
 
 function initDetail() {
+  initOrigRef();                       // v14: '처음 던진 원문' 참고 박스 접기/펼치기
   $("dtClose").addEventListener("click", closeDetail);
   $("dtSaveTop").addEventListener("click", saveDetailNow);
   $("dtPrev").addEventListener("click", function () {
@@ -4146,7 +4191,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=13").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=14").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -4172,14 +4217,14 @@ function guardStyleVersion(tries) {
   var ds = "";
   try { ds = getComputedStyle(grid).display; } catch (e) { return; }
   if (ds === "grid") return;
-  var KEY = "ci_style_guard_v13";
+  var KEY = "ci_style_guard_v14";
   try {
     if (sessionStorage.getItem(KEY) === "1") return;
     sessionStorage.setItem(KEY, "1");
   } catch (e) { return; }
   try {
     var u = new URL(location.href);
-    u.searchParams.set("v", "13");
+    u.searchParams.set("v", "14");
     u.searchParams.set("fresh", String(Date.now()));
     location.replace(u.toString());
   } catch (e) { location.reload(); }
@@ -4274,7 +4319,7 @@ function init() {
     planHuman: planHuman,
     planRunning: planRunning,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v12"
+    version: "content-inbox-v14"
   };
 }
 

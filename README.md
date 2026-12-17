@@ -109,7 +109,8 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | `verify_caption_cta.py` (`CI_BASE` 모드) | 같은 검증을 **배포 라이브 URL**에서 실행 — `CI_BASE=https://achiever2520.github.io/content-inbox/ CI_SHOTS=… python3 projects/content-inbox/verify_caption_cta.py` |
 | `verify_track.py` | v9 검증 122개 — 대시보드 제작 트래킹(기획·촬영·편집·업로드), 기획 완료=3단계 해결책, 달력 배지·날짜 시트 원탭, 레퍼런스 링크 키워드 유튜브 검색, 유형 이름 변경 호환, 백업 바 숨김, 캡션/CTA 마이크 제거 (390·1280) |
 | `verify_v12.py` | v12 검증 50개 — PDF 문구(4050 제거)·파일명, `styles.css?v=11`·`app.js?v=11`, SW 캐시 v11·옛 캐시 삭제, '오늘의 제작 현황' 4칸 그리드(1280)·2칸(390), 키워드 칩이 비지 않음, localStorage 키 보존 |
-| `verify_mkt_consent.py` | v13 검증 35개 — 광고성 정보 수신 동의: 모달 체크박스 문구·기본 미선택·'내용 보기', 로그인 전 임시 플래그(`ci_mkt_consent_pending`), 로그인 직후 `state.marketingConsent/marketingConsentAt/email` 자동 저장(Supabase **스텁**으로 upsert 페이로드 확인 — 실제 DB 안 건드림), 토글 OFF, 다른 기기의 늦은 OFF 병합, 12건 보존, 미동의 안내 1회, 라이브 렌더·콘솔 에러 0 |
+| `verify_mkt_consent.py` | v13 검증 42개 — 광고성 정보 수신 동의: 모달 체크박스 문구·기본 미선택·'내용 보기', 💬 카톡 채널 버튼(`pf.kakao.com/_xjxcBMG`) 위치·href, 로그인 전 임시 플래그(`ci_mkt_consent_pending`), 로그인 직후 `state.marketingConsent/marketingConsentAt/email` 자동 저장(Supabase **스텁**으로 upsert 페이로드 확인 — 실제 DB 안 건드림), 토글 OFF, 다른 기기의 늦은 OFF 병합, 12건 보존, 미동의 안내 1회, 라이브 렌더·콘솔 에러 0 |
+| `verify_orig_ref.py` | v14 검증 25개 — 상세 2·3·4단계 맨 위 '💡 처음 던진 원문' 박스: 패널 맨 위 위치, 읽기 전용, 기본 펼침·4줄+내부 스크롤, 1단계 수정이 2·3·4단계에 즉시 반영, 접기/펼치기, 원문 비면 안내 문구, 2·3단계 값 보존, 데스크톱·라이브 |
 | `instagram-token-guide.html` · `instagram-token-guide.pdf` | 인스타 액세스 토큰 발급 설명서(9쪽 A4, “5분 만에 그대로 따라하기”) — Playwright `page.pdf()`로 렌더링 |
 | `make_icons.py` | 아이콘 생성(PIL) |
 
@@ -126,15 +127,26 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 | ⑤ 1탭 JSON 백업 | 로그인 전 + 아이디어가 있을 때 인박스 위에 **백업 안내 바**(`이 기기에만 있는 아이디어 N개 · JSON 백업`)가 뜨고, 버튼 한 번으로 파일이 내려받아집니다. 설정 맨 위에도 **JSON 파일로 백업 / JSON 불러오기**가 있습니다(`exportJson()`·`importJson()` → 불러오기는 덮어쓰기가 아니라 병합). |
 | ⑥ 서비스워커 | `sw.js`는 `localStorage`를 건드리지 않습니다. 캐시 이름만 `content-inbox-v8`로 올려 새 코드가 확실히 반영됩니다. |
 
+## 검증 결과 (2026-12-17 — v14: 상세 2·3·4단계 '💡 처음 던진 원문' 참고 박스)
+
+- **2단계(타겟 문제 인식)·3단계(해결책)·4단계(초반 3초·벤치마크)** 패널 맨 위(단계 안내 박스보다 위)에 **`💡 처음 던진 원문`** 박스 — 1단계 `#fOrig` 값을 **읽기 전용**으로 그대로 보여줍니다.
+- **실시간 동기화**: 1단계에서 원문을 고치면 `applyField('fOrig')` → `syncOrigRef()`로 2·3·4단계 박스에 바로 반영(단계를 옴기면 `showStep`에서도 다시 맞춤). 단계를 오가도 원문을 보면서 2·3·4단계를 쓸 수 있습니다.
+- **접기/펼치기**: 기본 **펼침**. 본문은 `max-height: 1.55em × 4줄` + 내부 스크롤(`overscroll-behavior:contain`)이라 길어도 공간을 먹지 않고, 헤더 오른쪽 **`접기`/`펼치기`** 버튼으로 한 줄만 남길 수 있습니다.
+- 원문이 비어 있으면 제목(첫 문장) → 그것도 없으면 안내 문구, 이때 접기 버튼은 숨김.
+- **데이터 보존**: 새 필드를 만들지 않고 기존 `text` 하나만 읽습니다. `content_inbox_v1`·백업 키·테이블 스키마 그대로.
+- **캐시 버스팅**: `?v=14`·`sw.js?v=14`·캐시 `content-inbox-v14`.
+- **검증**: `verify_orig_ref.py` **25/25 PASS** (로컬 + 라이브), 스크린샷 `downloads/content-inbox-v14-orig-ref/`.
+
 ## 검증 결과 (2026-12-17 — v13: 광고성 정보(마케팅) 수신 동의 체크·DB 저장)
 
 - **로그인 모달** 카카오·구글 버튼 **위**에 체크박스 — `[선택] 성취자의 유용한 콘텐츠 인사이트·무료자료·강의 소식 받기 (광고성 정보 수신 동의)` + 작은 **`내용 보기`**(`<details>`)로 수집 항목(이메일·이름) / 이용 목적(신규 기능·무료자료·강의 소식) / 보유·이용 기간(철회 시까지) / 정보통신망법 제50조 안내. **기본 미선택**, 필수 아님.
 - **로그인 전에 체크 → 로그인 직후 자동 저장**: 체크하는 순간 `localStorage('ci_mkt_consent_pending')='1'`에만 두고, 로그인(카카오·구글 OAuth 리다이렉트 복귀 포함) 직후 `applyMarketingConsentPending()`이 `state.marketingConsent=true`·`marketingConsentAt`(ISO)·`email=authUser.email`을 채워 **`content_inbox_states.state`(JSONB)에 그대로 업로드**합니다. 플래그는 저장 뒤 지워집니다.
 - **언제든 ON/OFF**: 로그인한 뒤에는 계정 패널(☁️ 내 계정)과 **설정 → 📣 소식 받기**에서 같은 상태를 켜고 끕니다(체크박스 3개가 한 상태를 봄). 끄면 `marketingConsent=false`·`email=""`로 저장되고, **마지막으로 바꾼 시각이 늦은 쪽**이 이기도록 `mergeSnapshots`·`snapDiffers`에 동의 필드를 넣었습니다(다른 기기에서 끈 값도 따라옴).
 - **미동의자 안내**: 로그인 직후 아직 동의하지 않았으면 토스트 `📣 무료자료·강의 소식 받을래요? (광고성 정보 수신 동의 · 선택)` + **받기** 버튼이 **기기당 한 번** 뜹니다(`ci_mkt_prompt_v1`).
+- **💬 성취자들 카톡 채널 버튼**: `💬 성취자들 카톡 채널 추가하고 무료자료 받기` → `https://pf.kakao.com/_xjxcBMG`(새 창·`rel="noopener"`). 로그인 모달(체크박스 아래)·계정 패널·설정에 배치.
 - **데이터 100% 보존**: 저장 키(`content_inbox_v1`·`content_inbox_v1_backup`)·테이블·스키마 그대로. 예전 데이터는 동의 필드가 없어도 `false`로만 읽고 메모·아이디어는 한 글자도 건드리지 않습니다. `auth.updateUser`(계정 메타데이터 저장)는 계속 쓰지 않습니다.
 - **캐시 버스팅**: `styles.css?v=13`·`app.js?v=13`·`sw.js?v=13`, `sw.js` 캐시 `content-inbox-v13`.
-- **검증**: `verify_mkt_consent.py` **35/35 PASS** (로컬 127.0.0.1 + 라이브 URL), 스크린샷 `downloads/content-inbox-v13-consent/`.
+- **검증**: `verify_mkt_consent.py` **42/42 PASS** (로컬 127.0.0.1 + 라이브 URL), 스크린샷 `downloads/content-inbox-v13-consent/`.
 
 ## 검증 결과 (2026-12-17 — v12: PDF 문구 정리 · 키워드 칩 보완 · Shorts 조회수순 하나로 · 옛 CSS 섞임 버그 수정)
 

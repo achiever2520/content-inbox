@@ -1,10 +1,10 @@
 /* 콘텐츠 인박스 서비스 워커 — 앱 껍데기 캐시 + 코드/화면은 네트워크 우선
-   v13: HTML·CSS·JS는 항상 네트워크에서 먼저 받는다(오프라인일 때만 캐시).
+   v14: HTML·CSS·JS는 항상 네트워크에서 먼저 받는다(오프라인일 때만 캐시).
    예전에는 자산을 캐시 먼저 보여 줘서, 새 index.html에 옛 styles.css가 섞여
    화면(오늘의 제작 현황 카드)이 깨지는 일이 있었다 → 코드는 네트워크 우선으로 바꾼다.
    이미지·PDF 같은 정적 파일만 캐시 먼저(뒤에서 새 버전 갱신).
    PDF 같은 파일은 navigate로 열려도 index.html 자리에 캐시하지 않는다. */
-const CACHE = "content-inbox-v13";
+const CACHE = "content-inbox-v14";
 const SHELL = [
   "./",
   "index.html",
@@ -60,7 +60,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  /* 코드·스타일(?v=13 포함)은 네트워크 우선 — 실패하면 캐시로 */
+  /* 코드·스타일(?v=14 포함)은 네트워크 우선 — 실패하면 캐시로 */
   if (NET_FIRST.test(url.pathname) || url.searchParams.has("v")) {
     e.respondWith(
       fetch(req).then((res) => {
