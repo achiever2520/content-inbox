@@ -2908,3 +2908,6 @@ body.tut-open, body.kcard-open{overflow:hidden}
 
 /* 한국어 줄바꿈 — 단어 중간에서 끊기지 않게 (게이트 문구) */
 .gate-title, .gate-lede, .gate-foot, .gate-local, .gate-kakao .gk-tx b{word-break:keep-all}
+
+/* 게이트 동의 문구도 단어 중간에서 끊기지 않게 */
+.gate-mkt .mkt-text{word-break:keep-all}
