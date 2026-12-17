@@ -2905,3 +2905,6 @@ body.tut-open, body.kcard-open{overflow:hidden}
 /* 유튜브 모드: 원문 칸은 짧게 — 4블록이 먼저 눈에 들어오게 */
 #detailSheet.yt-mode #fOrig{min-height:104px; max-height:150px}
 #detailSheet.yt-mode #dtBody{padding-top:10px}
+
+/* 한국어 줄바꿈 — 단어 중간에서 끊기지 않게 (게이트 문구) */
+.gate-title, .gate-lede, .gate-foot, .gate-local, .gate-kakao .gk-tx b{word-break:keep-all}
