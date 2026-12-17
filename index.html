@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=22">
+<link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body>
 
@@ -418,7 +418,7 @@
               <span id="refKwHint">내 원문·캡션·CTA에서 뽑은 키워드</span>
             </div>
             <div class="refkw-chips" id="refKwChips"></div>
-            <div class="refkw-note" id="refKwNote">키워드를 누르면 유튜브 Shorts 조회수순으로 바로 검색돼요</div>
+            <div class="refkw-note" id="refKwNote">키워드를 누르면 그 키워드의 유튜브 Shorts로 바로 열려요 · 조회수를 보며 고르세요</div>
           </div>
         </div>
         <div class="field">
@@ -498,14 +498,14 @@
         </div>
         <div class="field draft-card" id="draftCard">
           <div class="draft-head">
-            <span class="draft-badge">2·3단계 다시 보기</span>
+            <span class="draft-badge">기획본 디벨롭</span>
             <span class="draft-desc">위 해결책과는 별도 메모예요</span>
             <button class="draft-reload" id="draftReloadBtn" type="button" title="1단계 원문을 이 칸에 다시 불러와요">↺ 원문 다시 불러오기</button>
           </div>
-          <div class="field-label"><span class="k">초안 그대로 갈지 · 수정할 부분</span><span class="d">2·3단계 기준으로 1단계 초안 다시 보기</span><span class="count" id="cDraft"></span></div>
+          <div class="field-label"><span class="k">초안 그대로 갈지 · 수정할 부분</span><span class="d">1단계 초안을 기획본으로 다듬기</span><span class="count" id="cDraft"></span></div>
           <div class="draft-seed" id="draftSeedNote" hidden>1단계 원문을 초안으로 옮겨 뒀어요 — 이 칸에서 바로 고치면 돼요.</div>
           <textarea class="ta" id="fDraftNote" placeholder="예) 1단계 원문 흐름 그대로 가되, 첫 도입만 '야식 끊기 실패하는 이유'로 공감을 더 세게 잡기"></textarea>
-          <div class="yt-note">2번(타겟 문제)과 3번(해결책)을 기준으로 봤을 때, 1번 초안을 그대로 써도 될지 아니면 바꿀 부분이 있는지 적어두세요. 다음 단계에서 이 메모를 보며 기획본을 씁니다.</div>
+          <div class="yt-note">2번(타겟 문제)·3번(해결책)을 기준으로 1번 초안에서 바꿀 부분을 적어두면, 5단계에서 이 메모를 보며 기획본을 완성합니다.</div>
         </div>
         <div class="field caption-card" id="captionCard">
           <div class="caption-head">
@@ -534,7 +534,7 @@
         <div class="panel-intro hot" id="introStep4">
           <b>이제 다 왔어요! 우리 딱 초반 3초만 벤치마킹해 봅시다! 🔥</b>
           <span>조회수를 결정짓는 가장 중요한 구간이에요. 잘 터진 영상의 첫 3초만 딱 뜯어보고 내 훅에 입혀 보세요.</span>
-          <i class="intro-flow">키워드 → 유튜브 조회수순 → 3초 구조 메모 → 초반 3초 문장 → 훅 심리 12</i>
+          <i class="intro-flow">키워드 → 유튜브 Shorts → 3초 구조 메모 → 초반 3초 문장 → 훅 심리 12</i>
         </div>
 
         <!-- v17: 1단계와 같은 키워드 카드로 통일 (주제·영감 키워드 + 유튜브 벤치마크 통합) -->
@@ -544,7 +544,7 @@
             <span id="refKw4Hint">1~3단계 글에서 뽑은 키워드</span>
           </div>
           <div class="refkw-chips" id="refKw4Chips"></div>
-          <div class="refkw-note" id="refKw4Note">키워드를 누르면 유튜브 Shorts 조회수순으로 바로 검색돼요</div>
+          <div class="refkw-note" id="refKw4Note">키워드를 누르면 그 키워드의 유튜브 Shorts로 바로 열려요 · 조회수를 보며 고르세요</div>
           <div class="refkw-more">
             <button class="btn-line" id="kwMoreBtn" type="button">+ 키워드 더 뽑기</button>
             <input id="kwInput" type="text" placeholder="키워드 직접 추가 (Enter)" aria-label="키워드 추가">
@@ -988,6 +988,6 @@ create policy "own content update" on public.content_inbox_states
 <noscript><p style="padding:24px; text-align:center">콘텐츠 인박스를 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=22" defer></script>
+<script src="app.js?v=23" defer></script>
 </body>
 </html>

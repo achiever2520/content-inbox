@@ -1920,9 +1920,9 @@ function selectedKeywords() {
   return list.slice(0, 2);
 }
 
-/* ── 1단계: 레퍼런스 링크 + 내 키워드로 바로 벤치마크 찾기 (v9, v12: Shorts 조회수순 하나로) ──
+/* ── 1단계: 레퍼런스 링크 + 내 키워드로 바로 벤치마크 찾기 (v23: 키워드 그대로 + Shorts 필터) ──
    원문·캡션·CTA에서 뽑은 키워드를 칩으로 보여 주고, 누르면 그 키워드의
-   유튜브 Shorts 조회수순 검색('키워드 + shorts')을 새 창으로 연다. */
+   유튜브 Shorts 검색을 새 창으로 연다. (v23: 검색어는 키워드만 — ' shorts' 붙이지 않음) */
 /* v11 — 키워드 추출에 넣는 글: 제목 + 원문 + 메모 + 단계별 글 + 직접 넣은 태그 */
 function kwSource(it) {
   if (!it) return "";
@@ -1947,30 +1947,46 @@ function renderRefKw() {
   var list = refKeywords(it);
   if (!list.length) {
     box.innerHTML = '<div class="refkw-empty">원문에 한 줄만 써도 키워드가 자동으로 뽑혀요</div>';
-    if ($("refKwNote")) $("refKwNote").textContent = "키워드가 생기면 눌러서 바로 유튜브 Shorts 조회수순으로 찾아볼 수 있어요.";
+    if ($("refKwNote")) $("refKwNote").textContent = "키워드가 생기면 눌러서 그 키워드의 유튜브 Shorts로 바로 찾아볼 수 있어요.";
     return;
   }
   box.innerHTML = list.map(function (k) {
-    return '<button class="refkw-chip" type="button" data-refkw="' + esc(k) + '" title="' + esc("'" + k + "' 유튜브 Shorts 조회수순으로 열기") + '">'
+    return '<button class="refkw-chip" type="button" data-refkw="' + esc(k) + '" title="' + esc("'" + k + "' 유튜브 Shorts로 열기") + '">'
       + esc(k)
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>';
   }).join("");
-  if ($("refKwNote")) $("refKwNote").textContent = "키워드를 누르면 유튜브 Shorts 조회수순으로 바로 검색돼요";
+  if ($("refKwNote")) $("refKwNote").textContent = "키워드를 누르면 그 키워드의 유튜브 Shorts로 바로 열려요 · 조회수를 보며 고르세요";
 }
-/* 칩 → 유튜브 Shorts 조회수순 (검색어에 'shorts'를 붙인다) */
-function refKwUrl(k) {
+/* ── v23: 유튜브 Shorts 링크 (1·4단계 키워드 칩 공통) ──
+   예전에는 검색어에 ' shorts'를 붙이고 sp=CAMSAhAB(동영상+조회수)를 썼기 때문에
+   검색창에 'AI시대 shorts'가 보이고 결과에는 정식 영상만 나왔다.
+   v23부터 검색어는 키워드 그대로 두고, 유튜브 자체 필터를 sp로 넘긴다.
+     sp=EgIQCQ%3D%3D → 구분: Shorts 동영상 (키워드 그대로 검색됨)
+   ── Shorts '조회수순'은 못 쓴다 (2026-12-17 실제 유튜브로 확인) ──
+   유튜브 필터 화면에서 [Shorts 동영상] + [인기도]를 직접 누르면 주소가
+   sp=CAMSAhAJ 가 되지만, 그 주소로 열면 '검색결과가 없습니다'만 뜨고 목록이 비어 있다.
+   (AI시대·인공지능·마케팅·자기계발·릴스·인스타그램·부업 모두 동일,
+     Shorts+업로드날짜(CAESAhAJ)·Shorts만(EgIQCQ==)은 정상으로 나옴
+     → 유튜브가 Shorts 결과에는 인기도 정렬을 주지 않는 것으로 보인다.)
+   그래서 칩은 '키워드 그대로 + Shorts'로 열고, 조회수는 영상마다 표시된 값을 보고 고르게 한다. */
+var YT_SHORTS_SP = "EgIQCQ%3D%3D";
+function ytShortsUrl(k) {
   return "https://www.youtube.com/results?search_query="
-    + encodeURIComponent(String(k || "").trim() + " shorts") + "&sp=CAMSAhAB";
+    + encodeURIComponent(String(k || "").trim()) + "&sp=" + YT_SHORTS_SP;
+}
+/* 칩 → 유튜브 Shorts (검색어는 키워드만, 필터는 sp로) */
+function refKwUrl(k) {
+  return ytShortsUrl(k);
 }
 function openRefKw(k) {
   k = String(k || "").trim();
   if (!k) return;
   window.open(refKwUrl(k), "_blank", "noopener");
-  toast("'" + k + "' 유튜브 Shorts 조회수순으로 열었어요");
+  toast("'" + k + "' 유튜브 Shorts로 열었어요 — 조회수를 보며 골라보세요");
 }
 
 /* ── v17: 4단계 키워드 카드 (1단계와 같은 모양·같은 동작) ──
-   키워드를 누르면 바로 유튜브 Shorts 조회수순으로 열린다.
+   키워드를 누르면 바로 그 키워드의 유튜브 Shorts로 열린다.
    '+ 키워드 더 뽑기'를 누르면 1~3단계 글에서 8~12개까지 더 뽑는다. */
 var REFKW4_MAX = 12, REFKW4_BASE = 8;
 function refKw4List(it) {
@@ -1991,12 +2007,12 @@ function renderRefKw4() {
     return;
   }
   box.innerHTML = list.map(function (k) {
-    return '<button class="refkw-chip" type="button" data-refkw4="' + esc(k) + '" title="' + esc(k + " 유튜브 Shorts 조회수순으로 열기") + '">'
+    return '<button class="refkw-chip" type="button" data-refkw4="' + esc(k) + '" title="' + esc(k + " 유튜브 Shorts로 열기") + '">'
       + esc(k)
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>';
   }).join("");
   if ($("refKw4Hint")) $("refKw4Hint").textContent = "지금 " + list.length + "개 · 눌러서 바로 유튜브로";
-  if ($("refKw4Note")) $("refKw4Note").textContent = "키워드를 누르면 유튜브 Shorts 조회수순으로 바로 검색돼요";
+  if ($("refKw4Note")) $("refKw4Note").textContent = "키워드를 누르면 그 키워드의 유튜브 Shorts로 바로 열려요 · 조회수를 보며 고르세요";
 }
 function expandKeywords() {
   var it = findItem(currentId);
@@ -2089,8 +2105,8 @@ function setYtKey(v) {
 
 /* ── 유튜브 ── */
 function ytSearchUrl(q, kind) {
-  var base = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
-  return base + (kind === "shorts" ? "&sp=EgIQCQ%3D%3D" : "&sp=CAMSAhAB");
+  if (kind === "shorts") return ytShortsUrl(q);   /* v23: 키워드 그대로 + Shorts 필터 */
+  return "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) + "&sp=CAMSAhAB";
 }
 function currentKeywordQuery() {
   return selectedKeywords().join(" ").trim();
@@ -4135,7 +4151,7 @@ function initDetail() {
     toggleStage(it.id, kind, todayKey());
     renderDetailTrack(findItem(currentId));
   });
-  /* 1단계 레퍼런스 링크 키워드 칩 → 유튜브 조회수순 */
+  /* 1단계 레퍼런스 링크 키워드 칩 → 유튜브 Shorts */
   if ($("refKwChips")) $("refKwChips").addEventListener("click", function (e) {
     var b = e.target.closest("[data-refkw]");
     if (b) openRefKw(b.dataset.refkw);
@@ -4221,7 +4237,7 @@ function initDetail() {
   });
   $("dtDelete").addEventListener("click", function () { deleteIdea(currentId); });
 
-  // 키워드 (v17: 4단계는 1단계와 같은 'refkw' 카드 · 키워드를 누르면 유튜브 Shorts 조회수순)
+  // 키워드 (v17: 4단계는 1단계와 같은 'refkw' 카드 · 키워드를 누르면 유튜브 Shorts)
   if ($("kwChips")) $("kwChips").addEventListener("click", function (e) {
     var del = e.target.closest("[data-kwdel]");
     var it = findItem(currentId);
@@ -4277,7 +4293,7 @@ function initDetail() {
     toast("주제 키워드를 다시 뽑았어요 — " + (it.kwAuto.length ? it.kwAuto.join(", ") : "클러스터를 못 찾았어요"));
   });
 
-  // 유튜브 (v17: 4단계는 키워드 칩 하나로 바로 Shorts 조회수순을 연다 — 별도 버튼 없음)
+  // 유튜브 (v17: 4단계는 키워드 칩 하나로 바로 Shorts를 연다 — 별도 버튼 없음)
   if ($("ytSearchBtn")) $("ytSearchBtn").addEventListener("click", function () { openYt("views"); });
   if ($("ytShortsBtn")) $("ytShortsBtn").addEventListener("click", function () { openYt("shorts"); });
   if ($("ytApiBtn")) $("ytApiBtn").addEventListener("click", function () {
@@ -4327,7 +4343,7 @@ function initDetail() {
   function updateYtNote() {
     var q = currentKeywordQuery();
     $("ytNote").textContent = q
-      ? "선택: " + q + " — 조회수순 / Shorts 조회수순으로 바로 열립니다."
+      ? "선택: " + q + " — 조회수순 / Shorts로 바로 열립니다."
       : "키워드를 누르면 그 키워드로 바로 검색할 수 있어요. 여러 개를 누르면 조합 검색이 됩니다.";
   }
   window.__ciUpdateYtNote = updateYtNote;
@@ -4680,7 +4696,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=22").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=23").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -4810,7 +4826,7 @@ function init() {
     planHuman: planHuman,
     planRunning: planRunning,
     firstSentenceOf: firstSentenceOf,
-    version: "content-inbox-v22"
+    version: "content-inbox-v23"
   };
 }
 
