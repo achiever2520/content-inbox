@@ -120,7 +120,7 @@ def main():
           status == 200 and "quickSaveTop" in html and "dtSaveTop" in html, status)
     with urllib.request.urlopen(SW + "?t=" + str(os.getpid()), timeout=30) as r:
         sw = r.read().decode("utf-8", "ignore")
-    check("라이브 sw.js 캐시 content-inbox-v6", "content-inbox-v6" in sw, sw.split("\n")[-1])
+    check("라이브 sw.js 캐시 content-inbox-v7", "content-inbox-v7" in sw, sw.split("\n")[-1])
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch()

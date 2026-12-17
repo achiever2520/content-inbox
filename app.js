@@ -1227,6 +1227,7 @@ function renderDetailMeta() {
   $("dtStar").style.color = it.star ? "var(--star)" : "var(--sub)";
   $("dtStar").setAttribute("aria-pressed", it.star ? "true" : "false");
   renderDoneHead(it);
+  syncChipRows(["dtType", "dtDue", "dtChannel"]);
   document.querySelectorAll("#dtSteps button").forEach(function (b) {
     var k = b.dataset.step;
     var filled = k === "1" ? !!((it.text || it.memo || "").trim())
