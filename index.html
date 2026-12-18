@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=27">
+<link rel="stylesheet" href="styles.css?v=28">
 </head>
 <body>
 
@@ -163,12 +163,12 @@
   </div>
 
   <!-- ═══════════ 입력창 ═══════════ -->
-  <!-- v25: 아이디어가 안 떠오를 때 — 접히는 6가지 가이드 (기본은 한 줄) -->
+  <!-- v25: 아이디어가 안 떠오를 때 — 접히는 가이드 (기본은 한 줄 · v28: 7·8번 릴스↔카드뉴스 변환 추가) -->
   <details class="guide" id="ideaGuide">
     <summary class="guide-sum">
       <span class="guide-ic" aria-hidden="true">💡</span>
       <span class="guide-tx"><b><span class="gt-long">콘텐츠 아이디어가 생각나지 않는다면 이렇게 해보세요</span><span class="gt-short">아이디어가 안 떠오른다면?</span></b></span>
-      <span class="guide-n">6가지</span>
+      <span class="guide-n" id="guideCount">8가지</span>
       <span class="guide-chev" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
       </span>
@@ -203,6 +203,17 @@
       <button type="button" class="guide-item" data-guide="뮤즈 AI 조회수 TOP 찾기 — 동종업계에서 터진 조회수 높은 콘텐츠를 뽑아서 주제 잡기">
         <em aria-hidden="true">6</em>
         <span class="gi-tx"><b>뮤즈 AI 조회수 TOP 찾기</b><i>뮤즈 AI에게 내 동종업계에서 터진 조회수 높은 콘텐츠를 뽑아달라고 해서 주제 찾기</i></span>
+        <span class="gi-go" aria-hidden="true">›</span>
+      </button>
+      <!-- v28: 내 떡상작 포맷 변환 — 터진 릴스 ↔ 카드뉴스, 서로 바꿔서 다시 올리기 -->
+      <button type="button" class="guide-item" data-guide="내 릴스 → 카드뉴스 변환 — 터진 릴스 'OO'의 핵심 포인트만 뽑아 카드뉴스 슬라이드로 다시 만들기">
+        <em aria-hidden="true">7</em>
+        <span class="gi-tx"><b>내 릴스 → 카드뉴스 변환</b><i>잘 터진 내 릴스의 핵심 포인트만 뽑아 카드뉴스 슬라이드로 다시 만들기 — 이미 반응 검증된 주제라 또 먹혀요</i></span>
+        <span class="gi-go" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="guide-item" data-guide="내 카드뉴스 → 릴스 변환 — 터진 카드뉴스 'OO'에 3초 훅과 스피드 대본을 붙여 릴스로 다시 만들기">
+        <em aria-hidden="true">8</em>
+        <span class="gi-tx"><b>내 카드뉴스 → 릴스 변환</b><i>잘 터진 내 카드뉴스는 3초 훅과 스피드 대본을 붙여 릴스로 다시 만들기</i></span>
         <span class="gi-go" aria-hidden="true">›</span>
       </button>
     </div>
@@ -253,11 +264,21 @@
       <ul class="book-list" id="bookList">
         <li class="book-item">
           <span class="bk-cat">마케팅</span>
-          <ul class="bk-titles"><li>《마케팅 천재가 된 맥스》</li><li>《프로세스 이코노미》</li></ul>
+          <ul class="bk-titles">
+            <li>《마케팅 천재가 된 맥스》</li>
+            <li>《프로세스 이코노미》</li>
+            <!-- v28: 추가 -->
+            <li>《가격 인상의 기술》<span class="bk-sum">가격·가치 포지셔닝 — 저가 경쟁에서 벗어나 단가를 설계하는 법</span></li>
+          </ul>
         </li>
         <li class="book-item">
           <span class="bk-cat">브랜딩</span>
-          <ul class="bk-titles"><li>《미치게 만드는 브랜드》</li><li>《퍼스트 브랜딩》</li></ul>
+          <ul class="bk-titles">
+            <li>《미치게 만드는 브랜드》</li>
+            <li>《퍼스트 브랜딩》</li>
+            <!-- v28: 추가 -->
+            <li>《핑크 펭귄》<span class="bk-sum">빌 비숍 — 차별화·독보적 포지셔닝, 눈에 띄는 브랜딩으로 '핑크 펭귄'이 되는 법</span></li>
+          </ul>
         </li>
         <li class="book-item">
           <span class="bk-cat">카피라이팅</span>
@@ -1459,6 +1480,6 @@ create policy "own content update" on public.content_inbox_states
 <noscript><p style="padding:24px; text-align:center">콘텐츠 인박스를 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=27" defer></script>
+<script src="app.js?v=28" defer></script>
 </body>
 </html>

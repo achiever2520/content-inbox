@@ -3105,6 +3105,8 @@ html, body{background:var(--bg)}
 }
 .bk-titles{list-style:none; margin:5px 0 0; padding:0; display:flex; flex-direction:column; gap:2px}
 .bk-titles li{font-size:11.5px; font-weight:600; color:var(--text2); line-height:1.55; word-break:keep-all}
+/* v28: 책 한 줄 요약(제목 아래 작은 줄) */
+.bk-sum{display:block; margin-top:1px; font-size:10.5px; font-weight:600; color:var(--sub); line-height:1.5; word-break:keep-all}
 .book-more{
   margin:6px 8px 0; padding-top:8px; border-top:1px dashed var(--line);
   font-size:11px; font-weight:700; color:var(--sub);
@@ -3112,6 +3114,7 @@ html, body{background:var(--bg)}
 @media (max-width:700px){
   .book-item{padding:8px 6px 9px}
   .bk-titles li{font-size:11px}
+  .bk-sum{font-size:10px}
   .book-more{margin:6px 6px 0; font-size:10.5px}
 }
 

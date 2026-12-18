@@ -5124,10 +5124,12 @@ function initWriteTips() {
   }
 }
 
-/* ── v25: 인박스 상단 6가지 가이드 — 누르면 입력창에 바로 담기 ── */
+/* ── v25: 인박스 상단 가이드 — 누르면 입력창에 바로 담기 (v28: 개수 배지 자동) ── */
 function initGuide() {
   var box = $("ideaGuide");
   if (!box) return;
+  var cnt = $("guideCount");
+  if (cnt) cnt.textContent = box.querySelectorAll("[data-guide]").length + "가지";
   box.addEventListener("click", function (e) {
     var b = e.target && e.target.closest ? e.target.closest("[data-guide]") : null;
     if (!b) return;
@@ -5377,7 +5379,7 @@ function initSyncTriggers() {
 function registerSw() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js?v=27").catch(function () {});
+  navigator.serviceWorker.register("sw.js?v=28").catch(function () {});
 }
 
 /* v11 — 옛 서비스워커가 옛 styles.css를 내려 화면이 깨지는 경우를 막는 안전망.
@@ -5423,7 +5425,7 @@ function init() {
   initComposer();
   initQuick();
   initTabs();
-  initGuide();           // v25: 상단 6가지 가이드
+  initGuide();           // v25: 상단 가이드 (v28: 8가지)
   initWriteTips();       // v27: 기획본 잘 짜는 법 팁 개수 배지
   initNewsletter();      // v27: 주간 인사이트 뉴스레터 신청
   initFilters();

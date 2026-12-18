@@ -391,6 +391,23 @@ https://achiever2520.github.io/content-inbox/?quick_add=1&url=<공유 URL>&memo=
 - 캐시 `content-inbox-v27`, `styles.css?v=27`·`app.js?v=27`·`sw.js?v=27`(서비스워커 등록 쿼리도 `sw.js?v=27`).
 - 검증: `verify_v27.py` — **164/164 PASS**(팁 카드 접힘/펼침·책 4분야·캔버스/카드 색·⭐골드·게이지 막대 제거·기한 안내·대시보드 안내·헤더 한 줄·뉴스레터(인박스·게이트·모킹 POST·409·실패 대기열)·v26 회귀 전부). 스크린샷 `downloads/content-inbox-v27/`.
 
+## v28 (2026-12-18) — 콘텐츠 고갈 인사이트(릴스↔카드뉴스 변환) · 추천 책 2권
+
+사은 님 요청 2건. 데이터 형식·저장 키(`content_inbox_v1`)·동기화·기존 기능은 **한 줄도 바꾸지 않았습니다**.
+
+1. **💡 아이디어가 안 떠오른다면? 가이드에 7·8번 추가** (`#ideaGuide`)
+   - **7. 내 릴스 → 카드뉴스 변환** — 잘 터진 내 릴스의 핵심 포인트만 뽑아 카드뉴스 슬라이드로 다시 만들기 (이미 반응 검증된 주제라 또 먹혀요)
+   - **8. 내 카드뉴스 → 릴스 변환** — 잘 터진 내 카드뉴스를 3초 훅과 스피드 대본을 붙여 릴스로 다시 만들기
+   - 기존 1~6번과 같은 `button.guide-item[data-guide]` 구조 — 누르면 입력창에 문장이 담기고 자동 분류가 돌며, 가이드가 닫힌다.
+   - 배지 `#guideCount`는 `initGuide()`가 `[data-guide]` 개수를 세어 자동으로 `8가지`로 맞춘다.
+2. **📚 콘텐츠 만들 때 도움 되는 책에 2권 추가** (`#readBooks`)
+   - 마케팅 — **《가격 인상의 기술》** · 한 줄 요약: *가격·가치 포지셔닝 — 저가 경쟁에서 벗어나 단가를 설계하는 법*
+   - 브랜딩 — **《핑크 펭귄》** (빌 비숍) · 한 줄 요약: *차별화·독보적 포지셔닝, 눈에 띄는 브랜딩으로 '핑크 펭귄'이 되는 법*
+   - 기존 책과 같은 `《제목》` 줄 아래에 `.bk-sum` 보조 회색 줄(10.5px / 모바일 10px). 분야는 그대로 4분야(마케팅·브랜딩에 각각 추가).
+
+- 캐시 `content-inbox-v28`, `styles.css?v=28`·`app.js?v=28`·`sw.js?v=28`(서비스워커 등록 쿼리도 `sw.js?v=28`).
+- 검증: `verify_v28.py` — **178/178 PASS** (v27 164개 전부 회귀 + v28 신규 14개: 가이드 8가지·7·8번·입력창 담기·390 안, 두 책 요약·색·잘림 없음, 데스크톱 2개, 캐시 v28). 스크린샷 `downloads/content-inbox-v28/` · `projects/content-inbox/screenshots_v28/`.
+
 ## 배포
 
 ```bash
@@ -399,7 +416,7 @@ bash deploy.sh     # main + gh-pages 푸시, Pages 확인
 ```
 GitHub Pages: Settings → Pages → Source `Deploy from a branch` → `gh-pages` / `(root)`.
 
-> 배포 전 **`sw.js`의 `CACHE` 이름**(v27 = `content-inbox-v27`)과 **`index.html`의 `styles.css?v=`·`app.js?v=`**(v27 = `?v=27`), `app.js`의 `serviceWorker.register("sw.js?v=")`까지 함께 올리세요. 코드·스타일은 네트워크 우선으로 받지만, 쿼리까지 맞춰 두면 옛 서비스워커가 남아 있는 기기에서도 옛 CSS가 섞이지 않습니다.
+> 배포 전 **`sw.js`의 `CACHE` 이름**(v28 = `content-inbox-v28`)과 **`index.html`의 `styles.css?v=`·`app.js?v=`**(v28 = `?v=28`), `app.js`의 `serviceWorker.register("sw.js?v=")`까지 함께 올리세요. 코드·스타일은 네트워크 우선으로 받지만, 쿼리까지 맞춰 두면 옛 서비스워커가 남아 있는 기기에서도 옛 CSS가 섞이지 않습니다.
 
 ## 검증
 
